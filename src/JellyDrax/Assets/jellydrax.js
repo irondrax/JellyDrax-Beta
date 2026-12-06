@@ -24,6 +24,12 @@
   // ------------------------------------------------------------- Themes
 
   var THEMES = {
+    // Flix: helles Milchglas in Graublau, dunkle Navigations-Pille, Startseite mit Empfehlung + Media Bar (Stil „Duo“)
+    flix: { name: 'Flix', glass: true, flix: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(1200px 760px at 12% -12%, rgba(255,255,255,0.30), transparent 62%), radial-gradient(900px 700px at 96% 8%, rgba(198,214,232,0.30), transparent 60%), radial-gradient(1100px 760px at 70% 112%, rgba(34,52,74,0.55), transparent 64%), linear-gradient(165deg, #8698aa 0%, #6b8196 46%, #546a80 100%)',
+      bg: '#61778c', surface: '#71879b', surface2: '#8294a7', text: '#ffffff', muted: '#e1e8ef', accent: '#0f1720', accent2: '#2b3a4b' },
     liquid: { name: 'Liquid Glass', glass: true, liquid: true, bg: '#060912', surface: '#121a30', surface2: '#1d2745', text: '#ffffff', muted: '#bcc5df', accent: '#5ac8fa', accent2: '#bf5af2' },
     glassnoir: { name: 'Glass Noir', glass: true, darkGlass: true, bg: '#030305', surface: '#0c0c11', surface2: '#16161d', text: '#f3f3f7', muted: '#9d9daa', accent: '#8e9bff', accent2: '#c58bff' },
     cyberpunk: { name: 'Cyberpunk 2077', cyber: true, preset: { font: 'bahnschrift', radius: 0, bgStyle: 'solid', texture: 'scan', textureStrength: 45, hover: 'glitch' },
@@ -121,7 +127,8 @@
       trailers: 'off',
       trailerSound: false,
       pauseOnHover: true,
-      transition: 1.2
+      transition: 1.2,
+      reco: 'daily'
     },
     reduceMotion: false,
     player: {
@@ -382,6 +389,7 @@
     r.classList.toggle('jdx-ornament', !!S.headingOrnament);
     if (!S.navPills || !S.navCenter) r.classList.remove('jdx-nav-center');
     r.classList.toggle('jdx-cyber', !!(THEMES[S.theme] && THEMES[S.theme].cyber));
+    r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     var fx = (THEMES[S.theme] && THEMES[S.theme].fx) || '';
     FX_NAMES.forEach(function (n) { r.classList.toggle('jdx-fx-' + n, n === fx); });
     r.classList.toggle('jdx-fxanim', !!(S.fxAnim && !S.reduceMotion));
@@ -1003,6 +1011,8 @@
     if (!stack || !stack.getClientRects().length) { r.classList.remove('jdx-nav-center'); return; }
     var bar = stack.parentElement, tb = bar.getBoundingClientRect(), w = stack.getBoundingClientRect().width;
     var left = tb.left + (tb.width - w) / 2, right = left + w, gap = 16, fits = true, after = false;
+    // Flix: Logo-Schriftzug links in der Kopfleiste (Pseudo-Element, ca. 150 px)
+    if (r.classList.contains('jdx-flix') && left - gap < tb.left + 170) fits = false;
     for (var i = 0; i < bar.children.length && fits; i++) {
       var c = bar.children[i];
       if (c === stack) { after = true; continue; }
@@ -1367,7 +1377,7 @@
 
   // ======================================================== Media Bar
 
-  var MB = { inView: true, el: null, items: [], idx: 0, key: '', loadedAt: 0, timer: null, timerEnd: 0, remaining: 0, paused: false, hovering: false, visible: false, loading: false, trailerTimer: null, muted: true };
+  var MB = { reco: null, recoKey: '', recoP: null, inView: true, el: null, items: [], idx: 0, key: '', loadedAt: 0, timer: null, timerEnd: 0, remaining: 0, paused: false, hovering: false, visible: false, loading: false, trailerTimer: null, muted: true };
 
   function api() { return window.ApiClient; }
   function userId() { try { return api() && api().getCurrentUserId(); } catch (e) { return null; } }
@@ -1416,6 +1426,8 @@
     if (!a || !uid) return Promise.resolve([]);
     return a.getItems(uid, itemsQuery()).then(function (r) {
       var items = (r && r.Items || []).filter(function (i) { return i.BackdropImageTags && i.BackdropImageTags.length; });
+      // Stil „Duo“: die Empfehlung links nicht noch einmal in der Media Bar zeigen
+      if (isDuo() && MB.reco && items.length > 1) items = items.filter(function (i) { return i.Id !== MB.reco.Id; });
       return items.slice(0, S.mediaBar.count);
     });
   }
@@ -1446,6 +1458,7 @@
   function formatRuntime(ticks) {
     if (!ticks) return null;
     var min = Math.round(ticks / 600000000);
+    if (!min) return null;
     var h = Math.floor(min / 60), m = min % 60;
     return h ? h + ' Std. ' + (m ? m + ' Min.' : '') : m + ' Min.';
   }
@@ -1467,7 +1480,7 @@
       }
       if (item.ProductionYear) bits.push(el('span', { text: String(item.ProductionYear) }));
       if (item.Type === 'Series' && item.ChildCount) bits.push(el('span', { text: item.ChildCount + (item.ChildCount === 1 ? ' Staffel' : ' Staffeln') }));
-      else if (item.RunTimeTicks) bits.push(el('span', { text: formatRuntime(item.RunTimeTicks) }));
+      else if (formatRuntime(item.RunTimeTicks)) bits.push(el('span', { text: formatRuntime(item.RunTimeTicks) }));
       if (item.OfficialRating) bits.push(el('span', { class: 'jdx-badge', text: item.OfficialRating }));
       if (item.Genres && item.Genres.length) bits.push(el('span', { class: 'jdx-genres', text: item.Genres.slice(0, 3).join(' · ') }));
       meta = el('div', { class: 'jdx-meta' }, bits);
@@ -1556,6 +1569,7 @@
 
   function createMediaBar(tab) {
     MB.el = el('section', { id: 'jdx-mediabar', class: 'jdx-mb', tabindex: '0', 'aria-roledescription': 'carousel', 'aria-label': 'Media Bar' }, [
+      el('div', { class: 'jdx-reco', 'aria-label': 'Empfehlung' }),
       el('div', { class: 'jdx-mb-stage' }),
       el('button', { class: 'jdx-mb-nav jdx-mb-prev', type: 'button', 'aria-label': 'Zurück', text: '‹' }),
       el('button', { class: 'jdx-mb-nav jdx-mb-next', type: 'button', 'aria-label': 'Weiter', text: '›' }),
@@ -1573,6 +1587,7 @@
     });
     MB.el.addEventListener('click', function (e) {
       if (e.target.closest('button')) return;
+      if (e.target.closest('.jdx-reco')) { if (MB.reco) showDetails(MB.reco); return; }
       var side = e.target.closest('.jdx-slide');
       if (side && side.getAttribute('data-pos') && side.getAttribute('data-pos') !== '0') {
         go(parseInt(side.getAttribute('data-i'), 10), parseInt(side.getAttribute('data-pos'), 10));
@@ -1583,7 +1598,7 @@
     });
     // Wischen per Touch/Maus
     var startX = null;
-    MB.el.addEventListener('pointerdown', function (e) { startX = e.clientX; });
+    MB.el.addEventListener('pointerdown', function (e) { startX = e.target.closest('.jdx-reco') ? null : e.clientX; });
     MB.el.addEventListener('pointerup', function (e) {
       if (startX === null) return;
       var dx = e.clientX - startX; startX = null;
@@ -1602,6 +1617,8 @@
 
   function renderSlides() {
     var stage = MB.el.querySelector('.jdx-mb-stage');
+    renderReco();
+    ensureReco(false);
     stage.textContent = '';
     stopTrailer();
     if (!MB.items.length) {
@@ -1874,6 +1891,108 @@
     }).catch(function () {});
   }
 
+  // ------------------------------------------- Empfehlung (Stil „Duo“)
+  // Links neben der Media Bar steht ein fester Titel, der nicht wechselt. Der „Tipp des Tages“
+  // bleibt einen Tag lang gleich (aus den am besten bewerteten, noch nicht gesehenen Titeln).
+
+  var RECO_STORE = 'jellydrax-reco';
+  var RECO_SOURCES = [['daily', 'Tipp des Tages (gut bewertet, noch nicht gesehen)'], ['latest', 'Neu hinzugefügt'], ['resume', 'Weiterschauen (zuletzt angefangen)'], ['favorite', 'Aus den Favoriten']];
+  var RECO_LABELS = { daily: 'Tipp des Tages', latest: 'Neu in deiner Mediathek', resume: 'Weiterschauen', favorite: 'Aus deinen Favoriten' };
+
+  function isDuo() { return S.mediaBar.style === 'duo'; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  // „Andere Empfehlung“ verschiebt die Auswahl bis zum Ende des Tages
+  function recoState() {
+    try { var v = JSON.parse(localStorage.getItem(RECO_STORE) || 'null'); if (v && v.day === today()) return v; } catch (e) { /* ignorieren */ }
+    return { day: today(), shift: 0 };
+  }
+  function nextReco() {
+    var st = recoState();
+    st.shift = (st.shift || 0) + 1;
+    try { localStorage.setItem(RECO_STORE, JSON.stringify(st)); } catch (e) { /* ignorieren */ }
+    ensureReco(true);
+  }
+  function hashStr(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); }
+  function recoKey() { var st = recoState(); return [userId(), S.mediaBar.reco || 'daily', st.day, st.shift || 0].join('|'); }
+
+  function recoQuery(extra) {
+    var q = { IncludeItemTypes: 'Movie,Series', Recursive: true, ImageTypes: 'Backdrop', EnableUserData: true, IsMissing: false,
+      Fields: 'Overview,Genres,CommunityRating,OfficialRating,ProductionYear,RunTimeTicks,ChildCount',
+      EnableImageTypes: 'Backdrop,Logo,Primary', ImageTypeLimit: 1 };
+    Object.keys(extra).forEach(function (k) { q[k] = extra[k]; });
+    return q;
+  }
+
+  function loadReco() {
+    var a = api(), uid = userId();
+    if (!a || !uid) return Promise.resolve(null);
+    var mode = S.mediaBar.reco || 'daily', st = recoState();
+    var pick = function (r) {
+      var items = ((r && r.Items) || []).filter(function (i) { return i.BackdropImageTags && i.BackdropImageTags.length; });
+      if (!items.length) return null;
+      return items[((mode === 'daily' ? hashStr(uid + st.day) : 0) + (st.shift || 0)) % items.length];
+    };
+    var daily = function () {
+      var sort = { SortBy: 'CommunityRating,SortName', SortOrder: 'Descending', Limit: 24 };
+      return a.getItems(uid, recoQuery(Object.assign({ Filters: 'IsUnplayed' }, sort))).then(pick).then(function (it) {
+        return it || a.getItems(uid, recoQuery(sort)).then(pick);
+      });
+    };
+    var p;
+    if (mode === 'latest') p = a.getItems(uid, recoQuery({ SortBy: 'DateCreated', SortOrder: 'Descending', Limit: 12 })).then(pick);
+    else if (mode === 'favorite') p = a.getItems(uid, recoQuery({ Filters: 'IsFavorite', SortBy: 'SortName', Limit: 60 })).then(pick);
+    else if (mode === 'resume') {
+      // zuletzt angefangener Film oder die Serie der zuletzt angefangenen Folge
+      p = a.getItems(uid, { IncludeItemTypes: 'Movie,Episode', Recursive: true, Filters: 'IsResumable', SortBy: 'DatePlayed', SortOrder: 'Descending', Limit: 1, Fields: 'SeriesId' }).then(function (r) {
+        var it = r && r.Items && r.Items[0];
+        if (!it) return null;
+        return a.getItems(uid, recoQuery({ Ids: it.Type === 'Episode' ? it.SeriesId : it.Id })).then(pick);
+      });
+    } else p = daily();
+    return p.then(function (item) { return item || (mode === 'daily' ? null : daily()); });
+  }
+
+  function ensureReco(force) {
+    if (!MB.el || !isDuo()) return Promise.resolve(MB.reco);
+    if (!force && MB.recoKey === recoKey()) return Promise.resolve(MB.reco);
+    if (MB.recoP) return MB.recoP;
+    MB.recoKey = recoKey();
+    MB.recoP = loadReco().catch(function (e) { console.warn('[JellyDrax] Empfehlung', e); return null; }).then(function (item) {
+      MB.recoP = null;
+      MB.reco = item;
+      renderReco();
+      return item;
+    });
+    return MB.recoP;
+  }
+
+  function renderReco() {
+    var box = MB.el && MB.el.querySelector('.jdx-reco');
+    if (!box) return;
+    box.textContent = '';
+    var item = isDuo() ? MB.reco : null;
+    box.classList.toggle('is-empty', !item);
+    if (!item) return;
+    var mode = S.mediaBar.reco || 'daily';
+    var bits = [];
+    if (item.CommunityRating) bits.push(el('span', { class: 'jdx-reco-star' }, [icon('star'), item.CommunityRating.toFixed(1)]));
+    if (item.ProductionYear) bits.push(el('span', { text: String(item.ProductionYear) }));
+    if (item.Genres && item.Genres.length) bits.push(el('span', { text: item.Genres.slice(0, 2).join(' · ') }));
+    var resume = mode === 'resume' || (item.UserData && item.UserData.PlaybackPositionTicks > 0);
+    var img = imageUrl(item, 'Backdrop', { maxWidth: 1280 });
+    box.appendChild(el('div', { class: 'jdx-reco-img', style: img ? { backgroundImage: 'url("' + img + '")' } : null }));
+    box.appendChild(el('div', { class: 'jdx-reco-shade' }));
+    box.appendChild(el('div', { class: 'jdx-reco-body' }, [
+      el('span', { class: 'jdx-reco-label', text: RECO_LABELS[mode] || RECO_LABELS.daily }),
+      el('h2', { class: 'jdx-reco-title', text: item.Name }),
+      bits.length ? el('div', { class: 'jdx-reco-meta' }, bits) : null,
+      el('div', { class: 'jdx-actions' }, [
+        el('button', { class: 'jdx-btn jdx-btn-primary', type: 'button', onclick: function (e) { e.stopPropagation(); playItem(item); } }, [icon('play_arrow'), resume ? 'Fortsetzen' : 'Abspielen']),
+        el('button', { class: 'jdx-btn jdx-btn-icon', type: 'button', title: 'Mehr Infos', onclick: function (e) { e.stopPropagation(); showDetails(item); } }, [icon('info_outline')])
+      ])
+    ]));
+  }
+
   // ------------------------------------------------- Lebenszyklus der Bar
 
   function mediaBarKey() {
@@ -1884,7 +2003,7 @@
   function removeMediaBar() {
     if (MB.el) { stopTrailer(); clearTimeout(MB.timer); MB.el.remove(); }
     MB.inView = true;
-    MB.el = null; MB.items = []; MB.key = '';
+    MB.el = null; MB.items = []; MB.key = ''; MB.reco = null; MB.recoKey = '';
     document.documentElement.classList.remove('jdx-hero-top');
   }
 
@@ -1909,7 +2028,7 @@
     if ((force || key !== MB.key || stale) && !MB.loading) {
       MB.key = key;
       MB.loading = true;
-      loadItems().then(function (items) {
+      ensureReco(false).then(loadItems).then(function (items) {
         MB.items = items;
         MB.loadedAt = Date.now();
       }).catch(function (e) {
@@ -1926,6 +2045,9 @@
   }
 
   function updateHeroHeader() {
+    // Flix: Kopfleiste erst nach dem Scrollen als Milchglas
+    var scrolled = window.scrollY > 8;
+    if (document.documentElement.classList.contains('jdx-scrolled') !== scrolled) document.documentElement.classList.toggle('jdx-scrolled', scrolled);
     var on = !!(MB.el && MB.visible && S.mediaBar.enabled && PULL_STYLES.indexOf(S.mediaBar.style) >= 0 && window.scrollY < 60);
     document.documentElement.classList.toggle('jdx-hero-top', on);
   }
@@ -1950,7 +2072,8 @@
     ['split', 'Geteilt', 'Text auf Farbfläche links, Bild rechts'],
     ['spotlight', 'Spotlight', 'Volle Breite, Text rechts'],
     ['diagonal', 'Diagonal', 'Farbfläche mit schrägem Bildanschnitt'],
-    ['minimal', 'Minimal', 'Deckend, nur Bild, Titel und Buttons – mittig unten']
+    ['minimal', 'Minimal', 'Deckend, nur Bild, Titel und Buttons – mittig unten'],
+    ['duo', 'Duo', 'Links eine feste Empfehlung, rechts die Media Bar – zwei abgerundete Karten nebeneinander']
   ];
 
   var MB_ANIMS = [
@@ -2001,6 +2124,7 @@
     if (path.indexOf('mediaBar.') === 0) {
       var p = path.slice(9);
       if (['source', 'types', 'count'].indexOf(p) >= 0) refreshMediaBar(true);
+      else if (p === 'reco') ensureReco(true);
       else if (MB.el && ['showLogo', 'showOverview', 'showMeta', 'indicator', 'trailers', 'style'].indexOf(p) >= 0) renderSlides();
       else if (MB.el && p === 'interval') schedule(S.mediaBar.interval * 1000);
       else if (p === 'enabled') refreshMediaBar(true);
@@ -2092,6 +2216,12 @@
       bar({ left: '36%', top: '0', width: '64%', height: '100%', background: 'linear-gradient(135deg,#4b3a7a,#1f5a7a)', borderRadius: '0', clipPath: 'polygon(22% 0,100% 0,100% 100%,0 100%)' });
       bar({ left: '7%', top: '36%', width: '26%', height: '9px' }); bar({ left: '7%', top: '54%', width: '22%', height: '5px', opacity: '.6' });
       bar({ left: '7%', top: '70%', width: '13%', height: '8px', borderRadius: '6px' }, 's-btn');
+    } else if (style === 'duo') {
+      s.style.background = '#0d0b14';
+      bar({ left: '4%', top: '14%', width: '36%', height: '72%', background: 'linear-gradient(135deg,#1f4f94,#7a9cc8)', borderRadius: '7px' });
+      bar({ left: '43%', top: '14%', width: '53%', height: '72%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '7px' });
+      bar({ left: '8%', top: '26%', width: '22%', height: '7px', background: '#fff' }); bar({ left: '8%', top: '68%', width: '11%', height: '6px', borderRadius: '5px' }, 's-btn');
+      bar({ left: '47%', top: '26%', width: '30%', height: '7px', background: '#fff' }); bar({ left: '47%', top: '68%', width: '11%', height: '6px', borderRadius: '5px' }, 's-btn');
     } else if (style === 'minimal') {
       s.style.background = 'linear-gradient(0deg, #0d0b14 0%, transparent 60%), linear-gradient(135deg,#4b3a7a,#1f5a7a)';
       bar({ left: '35%', top: '58%', width: '30%', height: '8px' }); bar({ left: '42%', top: '74%', width: '16%', height: '7px', borderRadius: '5px' }, 's-btn');
@@ -2127,7 +2257,10 @@
         S.liquid = !!t.liquid;
         // Themes können passende Einstellungen mitbringen (z. B. Cyberpunk: eckig, Scanlines, Glitch-Hover)
         if (t.preset) Object.keys(t.preset).forEach(function (k) { S[k] = t.preset[k]; });
+        // Media-Bar-Vorgaben des Themes (Flix: Stil „Duo“)
+        if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { S.mediaBar[k] = t.mediaBar[k]; });
         changed('theme');
+        if (t.mediaBar && MB.el) renderSlides();
         renderTab();
       });
       grid.appendChild(b);
@@ -2236,6 +2369,9 @@
       add(row('Logo statt Titeltext', 'Falls ein Logo vorhanden ist', toggleCtl('mediaBar.showLogo')));
       add(row('Beschreibung', null, toggleCtl('mediaBar.showOverview')));
       add(row('Infos (Bewertung, Jahr, Laufzeit, Genres)', null, toggleCtl('mediaBar.showMeta')));
+      add(el('h3', { text: 'Empfehlung (Stil „Duo“)' }));
+      add(row('Empfehlung links', 'Ein fester Titel neben der Media Bar, der nicht wechselt', selectCtl('mediaBar.reco', RECO_SOURCES)));
+      add(el('div', { class: 'jdx-buttons' }, [el('button', { class: 'jdx-b', type: 'button', text: 'Andere Empfehlung', onclick: nextReco })]));
       add(el('h3', { text: 'Trailer' }));
       add(row('Trailer im Hintergrund', 'Startet kurz nach dem Wechsel, ersetzt das Bild', selectCtl('mediaBar.trailers', TRAILERS)));
       add(row('Trailer mit Ton starten', null, toggleCtl('mediaBar.trailerSound')));

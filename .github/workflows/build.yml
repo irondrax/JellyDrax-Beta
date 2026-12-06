@@ -1,0 +1,142 @@
+name: build
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # Releases anlegen und Dateien hochladen
+  actions: write    # alte Build-Artefakte löschen
+
+# Release: bei einem Versions-Tag oder wenn auf main eine neue Versionsnummer (<Version> in
+# src/JellyDrax/JellyDrax.csproj) ankommt, für die es noch kein Release gibt. Jeder Job lädt seine
+# Dateien direkt ins Release (Release-Dateien zählen nicht zum Artefakt-Speicherkontingent).
+env:
+  PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Version bestimmen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/version.sh
+
+      - name: EXE bauen
+        if: env.SKIP != 'true'
+        run: dotnet publish src/JellyDrax -c Release -o dist -p:Version="$VERSION"
+
+      - name: NSIS installieren
+        if: env.SKIP != 'true'
+        shell: pwsh
+        run: |
+          # 1. schon vorhanden  2. offizielles ZIP von SourceForge (Prüfsumme fest hinterlegt)
+          # 3. Chocolatey als Rückfall (war zeitweise mit 504 nicht erreichbar)
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) {
+            $zip = Join-Path $env:RUNNER_TEMP "nsis-3.10.zip"
+            curl.exe -fsSL --retry 4 --retry-delay 10 -o $zip "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.10/nsis-3.10.zip"
+            if ($LASTEXITCODE -eq 0 -and (Get-FileHash $zip -Algorithm SHA256).Hash -eq "FCDCE3229717A2A148E7CDA0AB5BDB667F39D8FB33EDE1DA8DABC336BD5AD110") {
+              Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP -Force
+              $makensis = Join-Path $env:RUNNER_TEMP "nsis-3.10\makensis.exe"
+            } else {
+              Write-Warning "NSIS-ZIP nicht verfügbar oder Prüfsumme falsch – versuche Chocolatey"
+              for ($i = 1; $i -le 3 -and -not (Test-Path $makensis); $i++) {
+                choco install nsis -y --no-progress
+                if (-not (Test-Path $makensis)) { Start-Sleep -Seconds (20 * $i) }
+              }
+            }
+          }
+          if (-not (Test-Path $makensis)) { Write-Error "NSIS konnte nicht installiert werden"; exit 1 }
+          "MAKENSIS=$makensis" >> $env:GITHUB_ENV
+
+      - name: Installer bauen
+        if: env.SKIP != 'true'
+        shell: cmd
+        run: '"%MAKENSIS%" -DVERSION=%VERSION% installer\JellyDrax.nsi'
+
+      - name: Ins Release hochladen
+        if: env.SKIP != 'true' && env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish.sh dist/JellyDrax.exe "dist/JellyDrax-Setup-$VERSION.exe"
+
+      - uses: actions/upload-artifact@v5
+        if: env.SKIP != 'true' && env.PUBLISH != 'true'
+        with:
+          name: JellyDrax-windows
+          retention-days: 3
+          path: |
+            dist/JellyDrax.exe
+            dist/JellyDrax-Setup-*.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: linux/package-lock.json
+
+      - name: Version bestimmen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/version.sh linux
+
+      - name: Werkzeuge für rpm- und pacman-Pakete
+        if: env.SKIP != 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm libarchive-tools
+
+      - name: Pakete bauen (AppImage, deb, rpm, pacman)
+        if: env.SKIP != 'true'
+        working-directory: linux
+        run: |
+          npm ci
+          npm run dist
+
+      - name: Ins Release hochladen
+        if: env.SKIP != 'true' && env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish.sh linux/dist/*.AppImage linux/dist/*.deb linux/dist/*.rpm linux/dist/*.pacman
+
+      - uses: actions/upload-artifact@v5
+        if: env.SKIP != 'true' && env.PUBLISH != 'true'
+        with:
+          name: JellyDrax-linux
+          retention-days: 3
+          path: |
+            linux/dist/*.AppImage
+            linux/dist/*.deb
+            linux/dist/*.rpm
+            linux/dist/*.pacman
+
+  # Aufräumen nach erfolgreichem Build: alte Build-Artefakte und alle Releases außer den neuesten 3
+  cleanup:
+    needs: [windows, linux]
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.windows.result == 'success' && needs.linux.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Alte Artefakte entfernen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts" --paginate --jq '.artifacts[] | select(.expired == false) | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "gelöscht: $id"; done
+      - name: Nur die neuesten 3 Releases behalten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/prune-releases.sh 3

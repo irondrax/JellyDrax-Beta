@@ -2285,6 +2285,8 @@
         if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { S.mediaBar[k] = t.mediaBar[k]; });
         changed('theme');
         if (t.mediaBar && MB.el) renderSlides();
+        // Flix ist als Glasfenster gestaltet: Titelleiste ausblenden, Fenster-Buttons sitzen oben rechts in der Kopfleiste
+        if (t.flix && FEATURES.frameless && !WIN.frameless) winPost('set-frameless', { value: true });
         renderTab();
       });
       grid.appendChild(b);

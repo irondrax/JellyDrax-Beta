@@ -3503,6 +3503,53 @@ html.jdx.jdx-flix #jdx-settings .jdx-panel { background: var(--fx-popup); }
 html.jdx.jdx-flix #jdx-settings nav button.is-active,
 html.jdx.jdx-flix #jdx-settings .jdx-b.primary { background: var(--fx-ink); color: var(--fx-on-ink); }
 
+/* ---- Inhalt nur innerhalb der Glasscheibe: Rahmen in Hintergrundoptik über dem Inhalt,
+   der genau die abgerundete Scheibe ausspart (Kopfleiste, Leiste und Dialoge liegen darüber) ---- */
+html.jdx.jdx-flix:not(.transparentDocument)::after {
+  --i: var(--fx-pane-inset);
+  --r: var(--fx-pane-r);
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 998;
+  pointer-events: none;
+  background: var(--jdx-bg-image), var(--jdx-bg);
+  /* Aussparung aus sich nicht überlappenden Teilen: Mitte, Streifen oben/unten, vier Viertelkreise */
+  -webkit-mask:
+    linear-gradient(#000 0 0) var(--i) calc(var(--i) + var(--r)) / calc(100% - 2 * var(--i)) calc(100% - 2 * var(--i) - 2 * var(--r)) no-repeat,
+    linear-gradient(#000 0 0) calc(var(--i) + var(--r)) var(--i) / calc(100% - 2 * var(--i) - 2 * var(--r)) var(--r) no-repeat,
+    linear-gradient(#000 0 0) calc(var(--i) + var(--r)) calc(100% - var(--i)) / calc(100% - 2 * var(--i) - 2 * var(--r)) var(--r) no-repeat,
+    radial-gradient(circle at 100% 100%, #000 calc(var(--r) - 0.6px), transparent var(--r)) var(--i) var(--i) / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 100%, #000 calc(var(--r) - 0.6px), transparent var(--r)) calc(100% - var(--i)) var(--i) / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, #000 calc(var(--r) - 0.6px), transparent var(--r)) var(--i) calc(100% - var(--i)) / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 0, #000 calc(var(--r) - 0.6px), transparent var(--r)) calc(100% - var(--i)) calc(100% - var(--i)) / var(--r) var(--r) no-repeat,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* Wiedergabeleiste (Musik) bleibt über dem Rahmen */
+html.jdx.jdx-flix .nowPlayingBar { z-index: 1000; }
+
+/* ---- Fenster-Buttons (Titelleiste ausgeblendet) als Glas-Pille ganz rechts ---- */
+html.jdx-frameless.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) { padding-right: calc(var(--fx-pane-inset) + 22px) !important; }
+html.jdx-frameless.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .jdx-winctl {
+  position: static;
+  height: 44px;
+  margin: 0 0 0 14px;
+  padding: 0 4px;
+  gap: 2px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--fx-tile);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 22px -14px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+html.jdx-frameless.jdx-flix .MuiAppBar-root .jdx-winctl button { width: 36px; height: 36px; }
+html.jdx-frameless.jdx-flix .MuiAppBar-root .jdx-winctl button svg { width: 12px; height: 12px; }
+html.jdx-frameless.jdx-flix .MuiAppBar-root .jdx-winctl button:hover { background-color: rgba(255, 255, 255, 0.2) !important; }
+html.jdx-frameless.jdx-flix .MuiAppBar-root .jdx-winctl .jdx-win-close:hover { background-color: #e5484d !important; color: #fff; }
+
 /* schmales Fenster: Leiste unten statt links */
 @media (max-width: 700px) {
   html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root:not(#jdx-flix-x) {

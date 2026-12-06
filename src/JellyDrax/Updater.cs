@@ -14,28 +14,37 @@ public sealed record UpdateInfo(
     string Notes,
     string HtmlUrl,
     ReleaseAsset? Setup,
-    ReleaseAsset? Exe);
+    ReleaseAsset? Exe)
+{
+    /// <summary>Versionsnummer wie im Release, z. B. „2.20.0-beta.1“.</summary>
+    public string Display => Tag.TrimStart('v', 'V');
+    /// <summary>Vorabkennung nach dem Bindestrich („beta.1“), leer bei einer Hauptversion.</summary>
+    public string Pre => Display.Contains('-') ? Display[(Display.IndexOf('-') + 1)..] : "";
+}
 
 /// <summary>Eine Datei eines Releases. <see cref="ApiUrl"/> lädt auch aus privaten Repositorys (mit Token).</summary>
 public sealed record ReleaseAsset(string Name, string ApiUrl, long Size, string? Sha256);
 
 /// <summary>
-/// Sucht unter https://github.com/irondrax/jellydrax/releases nach einer neueren Version, lädt sie
+/// Sucht unter https://github.com/irondrax/jellydrax-beta/releases nach einer neueren Beta-Version, lädt sie
 /// herunter, prüft die SHA-256-Prüfsumme und installiert sie:
 ///  - installierte Version: Installer im Hintergrund (/S /UPDATE), der JellyDrax danach neu startet
 ///  - einzelne EXE: neue EXE neben die alte legen, tauschen, neu starten
 /// </summary>
 public sealed class Updater
 {
-    public const string Repository = "irondrax/jellydrax";
-    private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\JellyDrax";
+    public const string Repository = "irondrax/jellydrax-beta";
+    /// <summary>Installer-Ordner und Eintrag unter „Installierte Apps“ – getrennt von der Hauptversion.</summary>
+    public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\JellyDrax Beta";
+    /// <summary>Dateiname der EXE im Release (ohne Installation) und des Installers.</summary>
+    public const string ExeName = "JellyDrax-Beta.exe";
 
     private readonly HttpClient _http;
 
     public Updater()
     {
         _http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("JellyDrax", CurrentVersion.ToString(3)));
+        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("JellyDrax-Beta", CurrentDisplay));
         _http.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
     }
 
@@ -46,6 +55,44 @@ public sealed class Updater
             var v = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
             return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
         }
+    }
+
+    /// <summary>Vorabkennung der laufenden Version („beta.1“), leer bei einer Hauptversion.</summary>
+    public static string CurrentPre
+    {
+        get
+        {
+            var info = CurrentDisplay;
+            return info.Contains('-') ? info[(info.IndexOf('-') + 1)..] : "";
+        }
+    }
+
+    /// <summary>Versionsnummer der laufenden Version wie im Release, z. B. „2.20.0-beta.1“.</summary>
+    public static string CurrentDisplay =>
+        (Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0")
+        .Split('+')[0];
+
+    /// <summary>Vergleicht zwei Vorabkennungen wie SemVer; leer = Hauptversion (höher als jede Vorabversion).</summary>
+    public static int ComparePre(string a, string b)
+    {
+        if (a == b) return 0;
+        if (a.Length == 0) return 1;
+        if (b.Length == 0) return -1;
+        var x = a.Split('.'); var y = b.Split('.');
+        for (var i = 0; i < Math.Min(x.Length, y.Length); i++)
+        {
+            var nx = int.TryParse(x[i], out var ix); var ny = int.TryParse(y[i], out var iy);
+            var c = nx && ny ? ix.CompareTo(iy) : nx ? -1 : ny ? 1 : string.CompareOrdinal(x[i], y[i]);
+            if (c != 0) return Math.Sign(c);
+        }
+        return x.Length.CompareTo(y.Length);
+    }
+
+    /// <summary>Ist das Release neuer als die laufende Version?</summary>
+    public static bool IsNewer(UpdateInfo u)
+    {
+        var c = u.Latest.CompareTo(CurrentVersion);
+        return c != 0 ? c > 0 : ComparePre(u.Pre, CurrentPre) > 0;
     }
 
     /// <summary>Installiert (über den Installer) oder als einzelne EXE gestartet?</summary>
@@ -79,7 +126,8 @@ public sealed class Updater
 
     public async Task<UpdateInfo> GetLatestAsync(string? token, CancellationToken ct)
     {
-        using var req = Request($"https://api.github.com/repos/{Repository}/releases/latest", "application/vnd.github+json", token);
+        // Vorabversionen eingeschlossen: die Beta-Veröffentlichungen sind alle Pre-releases.
+        using var req = Request($"https://api.github.com/repos/{Repository}/releases?per_page=10", "application/vnd.github+json", token);
         using var res = await _http.SendAsync(req, ct);
         if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(token)
@@ -92,9 +140,15 @@ public sealed class Updater
         res.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
-        var root = doc.RootElement;
+        // neuestes veröffentlichtes Release (Entwürfe werden übersprungen)
+        var root = doc.RootElement.EnumerateArray().FirstOrDefault(r =>
+            !(r.TryGetProperty("draft", out var dr) && dr.ValueKind == JsonValueKind.True));
+        if (root.ValueKind != JsonValueKind.Object)
+            throw new InvalidOperationException("Kein Beta-Release gefunden.");
         var tag = root.GetProperty("tag_name").GetString() ?? "";
-        if (!Version.TryParse(tag.TrimStart('v', 'V'), out var latest))
+        var display = tag.TrimStart('v', 'V');
+        var numeric = display.Split('-')[0];
+        if (!Version.TryParse(numeric, out var latest))
             throw new InvalidOperationException($"Unbekanntes Versionsformat: {tag}");
 
         ReleaseAsset? setup = null, exe = null;
@@ -104,8 +158,8 @@ public sealed class Updater
             var digest = a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
             var asset = new ReleaseAsset(name, a.GetProperty("url").GetString() ?? "", a.GetProperty("size").GetInt64(),
                 digest != null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..].ToLowerInvariant() : null);
-            if (name.Equals($"JellyDrax-Setup-{latest.ToString(3)}.exe", StringComparison.OrdinalIgnoreCase)) setup = asset;
-            else if (name.Equals("JellyDrax.exe", StringComparison.OrdinalIgnoreCase)) exe = asset;
+            if (name.Equals($"JellyDrax-Beta-Setup-{display}.exe", StringComparison.OrdinalIgnoreCase)) setup = asset;
+            else if (name.Equals(ExeName, StringComparison.OrdinalIgnoreCase)) exe = asset;
         }
 
         return new UpdateInfo(latest, tag,
@@ -166,7 +220,7 @@ public sealed class Updater
         {
             var exe = Environment.ProcessPath;
             if (exe != null && File.Exists(exe + ".old")) File.Delete(exe + ".old");
-            var dir = Path.Combine(Path.GetTempPath(), "JellyDrax-Update");
+            var dir = Path.Combine(Path.GetTempPath(), "JellyDrax-Beta-Update");
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
         catch

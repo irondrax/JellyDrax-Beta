@@ -2362,7 +2362,7 @@
     var existing = document.getElementById('jdx-settings');
     if (existing) { renderTab(); return; }
     var nav = el('nav', null, [
-      el('div', { class: 'jdx-brand' }, [el('i'), el('div', null, ['JellyDrax', el('small', { text: 'Client-Einstellungen' })])])
+      el('div', { class: 'jdx-brand' }, [el('i'), el('div', null, ['JellyDrax Beta', el('small', { text: 'Client-Einstellungen' })])])
     ]);
     TABS.forEach(function (t) {
       nav.appendChild(el('button', { type: 'button', 'data-tab': t.id, onclick: function () { activeTab = t.id; renderTab(); } }, [icon(t.icon), t.label]));

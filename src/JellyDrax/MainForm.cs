@@ -67,7 +67,7 @@ public sealed class MainForm : Form
                 || (msg.RequestUri != null && _settings.IsCertificateTrusted(msg.RequestUri.Host)),
         }) { Timeout = TimeSpan.FromSeconds(15) };
 
-        Text = "JellyDrax";
+        Text = "JellyDrax Beta";
         BackColor = Background;
         MinimumSize = new Size(640, 400);
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { /* ignorieren */ }
@@ -95,7 +95,7 @@ public sealed class MainForm : Form
             var answer = MessageBox.Show(this,
                 "Die Microsoft Edge WebView2 Runtime wurde nicht gefunden.\n\n" +
                 "Unter Windows 11 ist sie normalerweise vorinstalliert. Jetzt die Download-Seite öffnen?",
-                "JellyDrax", MessageBoxButtons.YesNo, MessageBoxIcon.Error);
+                "JellyDrax Beta", MessageBoxButtons.YesNo, MessageBoxIcon.Error);
             if (answer == DialogResult.Yes)
                 OpenExternal("https://developer.microsoft.com/microsoft-edge/webview2/");
             Close();
@@ -252,8 +252,8 @@ public sealed class MainForm : Form
     {
         var title = _core?.DocumentTitle?.Trim();
         Text = _onLocalPage || string.IsNullOrWhiteSpace(title) || title == "Jellyfin"
-            ? "JellyDrax"
-            : title + " – JellyDrax";
+            ? "JellyDrax Beta"
+            : title + " – JellyDrax Beta";
     }
 
     // ----------------------------------------------------- JellyDrax-Design
@@ -343,8 +343,8 @@ public sealed class MainForm : Form
         {
             jdx = "update",
             state = _updState,
-            current = Updater.CurrentVersion.ToString(3),
-            latest = _latest?.Latest.ToString(3),
+            current = Updater.CurrentDisplay,
+            latest = _latest?.Display,
             notes = _latest?.Notes,
             url = _latest?.HtmlUrl,
             percent = Math.Round(_updPercent),
@@ -366,7 +366,7 @@ public sealed class MainForm : Form
             _settings.LastUpdateCheck = DateTime.UtcNow;
             _settings.Save();
             _updError = null;
-            SetUpdState(_latest.Latest > Updater.CurrentVersion ? "available" : "none");
+            SetUpdState(Updater.IsNewer(_latest) ? "available" : "none");
         }
         catch (Exception ex)
         {
@@ -385,14 +385,14 @@ public sealed class MainForm : Form
 
     private async Task InstallUpdateAsync()
     {
-        if (_updBusy || _latest == null || _latest.Latest <= Updater.CurrentVersion) return;
+        if (_updBusy || _latest == null || !Updater.IsNewer(_latest)) return;
         _updBusy = true;
         try
         {
             var installed = Updater.IsInstalled;
             var asset = installed ? _latest.Setup : _latest.Exe;
             if (asset == null)
-                throw new InvalidOperationException(installed ? "Im Release fehlt der Installer." : "Im Release fehlt JellyDrax.exe.");
+                throw new InvalidOperationException(installed ? "Im Release fehlt der Installer." : "Im Release fehlt JellyDrax-Beta.exe.");
 
             var exe = Environment.ProcessPath ?? Application.ExecutablePath;
             string target;
@@ -453,13 +453,13 @@ public sealed class MainForm : Form
         await CheckUpdatesAsync(silent: false);
         if (_updState == "available" && _latest != null)
         {
-            var answer = MessageBox.Show(this, $"JellyDrax {_latest.Latest.ToString(3)} ist verfügbar (installiert: {Updater.CurrentVersion.ToString(3)}).\n\nJetzt aktualisieren? JellyDrax startet danach neu.",
+            var answer = MessageBox.Show(this, $"JellyDrax Beta {_latest.Display} ist verfügbar (installiert: {Updater.CurrentDisplay}).\n\nJetzt aktualisieren? JellyDrax startet danach neu.",
                 "Update verfügbar", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (answer == DialogResult.Yes) await InstallUpdateAsync();
             if (_updState == "error") MessageBox.Show(this, _updError, "Update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         else if (_updState == "none")
-            MessageBox.Show(this, $"JellyDrax {Updater.CurrentVersion.ToString(3)} ist aktuell.", "Update", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, $"JellyDrax Beta {Updater.CurrentDisplay} ist aktuell.", "Update", MessageBoxButtons.OK, MessageBoxIcon.Information);
         else if (_updState == "error")
             MessageBox.Show(this, _updError, "Update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
@@ -963,7 +963,7 @@ public sealed class MainForm : Form
         AppendMenu(menu, MF_STRING, (UIntPtr)CmdDevTools, "Entwicklertools\tF12");
         AppendMenu(menu, MF_SEPARATOR, UIntPtr.Zero, null);
         AppendMenu(menu, MF_STRING, (UIntPtr)CmdUpdate, "Nach Updates suchen …");
-        AppendMenu(menu, MF_STRING, (UIntPtr)CmdAbout, "Über JellyDrax");
+        AppendMenu(menu, MF_STRING, (UIntPtr)CmdAbout, "Über JellyDrax Beta");
     }
 
     protected override void WndProc(ref Message m)
@@ -1004,7 +1004,7 @@ public sealed class MainForm : Form
         try { runtime = CoreWebView2Environment.GetAvailableBrowserVersionString(); }
         catch { runtime = "?"; }
         MessageBox.Show(this,
-            $"JellyDrax {version}\n" +
+            $"JellyDrax Beta {version}\n" +
             $"WebView2 Runtime: {runtime}\n" +
             $"Server: {_settings.ServerUrl ?? "–"}\n" +
             $"Daten: {AppSettings.DataDir}\n\n" +
@@ -1012,7 +1012,7 @@ public sealed class MainForm : Form
             "Strg+, Design & Media Bar · Strg+Umschalt+S Server wechseln\n" +
             "F12 Entwicklertools · " +
             "Strg + Mausrad / Strg+0 Zoom",
-            "Über JellyDrax", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            "Über JellyDrax Beta", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     // ------------------------------------------------------------ Fensterzustand

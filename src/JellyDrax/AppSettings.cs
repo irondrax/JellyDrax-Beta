@@ -45,16 +45,21 @@ public sealed class AppSettings
         if (File.Exists(Path.Combine(exeDir, "portable.txt")))
             return Path.Combine(exeDir, "data");
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var dir = Path.Combine(local, "JellyDrax");
-        var legacy = Path.Combine(local, "JellyfinDesktop");
+        // Eigener Ordner: die Beta läuft neben der Hauptversion und teilt keine Daten mit ihr.
+        var dir = Path.Combine(local, "JellyDrax Beta");
         try
         {
-            if (!Directory.Exists(dir) && Directory.Exists(legacy))
-                Directory.Move(legacy, dir); // Server, Anmeldung und Fensterposition behalten
+            // Nur die Einstellungen (Server, Anmeldung, Design) einmalig übernehmen – die Hauptversion behält ihre Daten
+            var mainSettings = Path.Combine(local, "JellyDrax", "settings.json");
+            if (!Directory.Exists(dir) && File.Exists(mainSettings))
+            {
+                Directory.CreateDirectory(dir);
+                File.Copy(mainSettings, Path.Combine(dir, "settings.json"));
+            }
         }
         catch
         {
-            // z. B. wenn die alte Version noch läuft -> mit neuem Ordner starten
+            // ohne Übernahme mit leeren Einstellungen starten
         }
         return dir;
     }
@@ -120,7 +125,7 @@ public sealed class AppSettings
         }
     }
 
-    private static readonly byte[] TokenEntropy = System.Text.Encoding.UTF8.GetBytes("JellyDrax.UpdateToken");
+    private static readonly byte[] TokenEntropy = System.Text.Encoding.UTF8.GetBytes("JellyDrax.Beta.UpdateToken");
 
     public bool IsCertificateTrusted(string host) =>
         TrustedCertificateHosts.Any(h => string.Equals(h, host, StringComparison.OrdinalIgnoreCase));

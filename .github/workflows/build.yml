@@ -9,7 +9,7 @@ permissions:
   contents: write   # Releases anlegen und Dateien hochladen
   actions: write    # alte Build-Artefakte löschen
 
-# Release: bei einem Versions-Tag oder wenn auf main eine neue Versionsnummer (<Version> in
+# Release (Pre-release): bei einem Versions-Tag oder wenn auf main eine neue Versionsnummer (<Version> in
 # src/JellyDrax/JellyDrax.csproj) ankommt, für die es noch kein Release gibt. Jeder Job lädt seine
 # Dateien direkt ins Release (Release-Dateien zählen nicht zum Artefakt-Speicherkontingent).
 env:
@@ -63,70 +63,27 @@ jobs:
       - name: Installer bauen
         if: env.SKIP != 'true'
         shell: cmd
-        run: '"%MAKENSIS%" -DVERSION=%VERSION% installer\JellyDrax.nsi'
+        run: '"%MAKENSIS%" -DVERSION=%VERSION% -DNUMVER=%NUMVER% installer\JellyDrax.nsi'
 
       - name: Ins Release hochladen
         if: env.SKIP != 'true' && env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/publish.sh dist/JellyDrax.exe "dist/JellyDrax-Setup-$VERSION.exe"
+        run: bash .github/scripts/publish.sh dist/JellyDrax-Beta.exe "dist/JellyDrax-Beta-Setup-$VERSION.exe"
 
       - uses: actions/upload-artifact@v5
         if: env.SKIP != 'true' && env.PUBLISH != 'true'
         with:
-          name: JellyDrax-windows
+          name: JellyDrax-Beta-windows
           retention-days: 3
           path: |
-            dist/JellyDrax.exe
-            dist/JellyDrax-Setup-*.exe
+            dist/JellyDrax-Beta.exe
+            dist/JellyDrax-Beta-Setup-*.exe
 
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: linux/package-lock.json
-
-      - name: Version bestimmen
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/version.sh linux
-
-      - name: Werkzeuge für rpm- und pacman-Pakete
-        if: env.SKIP != 'true'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm libarchive-tools
-
-      - name: Pakete bauen (AppImage, deb, rpm, pacman)
-        if: env.SKIP != 'true'
-        working-directory: linux
-        run: |
-          npm ci
-          npm run dist
-
-      - name: Ins Release hochladen
-        if: env.SKIP != 'true' && env.PUBLISH == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/publish.sh linux/dist/*.AppImage linux/dist/*.deb linux/dist/*.rpm linux/dist/*.pacman
-
-      - uses: actions/upload-artifact@v5
-        if: env.SKIP != 'true' && env.PUBLISH != 'true'
-        with:
-          name: JellyDrax-linux
-          retention-days: 3
-          path: |
-            linux/dist/*.AppImage
-            linux/dist/*.deb
-            linux/dist/*.rpm
-            linux/dist/*.pacman
-
-  # Aufräumen nach erfolgreichem Build: alte Build-Artefakte und alle Releases außer den neuesten 3
+  # Aufräumen nach erfolgreichem Build: alte Build-Artefakte (Beta-Releases bleiben erhalten)
   cleanup:
-    needs: [windows, linux]
-    if: github.ref == 'refs/heads/main' && !cancelled() && needs.windows.result == 'success' && needs.linux.result == 'success'
+    needs: [windows]
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.windows.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

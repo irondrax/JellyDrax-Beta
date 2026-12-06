@@ -1,27 +1,30 @@
-; Installer für JellyDrax
-; Bauen:  makensis -DVERSION=2.19.1 installer/JellyDrax.nsi
-; Erwartet die veröffentlichte EXE unter dist\JellyDrax.exe
+; Installer für JellyDrax Beta (neben der Hauptversion installierbar)
+; Bauen:  makensis -DVERSION=2.20.0-beta.1 -DNUMVER=2.20.0 installer/JellyDrax.nsi
+; Erwartet die veröffentlichte EXE unter dist\JellyDrax-Beta.exe
 
 Unicode true
 SetCompressor /SOLID lzma
 RequestExecutionLevel user          ; Installation pro Benutzer, keine Administratorrechte nötig
 
 !ifndef VERSION
-  !define VERSION "2.19.1"
+  !define VERSION "2.20.0-beta.1"
 !endif
-!define APPNAME      "JellyDrax"
-!define EXENAME      "JellyDrax.exe"
-!define UNINSTKEY    "Software\Microsoft\Windows\CurrentVersion\Uninstall\JellyDrax"
-!define OLDUNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\JellyfinDesktop"
+; Nur die Zahlen (ohne -beta.N) für die Dateiversion im Windows-Explorer
+!ifndef NUMVER
+  !define NUMVER "2.20.0"
+!endif
+!define APPNAME      "JellyDrax Beta"
+!define EXENAME      "JellyDrax-Beta.exe"
+!define UNINSTKEY    "Software\Microsoft\Windows\CurrentVersion\Uninstall\JellyDrax Beta"
 !define WEBVIEW2GUID "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
 Name "${APPNAME}"
-OutFile "..\dist\JellyDrax-Setup-${VERSION}.exe"
+OutFile "..\dist\JellyDrax-Beta-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APPNAME}"
 InstallDirRegKey HKCU "${UNINSTKEY}" "InstallLocation"
 BrandingText "${APPNAME} ${VERSION}"
 
-VIProductVersion "${VERSION}.0"
+VIProductVersion "${NUMVER}.0"
 VIAddVersionKey /LANG=1031 "ProductName" "${APPNAME}"
 VIAddVersionKey /LANG=1031 "FileDescription" "${APPNAME} Setup"
 VIAddVersionKey /LANG=1031 "FileVersion" "${VERSION}"
@@ -35,7 +38,7 @@ VIAddVersionKey /LANG=1031 "LegalCopyright" ""
 !define MUI_ICON   "..\src\JellyDrax\Assets\app.ico"
 !define MUI_UNICON "..\src\JellyDrax\Assets\app.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Dieser Assistent installiert ${APPNAME} ${VERSION} – einen Jellyfin-Client mit eigenem Design, Themes und Media Bar.$\r$\n$\r$\nEine vorhandene Installation von $\"Jellyfin Desktop$\" wird dabei ersetzt; Server, Anmeldung und Einstellungen bleiben erhalten.$\r$\n$\r$\nKlicken Sie auf Weiter, um fortzufahren."
+!define MUI_WELCOMEPAGE_TEXT "Dieser Assistent installiert ${APPNAME} ${VERSION} – die Testversion von JellyDrax.$\r$\n$\r$\nSie läuft getrennt von der Hauptversion JellyDrax: eigener Ordner, eigene Daten und eigener Eintrag in den Installierten Apps.$\r$\n$\r$\nKlicken Sie auf Weiter, um fortzufahren."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXENAME}"
 !define MUI_FINISHPAGE_RUN_TEXT "${APPNAME} jetzt starten"
 
@@ -79,23 +82,12 @@ Section "${APPNAME} (erforderlich)" SecMain
       ${EndIf}
     ${EndIf}
 
-  ; Vorgängerversion "Jellyfin Desktop" still entfernen (Daten bleiben erhalten
-  ; und werden von JellyDrax beim ersten Start übernommen)
-  ReadRegStr $0 HKCU "${OLDUNINSTKEY}" "InstallLocation"
-  ${If} $0 != ""
-  ${AndIf} ${FileExists} "$0\Uninstall.exe"
-    DetailPrint "Entferne Jellyfin Desktop …"
-    ExecWait '"$0\Uninstall.exe" /S _?=$0'
-    Delete "$0\Uninstall.exe"
-    RMDir "$0"
-  ${EndIf}
-
   File "..\dist\${EXENAME}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   ; Startmenü
   CreateShortCut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\${EXENAME}" 0 \
-    SW_SHOWNORMAL "" "Jellyfin-Client"
+    SW_SHOWNORMAL "" "JellyDrax Beta – Jellyfin-Client (Testversion)"
 
   ; Eintrag unter "Installierte Apps"
   WriteRegStr   HKCU "${UNINSTKEY}" "DisplayName"          "${APPNAME}"
@@ -161,6 +153,6 @@ Section "Uninstall"
   MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 \
     "Auch die gespeicherten Daten löschen (Serveradresse, Anmeldung, Design-Einstellungen, Cache)?" \
     IDNO keepdata
-  RMDir /r "$LOCALAPPDATA\JellyDrax"
+  RMDir /r "$LOCALAPPDATA\${APPNAME}"
   keepdata:
 SectionEnd

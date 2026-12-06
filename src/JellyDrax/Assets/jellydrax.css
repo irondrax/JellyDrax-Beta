@@ -3169,45 +3169,120 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
 }
 
 /* =====================================================================
-   Theme „Flix“: helles Milchglas in Graublau, weiße Schrift, dunkle Navigations-Pille,
-   Logo links, Glas-Kreise rechts, große abgerundete Poster
+   Themes „Flix“ und „Flix Dunkel“: bunte, weiche Farbflächen ganz hinten, darüber eine
+   große Glasscheibe (Milchglas), weiße Schrift. Navigation als Symbol-Leiste links in der
+   Mitte, Schriftzug oben links, Glas-Kreise oben rechts, große abgerundete Poster.
+   Hell und Dunkel unterscheiden sich nur in den Variablen.
    ===================================================================== */
 
 html.jdx.jdx-flix {
-  --jdx-flix-ink: #0f1720;
-  --jdx-flix-ink-rgb: 15, 23, 32;
+  --fx-rail-w: 60px;
+  --fx-rail-x: 22px;                                   /* Abstand der Leiste vom Fensterrand */
+  --fx-pane-inset: 14px;                               /* Rand der Glasscheibe */
+  --fx-pane-r: 30px;
+  --fx-pane-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0.12) 100%);
+  --fx-pane-blur: blur(46px) saturate(1.45) brightness(1.02);
+  --fx-pane-rim: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.24), inset 0 -24px 60px -40px rgba(255, 255, 255, 0.35);
+  --fx-pane-shadow: 0 40px 90px -40px rgba(20, 30, 50, 0.55);
+  --fx-head-bg: rgba(255, 255, 255, 0.14);
+  --fx-pill: rgba(15, 23, 32, 0.94);                   /* dunkle Pillen: Leiste, Blätter-Buttons */
+  --fx-pill-fg: rgba(255, 255, 255, 0.62);
+  --fx-pill-line: rgba(255, 255, 255, 0.16);
+  --fx-pill-active: rgba(255, 255, 255, 0.16);
+  --fx-pill-active-fg: #fff;
+  --fx-pill-blur: none;
+  --fx-ink: #0f1720;                                   /* Abspielen-Kreis, Haupt-Buttons */
+  --fx-on-ink: #fff;
+  --fx-tile: rgba(255, 255, 255, 0.14);
+  --fx-tile-hover: rgba(255, 255, 255, 0.24);
+  --fx-popup: rgba(96, 114, 136, 0.74);
+  --fx-tint-reco: 28, 74, 146;
+  --fx-tint-stage: 104, 128, 186;
   --jdx-glass-bg: rgba(255, 255, 255, 0.16);
   --jdx-glass-bg-strong: rgba(255, 255, 255, 0.22);
   --jdx-glass-border: rgba(255, 255, 255, 0.26);
   --jdx-glass-blur: blur(22px) saturate(1.35);
 }
-/* Hintergrund: weiche Lichtflächen auf Graublau (statt der Akzent-Lichtflächen der Glas-Optik) */
-html.jdx.jdx-flix:not(.transparentDocument),
-html.jdx.jdx-flix .backgroundContainer:not(.backgroundContainer-transparent) {
-  background-color: var(--jdx-bg) !important;
-  background-image: var(--jdx-bg-image) !important;
-  background-attachment: fixed !important;
+html.jdx.jdx-flix.jdx-flix-dark {
+  --fx-pane-bg: linear-gradient(160deg, rgba(22, 27, 38, 0.62) 0%, rgba(10, 13, 20, 0.7) 50%, rgba(14, 18, 27, 0.66) 100%);
+  --fx-pane-blur: blur(50px) saturate(1.5);
+  --fx-pane-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 -24px 60px -40px rgba(255, 255, 255, 0.08);
+  --fx-pane-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.9);
+  --fx-head-bg: rgba(14, 18, 27, 0.5);
+  --fx-pill: rgba(255, 255, 255, 0.08);
+  --fx-pill-fg: rgba(255, 255, 255, 0.58);
+  --fx-pill-line: rgba(255, 255, 255, 0.1);
+  --fx-pill-active: #fff;
+  --fx-pill-active-fg: #0b0f17;
+  --fx-pill-blur: blur(18px) saturate(1.4);
+  --fx-ink: #f4f6fa;
+  --fx-on-ink: #0b0f17;
+  --fx-tile: rgba(255, 255, 255, 0.07);
+  --fx-tile-hover: rgba(255, 255, 255, 0.13);
+  --fx-popup: rgba(18, 22, 31, 0.8);
+  --fx-tint-reco: 10, 24, 56;
+  --fx-tint-stage: 26, 24, 58;
+  --jdx-glass-bg: rgba(255, 255, 255, 0.07);
+  --jdx-glass-bg-strong: rgba(255, 255, 255, 0.1);
+  --jdx-glass-border: rgba(255, 255, 255, 0.12);
 }
 
-/* Kopfleiste: keine Leiste, nur Logo · dunkle Pille · Glas-Kreise */
-/* oben unsichtbar, beim Scrollen Milchglas in der Farbe des Hintergrunds über dem Inhalt */
+/* ---- Hintergrund: Farbflächen (body::before) · Glasscheibe (body::after) · Inhalt ---- */
+html.jdx.jdx-flix:not(.transparentDocument) { background: var(--jdx-bg) !important; background-image: none !important; }
+html.jdx.jdx-flix:not(.transparentDocument) body { background: transparent !important; background-image: none !important; }
+html.jdx.jdx-flix .backgroundContainer:not(.backgroundContainer-transparent) { background: transparent !important; }
+html.jdx.jdx-flix:not(.transparentDocument) body::before,
+html.jdx.jdx-flix:not(.transparentDocument) body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+}
+html.jdx.jdx-flix:not(.transparentDocument) body::before {
+  inset: 0;
+  z-index: -3;
+  background: var(--jdx-bg-image), var(--jdx-bg);
+}
+html.jdx.jdx-flix:not(.transparentDocument) body::after {
+  inset: var(--fx-pane-inset);
+  z-index: -2;
+  border-radius: var(--fx-pane-r);
+  background: var(--fx-pane-bg);
+  box-shadow: var(--fx-pane-rim), var(--fx-pane-shadow);
+  -webkit-backdrop-filter: var(--fx-pane-blur);
+  backdrop-filter: var(--fx-pane-blur);
+}
+html.jdx-frameless.jdx-flix { --fx-pane-inset: 8px; }
+
+/* Platz für die Leiste links */
+html.jdx.jdx-flix:not(.transparentDocument) .mainAnimatedPage:not(#videoOsdPage) { padding-left: calc(var(--fx-rail-x) + var(--fx-rail-w) - 2vw) !important; }
+
+/* ---- Kopfleiste: oben unsichtbar, beim Scrollen Glas innerhalb der Scheibe ---- */
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root:not(#jdx-flix-x) {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  padding-top: 8px;
+  padding-top: 10px;
   padding-bottom: 6px;
-  transition: background-color 0.25s ease, box-shadow 0.25s ease;
 }
-html.jdx.jdx-flix.jdx-scrolled:not(.transparentDocument) .MuiAppBar-root:not(#jdx-flix-x) {
-  background: rgba(var(--jdx-bg-rgb), 0.62) !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 30px -24px rgba(10, 20, 35, 0.6) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.3) !important;
-  backdrop-filter: blur(22px) saturate(1.3) !important;
+/* Glas als eigene Ebene: ein backdrop-filter auf der Leiste selbst würde die feste Navigation links mitnehmen */
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root:not(#jdx-flix-x)::before {
+  content: "";
+  position: absolute;
+  inset: var(--fx-pane-inset) var(--fx-pane-inset) 0;
+  z-index: -1;
+  border-radius: var(--fx-pane-r) var(--fx-pane-r) 0 0;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--fx-head-bg);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  backdrop-filter: blur(26px) saturate(1.4);
+  transition: opacity 0.25s ease;
 }
-html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) { min-height: 56px; }
+html.jdx.jdx-flix.jdx-scrolled:not(.transparentDocument) .MuiAppBar-root:not(#jdx-flix-x)::before { opacity: 1; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) { min-height: 56px; padding-left: calc(var(--fx-rail-x) + 6px) !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
   content: "JellyDrax";
   flex: 0 0 auto;
@@ -3220,49 +3295,110 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
   pointer-events: none;
 }
-html.jdx.jdx-flix.jdx-navpills:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root {
-  padding: 5px;
-  gap: 2px;
-  background: rgba(var(--jdx-flix-ink-rgb), 0.94);
-  border: 0;
-  box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+/* ---- Navigation als senkrechte Symbol-Leiste links in der Mitte ---- */
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root:not(#jdx-flix-x) {
+  position: fixed !important;
+  left: var(--fx-rail-x) !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 5;
+  width: var(--fx-rail-w);
+  height: auto !important;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  box-sizing: border-box;
+  flex-direction: column !important;
+  align-items: center;
+  gap: 6px;
+  margin: 0 !important;
+  padding: 8px 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fx-pill) !important;
+  box-shadow: inset 0 0 0 1px var(--fx-pill-line), 0 18px 40px -18px rgba(0, 0, 0, 0.7) !important;
+  -webkit-backdrop-filter: var(--fx-pill-blur);
+  backdrop-filter: var(--fx-pill-blur);
 }
-html.jdx.jdx-flix.jdx-navpills:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root {
-  padding: 7px 20px;
-  color: rgba(255, 255, 255, 0.62);
-  font-weight: 500;
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root::-webkit-scrollbar { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  font-size: 0 !important;
+  color: var(--fx-pill-fg) !important;
+  background: transparent;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
-html.jdx.jdx-flix.jdx-navpills:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child::after { font-weight: inherit; }
-html.jdx.jdx-flix.jdx-navpills:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root .MuiButton-startIcon {
+  display: inline-flex !important;
+  margin: 0 !important;
 }
-html.jdx.jdx-flix.jdx-navpills:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-colorPrimary, .jdx-nav-active) {
-  background: rgba(255, 255, 255, 0.1);
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root .MuiButton-startIcon svg { width: 22px; height: 22px; font-size: 22px; }
+/* Startseite: Haus statt Server-Logo */
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child .MuiButton-startIcon { display: none !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child::after {
+  content: "home";
+  font-family: "Material Icons";
+  font-size: 23px;
+  font-weight: normal;
+  line-height: 1;
+  -webkit-font-feature-settings: "liga";
+  font-feature-settings: "liga";
+}
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:hover {
   color: #fff !important;
-  font-weight: 700;
+  background: rgba(255, 255, 255, 0.1);
 }
-/* Symbole rechts als Glas-Kreise */
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-colorPrimary, .jdx-nav-active) {
+  color: var(--fx-pill-active-fg) !important;
+  background: var(--fx-pill-active) !important;
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+}
+/* Beschriftung beim Überfahren als kleines Schild rechts neben der Leiste */
+.jdx-rail-tip {
+  position: fixed;
+  z-index: 2000;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font: 600 0.82rem var(--jdx-font);
+  color: #fff;
+  background: rgba(15, 23, 32, 0.92);
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  animation: jdx-rail-tip 0.16s ease-out;
+}
+@keyframes jdx-rail-tip { from { opacity: 0; transform: translate(-4px, -50%); } }
+
+/* ---- Symbole rechts als Glas-Kreise ---- */
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root { gap: 8px; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root + .MuiBox-root { margin-left: 8px; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)) {
   width: 44px;
   height: 44px;
   padding: 10px;
+  border: 0;
   color: #fff;
-  background: rgba(255, 255, 255, 0.18) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 10px 22px -14px rgba(0, 0, 0, 0.6) !important;
+  background: var(--fx-tile) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 22px -14px rgba(0, 0, 0, 0.6) !important;
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
   backdrop-filter: blur(16px) saturate(1.3);
 }
-html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)):hover { background: rgba(255, 255, 255, 0.3) !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)):hover { background: var(--fx-tile-hover) !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiIconButton-root:has(> .MuiAvatar-root) { width: 48px; height: 48px; padding: 2px !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiIconButton-root > .MuiAvatar-root {
   width: 44px !important;
   height: 44px !important;
   color: #fff;
   background: linear-gradient(135deg, #2b3a4b, #0f1720);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
 }
 /* zweite Leiste (Bibliotheken: Alle abspielen, Sortierung …) als Glas-Pille */
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root {
@@ -3271,13 +3407,13 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .
   margin: 6px auto 0;
   padding: 3px 12px !important;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 26px -16px rgba(0, 0, 0, 0.6);
+  background: var(--fx-tile);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 10px 26px -16px rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: blur(18px) saturate(1.3);
   backdrop-filter: blur(18px) saturate(1.3);
 }
 
-/* Überschriften der Rubriken: hell und ruhig wie in der Vorlage */
+/* ---- Inhalt ---- */
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle {
   color: #fff;
   font-weight: 500;
@@ -3287,49 +3423,46 @@ html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle {
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle a,
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle .material-icons { color: #fff; }
 
-/* Bibliotheken (Meine Medien) und Bibliotheks-Buttons als Milchglas-Kacheln */
 html.jdx.jdx-flix .homeLibraryButton {
   min-height: 72px;
   border-radius: var(--jdx-radius) !important;
   color: #fff !important;
-  background: rgba(255, 255, 255, 0.14) !important;
+  background: var(--fx-tile) !important;
   border: 0 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 26px -18px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 26px -18px rgba(0, 0, 0, 0.6) !important;
   font-weight: 500;
 }
-html.jdx.jdx-flix .homeLibraryButton:hover { background: rgba(255, 255, 255, 0.24) !important; }
-html.jdx.jdx-flix .homeLibraryButton .homeLibraryIcon,
+html.jdx.jdx-flix .homeLibraryButton:hover { background: var(--fx-tile-hover) !important; }
 html.jdx.jdx-flix .homeLibraryIcon { color: #fff; }
 
-/* Poster: große Rundung, kein Rahmen, weicher Schatten; Text darunter links */
 html.jdx.jdx-flix .card .cardBox:not(.visualCardBox) .cardScalable {
   border: 0 !important;
-  box-shadow: 0 16px 30px -18px rgba(10, 20, 35, 0.75) !important;
+  box-shadow: 0 16px 30px -18px rgba(5, 10, 20, 0.75) !important;
 }
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) :is(.cardText, .cardTextCentered, .cardTextCentered > .textActionButton) { text-align: left !important; padding-left: 4px; padding-right: 4px; }
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .cardText-first { color: #fff; font-weight: 500; font-size: 1.02em; }
-html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .cardText-secondary { color: rgba(255, 255, 255, 0.72); }
+html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .cardText-secondary { color: rgba(255, 255, 255, 0.7); }
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .visualCardBox {
-  background: rgba(255, 255, 255, 0.14) !important;
+  background: var(--fx-tile) !important;
   border: 0 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
-html.jdx.jdx-flix .cardIndicators .countIndicator,
-html.jdx.jdx-flix .cardIndicators .playedIndicator { background: var(--jdx-flix-ink); color: #fff; }
+html.jdx.jdx-flix .cardIndicators :is(.countIndicator, .playedIndicator) { background: var(--fx-ink); color: var(--fx-on-ink); }
 html.jdx.jdx-flix .itemProgressBarForeground { background: #ff9f1c !important; }
 
-/* Blätter-Buttons der Reihen als dunkle Pille mit zwei Hälften */
-html.jdx.jdx-flix .emby-scrollbuttons,
-html.jdx.jdx-flix .jdx-genre-arrows {
+/* Blätter-Buttons der Reihen als Pille mit zwei Hälften */
+html.jdx.jdx-flix :is(.emby-scrollbuttons, .jdx-genre-arrows) {
   gap: 0;
   padding: 0;
   margin-right: 3.3%;
   border-radius: 999px;
-  background: rgba(var(--jdx-flix-ink-rgb), 0.94);
-  box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.7);
+  background: var(--fx-pill);
+  box-shadow: inset 0 0 0 1px var(--fx-pill-line), 0 10px 22px -14px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: var(--fx-pill-blur);
+  backdrop-filter: var(--fx-pill-blur);
   overflow: hidden;
 }
-html.jdx.jdx-flix .emby-scrollbuttons { padding-right: 0 !important; min-width: 0; top: var(--jdx-flix-sbtop, 1.05em); }
+html.jdx.jdx-flix .emby-scrollbuttons { padding-right: 0 !important; min-width: 0; top: 1.05em; }
 html.jdx.jdx-flix .emby-scrollbuttons:not(:has(> .emby-scrollbuttons-button:not(.hide))) { display: none; }
 html.jdx.jdx-flix :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) {
   width: 46px;
@@ -3340,41 +3473,52 @@ html.jdx.jdx-flix :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) {
   background: transparent !important;
   opacity: 1;
 }
-html.jdx.jdx-flix :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) + :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.16) !important; }
+html.jdx.jdx-flix :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) + :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) { box-shadow: inset 1px 0 0 var(--fx-pill-line) !important; }
 html.jdx.jdx-flix :is(.emby-scrollbuttons-button, .jdx-genre-arrows button):hover { background: rgba(255, 255, 255, 0.12) !important; }
 html.jdx.jdx-flix .emby-scrollbuttons-button[disabled] { opacity: 0.35; }
-html.jdx.jdx-flix .emby-scrollbuttons-button .material-icons,
-html.jdx.jdx-flix .jdx-genre-arrows button .material-icons { font-size: 22px; }
+html.jdx.jdx-flix :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) .material-icons { font-size: 22px; }
 
-/* Media Bar (Duo): Farbschleier wie in der Vorlage – links Blau, rechts Lavendel */
-html.jdx.jdx-flix .jdx-reco { --jdx-duo-tint: 28, 74, 146; }
-html.jdx.jdx-flix .jdx-mb[data-style="duo"] .jdx-mb-stage { --jdx-duo-tint: 104, 128, 186; }
-html.jdx.jdx-flix .jdx-mb[data-style="duo"] :is(.jdx-reco, .jdx-mb-stage) { box-shadow: 0 30px 50px -30px rgba(10, 22, 40, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+/* Media Bar (Duo): Farbschleier – links Blau, rechts Lavendel (dunkel: Nachtblau) */
+html.jdx.jdx-flix .jdx-reco { --jdx-duo-tint: var(--fx-tint-reco); }
+html.jdx.jdx-flix .jdx-mb[data-style="duo"] .jdx-mb-stage { --jdx-duo-tint: var(--fx-tint-stage); }
+html.jdx.jdx-flix .jdx-mb[data-style="duo"] :is(.jdx-reco, .jdx-mb-stage) { box-shadow: 0 30px 50px -30px rgba(5, 12, 25, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding-left: 0; }
 html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary:hover { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
-html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary .material-icons { background: var(--jdx-flix-ink); color: #fff; }
-html.jdx.jdx-flix .jdx-mb .jdx-ind-bar i,
-html.jdx.jdx-flix .jdx-mb .jdx-ind-line i { background: #fff; }
+html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary .material-icons { background: var(--fx-ink); color: var(--fx-on-ink); }
+html.jdx.jdx-flix .jdx-mb :is(.jdx-ind-bar i, .jdx-ind-line i) { background: #fff; }
 html.jdx.jdx-flix .jdx-mb .jdx-ind-counter b { color: #fff; }
-html.jdx.jdx-flix .jdx-mb .jdx-rating { background: rgba(var(--jdx-flix-ink-rgb), 0.45); border-color: rgba(255, 255, 255, 0.18); }
-html.jdx.jdx-flix .jdx-mb:not([data-style="duo"]) .jdx-btn-primary { background: var(--jdx-flix-ink); color: #fff; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7); }
+html.jdx.jdx-flix .jdx-mb .jdx-rating { background: rgba(10, 16, 24, 0.45); border-color: rgba(255, 255, 255, 0.18); }
+html.jdx.jdx-flix .jdx-mb:not([data-style="duo"]) .jdx-btn-primary { background: var(--fx-ink); color: var(--fx-on-ink); box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7); }
 
-/* Top 10: beim Überfahren weiß statt in der (dunklen) Akzentfarbe */
 html.jdx.jdx-flix .jdx-top-item:hover .jdx-top-num { -webkit-text-stroke-color: #fff; }
+html.jdx.jdx-flix .jdx-top-num { color: transparent; }
 
-/* Bedienelemente, Menüs, Dialoge in hellerem Glas */
-html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .button-submit,
-html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .emby-button.raised:not(.cancel) {
-  background: var(--jdx-flix-ink) !important;
-  color: #fff !important;
+/* Haupt-Buttons, Menüs, Dialoge */
+html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) :is(.button-submit, .emby-button.raised:not(.cancel)) {
+  background: var(--fx-ink) !important;
+  color: var(--fx-on-ink) !important;
 }
-html.jdx.jdx-flix .MuiMenu-paper,
-html.jdx.jdx-flix .MuiPopover-paper,
-html.jdx.jdx-flix .dialog:not(.dialog-fullscreen),
-html.jdx.jdx-flix .actionSheet { background: rgba(92, 112, 132, 0.72) !important; }
-html.jdx.jdx-flix #jdx-settings .jdx-panel { background: rgba(84, 104, 124, 0.72); }
-html.jdx.jdx-flix #jdx-settings nav button.is-active { background: var(--jdx-flix-ink); color: #fff; }
-html.jdx.jdx-flix #jdx-settings .jdx-b.primary { background: var(--jdx-flix-ink); color: #fff; }
+html.jdx.jdx-flix :is(.MuiMenu-paper, .MuiPopover-paper, .dialog:not(.dialog-fullscreen), .actionSheet) { background: var(--fx-popup) !important; }
+html.jdx.jdx-flix #jdx-settings .jdx-panel { background: var(--fx-popup); }
+html.jdx.jdx-flix #jdx-settings nav button.is-active,
+html.jdx.jdx-flix #jdx-settings .jdx-b.primary { background: var(--fx-ink); color: var(--fx-on-ink); }
+
+/* schmales Fenster: Leiste unten statt links */
+@media (max-width: 700px) {
+  html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root:not(#jdx-flix-x) {
+    top: auto !important;
+    bottom: 16px;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: auto;
+    max-width: calc(100vw - 32px);
+    flex-direction: row !important;
+    padding: 0 8px !important;
+    height: 60px !important;
+    overflow-x: auto;
+  }
+  html.jdx.jdx-flix:not(.transparentDocument) .mainAnimatedPage:not(#videoOsdPage) { padding-left: 0 !important; padding-bottom: 90px; }
+}
 
 /* ======================================================== Eingebettete Schriften
    Cinzel (Witcher, Überschriften), SIL Open Font License 1.1 –

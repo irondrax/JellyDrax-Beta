@@ -24,12 +24,18 @@
   // ------------------------------------------------------------- Themes
 
   var THEMES = {
-    // Flix: helles Milchglas in Graublau, dunkle Navigations-Pille, Startseite mit Empfehlung + Media Bar (Stil „Duo“)
+    // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
+    // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', glass: true, flix: true,
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
-      bgImage: 'radial-gradient(1200px 760px at 12% -12%, rgba(255,255,255,0.30), transparent 62%), radial-gradient(900px 700px at 96% 8%, rgba(198,214,232,0.30), transparent 60%), radial-gradient(1100px 760px at 70% 112%, rgba(34,52,74,0.55), transparent 64%), linear-gradient(165deg, #8698aa 0%, #6b8196 46%, #546a80 100%)',
-      bg: '#61778c', surface: '#71879b', surface2: '#8294a7', text: '#ffffff', muted: '#e1e8ef', accent: '#0f1720', accent2: '#2b3a4b' },
+      bgImage: 'radial-gradient(circle at 6% 34%, rgba(255,196,140,0.95) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(124,214,206,0.95) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(176,150,246,0.95) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(250,160,196,0.9) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 10% 16%, rgba(255,168,118,0.9), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(108,200,208,0.9), transparent 70%), radial-gradient(48% 58% at 80% 90%, rgba(158,138,236,0.9), transparent 70%), radial-gradient(42% 52% at 18% 94%, rgba(84,136,222,0.85), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(236,146,188,0.55), transparent 70%), linear-gradient(165deg, #8698aa 0%, #5d7388 100%)',
+      bg: '#667c91', surface: '#71879b', surface2: '#8294a7', text: '#ffffff', muted: '#e6ecf2', accent: '#0f1720', accent2: '#2b3a4b' },
+    flixdark: { name: 'Flix Dunkel', glass: true, flix: true, flixDark: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(circle at 6% 34%, rgba(120,84,236,0.85) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(24,168,176,0.75) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(214,64,150,0.7) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(236,124,46,0.6) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(98,64,214,0.75), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(18,146,156,0.65), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(196,52,140,0.55), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(226,112,38,0.45), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(40,90,210,0.4), transparent 70%), linear-gradient(165deg, #0d1220 0%, #06080d 100%)',
+      bg: '#0a0d14', surface: '#141924', surface2: '#1e2532', text: '#f4f6fa', muted: '#a9b3c2', accent: '#f4f6fa', accent2: '#c7d0dc' },
     liquid: { name: 'Liquid Glass', glass: true, liquid: true, bg: '#060912', surface: '#121a30', surface2: '#1d2745', text: '#ffffff', muted: '#bcc5df', accent: '#5ac8fa', accent2: '#bf5af2' },
     glassnoir: { name: 'Glass Noir', glass: true, darkGlass: true, bg: '#030305', surface: '#0c0c11', surface2: '#16161d', text: '#f3f3f7', muted: '#9d9daa', accent: '#8e9bff', accent2: '#c58bff' },
     cyberpunk: { name: 'Cyberpunk 2077', cyber: true, preset: { font: 'bahnschrift', radius: 0, bgStyle: 'solid', texture: 'scan', textureStrength: 45, hover: 'glitch' },
@@ -390,6 +396,7 @@
     if (!S.navPills || !S.navCenter) r.classList.remove('jdx-nav-center');
     r.classList.toggle('jdx-cyber', !!(THEMES[S.theme] && THEMES[S.theme].cyber));
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
+    r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
     var fx = (THEMES[S.theme] && THEMES[S.theme].fx) || '';
     FX_NAMES.forEach(function (n) { r.classList.toggle('jdx-fx-' + n, n === fx); });
     r.classList.toggle('jdx-fxanim', !!(S.fxAnim && !S.reduceMotion));
@@ -987,6 +994,23 @@
     if (btn.classList.contains('jdx-nav-active') !== home) btn.classList.toggle('jdx-nav-active', home);
   }
 
+  // Flix: Die Navigation zeigt nur Symbole – die Beschriftung erscheint beim Überfahren als Schild daneben
+  var railTip = null;
+  function hideRailTip() { if (railTip) { railTip.remove(); railTip = null; } }
+  document.addEventListener('mouseover', function (e) {
+    var b = document.documentElement.classList.contains('jdx-flix') && e.target.closest &&
+      e.target.closest('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-root');
+    if (!b) { hideRailTip(); return; }
+    var label = b.parentElement.firstElementChild === b ? (/^de/i.test(navigator.language || '') ? 'Startseite' : 'Home') : (b.textContent || '').trim();
+    if (!label) return;
+    var r = b.getBoundingClientRect();
+    if (!railTip) { railTip = el('div', { class: 'jdx-rail-tip' }); document.body.appendChild(railTip); }
+    railTip.textContent = label;
+    railTip.style.left = (r.right + 14) + 'px';
+    railTip.style.top = (r.top + r.height / 2) + 'px';
+  });
+  window.addEventListener('hashchange', hideRailTip);
+
   // Breite des Inhalts ohne aufgezwungene Mindestbreite: vom linken Rand des ersten bis zum rechten des letzten Kindes
   function naturalWidth(box) {
     var kids = Array.prototype.filter.call(box.children, function (c) { return c.getClientRects().length; });
@@ -1011,8 +1035,8 @@
     if (!stack || !stack.getClientRects().length) { r.classList.remove('jdx-nav-center'); return; }
     var bar = stack.parentElement, tb = bar.getBoundingClientRect(), w = stack.getBoundingClientRect().width;
     var left = tb.left + (tb.width - w) / 2, right = left + w, gap = 16, fits = true, after = false;
-    // Flix: Logo-Schriftzug links in der Kopfleiste (Pseudo-Element, ca. 150 px)
-    if (r.classList.contains('jdx-flix') && left - gap < tb.left + 170) fits = false;
+    // Flix: Navigation steht als Leiste links, nicht in der Kopfleiste
+    if (r.classList.contains('jdx-flix')) fits = false;
     for (var i = 0; i < bar.children.length && fits; i++) {
       var c = bar.children[i];
       if (c === stack) { after = true; continue; }

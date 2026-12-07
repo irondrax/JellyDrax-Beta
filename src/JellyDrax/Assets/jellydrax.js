@@ -1202,7 +1202,7 @@
   }
 
   // Symbol für Bibliotheken wie „Anime & Cartoons“: Jellyfin nimmt sonst das Serien-Symbol (tv).
-  // Das eigene Symbol (Cartoon-Katze) zeichnet das CSS; hier wird nur markiert – auf den Bibliotheks-Buttons
+  // Das eigene Symbol (Anime-Figur) zeichnet das CSS; hier wird nur markiert – auf den Bibliotheks-Buttons
   // der Startseite und in der Navigation (Leiste bei „Flix“).
   var ANIME_RE = /anime|cartoon|zeichentrick/i;
   function decorateLibraryIcons(tab) {

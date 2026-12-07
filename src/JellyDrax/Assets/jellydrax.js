@@ -65,7 +65,7 @@
     colors: {},
     themeState: {},
     glass: false,
-    detailBanner: 'color',
+    detailLayout: 'duo',   // Film- und Serienseiten: duo | kino | panel
     bgStyle: 'glow',
     navPills: true,
     navCenter: true,
@@ -239,6 +239,8 @@
     }
     if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) { if (!THEMES[k]) delete st.themeState[k]; });
     delete st.liquid; delete st.refraction; delete st.fxAnim;
+    delete st.detailBanner;   // 2.20: die Detailseite zeigt immer das Hintergrundbild (Layouts Duo, Kino, Panel)
+    if (['duo', 'kino', 'panel'].indexOf(st.detailLayout) < 0) st.detailLayout = 'duo';
     // entfernte Media-Bar-Stile und Übergänge -> ähnliche Variante
     var styles = { center: 'cinema', compact: 'card', stage: 'split', carousel: 'banner', poster: 'card', magazine: 'split',
       billboard: 'cinema', letterbox: 'cinema', mosaic: 'card', strips: 'split', portal: 'split' };
@@ -379,7 +381,7 @@
     r.classList.toggle('jdx-glassmode', !!S.glass);
     r.setAttribute('data-jdx-texture', S.texture || 'none');
     r.style.setProperty('--jdx-texture-strength', String((S.textureStrength || 0) / 100));
-    r.setAttribute('data-jdx-banner', S.detailBanner || 'color');
+    r.setAttribute('data-jdx-detail', S.detailLayout || 'duo');
     r.classList.toggle('jdx-reduce-motion', !!S.reduceMotion);
     r.classList.toggle('jdx-noscrollbar', !!S.hideScrollbar);
     r.classList.toggle('jdx-player', !!S.player.theme);
@@ -1171,11 +1173,12 @@
     backdrop: { small: [180, 14.5, 290], medium: [230, 18.7, 370], large: [280, 25, 480] }
   };
   function fitCards(tab) {
-    var on = !!S.home.blocks;
+    var detail = tab.classList.contains('itemDetailPage');
+    var on = detail ? !!(THEMES[S.theme] && THEMES[S.theme].flix) : !!S.home.blocks;
     tab.querySelectorAll('.verticalSection .emby-scroller').forEach(function (sc) {
       var sec = sc.closest('.verticalSection');
       var card = sc.querySelector('.card');
-      var use = on && sec && sec.hasAttribute('data-jdx-kind') && !sec.classList.contains('jdx-top10') && !!card;
+      var use = on && sec && (detail || sec.hasAttribute('data-jdx-kind')) && !sec.classList.contains('jdx-top10') && !!card;
       if (!use) { if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
       var shape = /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop';
       var t = FIT_TARGET[shape][sec.getAttribute('data-jdx-size') || 'medium'] || FIT_TARGET[shape].medium;
@@ -1681,6 +1684,75 @@
       if (!item || ['Movie', 'Series', 'Episode', 'Season'].indexOf(item.Type) < 0) { noRatingIds[id] = true; box.remove(); return; }
       fillRatings(box, item);
     }).catch(function () { box.remove(); });
+  }
+
+  // Film- und Serienseiten im Flix-Design (Layouts per CSS über data-jdx-detail): Das Skript liefert nur
+  // Hilfswerte – Hintergrundbild (Jellyfin zeigt es nur mit seiner Option „Detail-Banner“), Querformat-Bild,
+  // Logo vorhanden, Beschriftung von „Abspielen“ und die Genres als Chips. Jellyfins Aufbau bleibt unverändert.
+  function detailPage() {
+    return Array.prototype.filter.call(document.querySelectorAll('.itemDetailPage'), function (p) { return !p.classList.contains('hide') && p.getClientRects().length; })[0];
+  }
+  function detailImageUrl(item) {
+    var a = api();
+    if (!a || !item) return '';
+    var o = { maxWidth: 1920, quality: 90 };
+    if (item.BackdropImageTags && item.BackdropImageTags.length) return a.getScaledImageUrl(item.Id, Object.assign({ type: 'Backdrop', tag: item.BackdropImageTags[0] }, o));
+    if (item.ParentBackdropItemId && item.ParentBackdropImageTags && item.ParentBackdropImageTags.length) return a.getScaledImageUrl(item.ParentBackdropItemId, Object.assign({ type: 'Backdrop', tag: item.ParentBackdropImageTags[0] }, o));
+    if (item.ImageTags && item.ImageTags.Thumb) return a.getScaledImageUrl(item.Id, Object.assign({ type: 'Thumb', tag: item.ImageTags.Thumb }, o));
+    if (item.ImageTags && item.ImageTags.Primary) return a.getScaledImageUrl(item.Id, Object.assign({ type: 'Primary', tag: item.ImageTags.Primary }, o));
+    return '';
+  }
+  function decorateDetailPage() {
+    var page = detailPage();
+    if (!page) return;
+    var m = /[?&]id=([0-9a-f]{32})/i.exec(location.href);
+    var id = m ? m[1].toLowerCase() : '';
+    var card = page.querySelector('.detailImageContainer.hide-mobile .card');
+    var wide = !!card && !/portraitCard|squareCard/.test(card.className);
+    page.classList.toggle('jdx-detail-wide', wide);
+    page.classList.toggle('jdx-detail-square', !!card && /squareCard/.test(card.className));
+    // ohne eigenes Bild zeigt Jellyfin nur eine leere Fläche mit Symbol – dann kein Poster
+    var hasImg = !!card && !!card.querySelector('.cardImageContainer[style*="url("], img[src]');
+    page.classList.toggle('jdx-detail-noposter', !hasImg);
+    var logo = page.querySelector('.detailLogo');
+    var hasLogo = !!logo && !logo.classList.contains('hide') && /url\(/.test(logo.style.backgroundImage || '');
+    page.classList.toggle('jdx-detail-logo', hasLogo);
+    // Logo statt Titel nur bei Filmen und Serien (bei Episoden steht dort der Serien-Name, der Titel bleibt)
+    page.classList.toggle('jdx-detail-titlelogo', hasLogo && /^(Movie|Series|BoxSet)$/.test(page.getAttribute('data-jdx-type') || ''));
+    var play = page.querySelector('.mainDetailButtons .btnPlay');
+    if (play) { var lb = play.title || 'Abspielen'; if (play.getAttribute('data-jdx-label') !== lb) play.setAttribute('data-jdx-label', lb); }
+    // Genres aus Jellyfins Detailgruppe als Chips unter die Infozeile
+    var info = page.querySelector('.detailRibbon .infoWrapper');
+    if (info) {
+      var links = [];
+      page.querySelectorAll('.itemDetailsGroup .detailsGroupItem').forEach(function (g) {
+        var l = g.querySelector('.label');
+        if (l && /^(genres?|genre)$/i.test(l.textContent.trim())) { links = Array.prototype.slice.call(g.querySelectorAll('a[href]')); g.classList.add('jdx-dg-genres'); }
+      });
+      var key = links.map(function (a) { return a.getAttribute('href'); }).join('|');
+      var box = info.querySelector('.jdx-detail-genres');
+      if (!links.length) { if (box) box.remove(); }
+      else if (!box || box.getAttribute('data-key') !== key) {
+        if (box) box.remove();
+        box = el('div', { class: 'jdx-detail-genres', 'data-key': key });
+        links.slice(0, 5).forEach(function (a) { box.appendChild(el('a', { class: 'jdx-detail-genre', href: a.getAttribute('href'), text: a.textContent.trim() })); });
+        info.appendChild(box);
+      }
+    }
+    fitCards(page);
+    if (!id || page.getAttribute('data-jdx-bg-id') === id) return;
+    var a = api(), uid = userId();
+    if (!a || !uid) return;
+    page.setAttribute('data-jdx-bg-id', id);
+    var load = detailItemCache[id] ? Promise.resolve(detailItemCache[id]) : a.getItem(uid, id).then(function (it) { detailItemCache[id] = it; return it; });
+    load.then(function (item) {
+      if (page.getAttribute('data-jdx-bg-id') !== id) return;
+      var url = detailImageUrl(item);
+      if (url) page.style.setProperty('--jdx-detail-bg', 'url("' + url.replace(/"/g, '%22') + '")');
+      else page.style.removeProperty('--jdx-detail-bg');
+      page.classList.toggle('jdx-detail-nobg', !url);
+      page.setAttribute('data-jdx-type', (item && item.Type) || '');
+    }).catch(function () { page.removeAttribute('data-jdx-bg-id'); });
   }
 
   function testOmdbKey(out) {
@@ -2538,6 +2610,42 @@
   }
 
   // kleine schematische Vorschau der Media-Bar-Stile
+  var DETAIL_LAYOUTS = [
+    ['duo', 'Duo', 'Links das Poster, rechts das Hintergrundbild mit Logo, Infos und Knöpfen – wie die Media Bar „Duo“'],
+    ['kino', 'Kino', 'Das Hintergrundbild groß über die volle Breite, Logo, Infos und Knöpfe links unten'],
+    ['panel', 'Panel', 'Poster und ein Glas-Block mit Titel, Infos, Knöpfen und Handlung vor dem unscharfen Hintergrundbild']
+  ];
+  function detailSketch(layout) {
+    var s = el('div', { class: 'jdx-sketch' });
+    function bar(css, cls) { var i = el('i', cls ? { class: cls } : null); Object.assign(i.style, css); s.appendChild(i); }
+    var img = 'linear-gradient(135deg,#4b3a7a,#c08a5a)', poster = 'linear-gradient(160deg,#1f4f94,#7a9cc8)';
+    s.style.background = '#16171a';
+    if (layout === 'kino') {
+      bar({ left: '5%', top: '7%', width: '90%', height: '60%', background: img, borderRadius: '7px' });
+      bar({ left: '10%', top: '22%', width: '26%', height: '9px', background: '#fff' });
+      bar({ left: '10%', top: '40%', width: '30%', height: '5px', opacity: '.7' });
+      bar({ left: '10%', top: '52%', width: '12%', height: '7px', borderRadius: '5px' }, 's-btn');
+      bar({ left: '5%', top: '73%', width: '90%', height: '20%', background: 'rgba(255,255,255,.1)', borderRadius: '6px' });
+    } else if (layout === 'panel') {
+      s.style.background = 'linear-gradient(135deg,#2a2240,#3a3020)';
+      bar({ left: '5%', top: '8%', width: '24%', height: '62%', background: poster, borderRadius: '6px' });
+      bar({ left: '32%', top: '8%', width: '63%', height: '62%', background: 'rgba(255,255,255,.13)', borderRadius: '7px' });
+      bar({ left: '36%', top: '16%', width: '30%', height: '8px', background: '#fff' });
+      bar({ left: '36%', top: '30%', width: '34%', height: '5px', opacity: '.7' });
+      bar({ left: '36%', top: '40%', width: '12%', height: '7px', borderRadius: '5px' }, 's-btn');
+      bar({ left: '36%', top: '53%', width: '52%', height: '4px', opacity: '.45' });
+      bar({ left: '36%', top: '60%', width: '44%', height: '4px', opacity: '.45' });
+      bar({ left: '5%', top: '76%', width: '90%', height: '17%', background: 'rgba(255,255,255,.1)', borderRadius: '6px' });
+    } else {
+      bar({ left: '5%', top: '8%', width: '24%', height: '62%', background: poster, borderRadius: '6px' });
+      bar({ left: '32%', top: '8%', width: '63%', height: '62%', background: img, borderRadius: '7px' });
+      bar({ left: '36%', top: '18%', width: '24%', height: '9px', background: '#fff' });
+      bar({ left: '36%', top: '40%', width: '30%', height: '5px', opacity: '.7' });
+      bar({ left: '36%', top: '52%', width: '12%', height: '7px', borderRadius: '5px' }, 's-btn');
+      bar({ left: '5%', top: '76%', width: '90%', height: '17%', background: 'rgba(255,255,255,.1)', borderRadius: '6px' });
+    }
+    return s;
+  }
   function styleSketch(style) {
     var s = el('div', { class: 'jdx-sketch' });
     function bar(css, cls) { var i = el('i', cls ? { class: cls } : null); Object.assign(i.style, css); s.appendChild(i); }
@@ -2858,6 +2966,7 @@
       add(row('SyncPlay und „Auf Gerät wiedergeben“ ausblenden', 'Die beiden Symbole in der Kopfleiste. Ein laufendes Streamen auf ein anderes Gerät bleibt sichtbar.', toggleCtl('hideCastSync')));
       add(row('Glas-Optik', 'Kopfleiste, Menüs, Dialoge, Rubriken und Karten halbtransparent mit Unschärfe – bei Flix automatisch an', toggleCtl('glass')));
       add(row('Glas-Effekt für die Kopfleiste', 'Nur die Kopfleiste halbtransparent', toggleCtl('glassHeader')));
+      add(el('h3', { text: 'Film- und Serienseiten' })); add(tiles('detailLayout', DETAIL_LAYOUTS, detailSketch));
     } else if (activeTab === 'mediabar') {
       add(row('Media Bar anzeigen', 'Große Vorschau oben auf der Startseite', toggleCtl('mediaBar.enabled')));
       add(el('h3', { text: 'Stil' })); add(tiles('mediaBar.style', MB_STYLES, styleSketch));
@@ -2942,7 +3051,6 @@
       add(el('h3', { text: 'Darstellung' }));
       add(row('Rubriken als Glas-Blöcke', 'Jede Rubrik steht auf einer eigenen abgerundeten Glasfläche statt durchgehend auf dem Hintergrund', toggleCtl('home.blocks')));
       add(row('Hintergrundbilder aus der Mediathek', 'Standard: aus – der Hintergrund bleibt einfarbig', toggleCtl('backdrops')));
-      add(row('Banner auf Film- und Serienseiten', 'Farbverlauf statt Hintergrundbild oder das Bild des Titels', selectCtl('detailBanner', [['color', 'Farbverlauf (Theme)'], ['image', 'Bild des Titels']])));
       add(row('Media Bar eines Server-Plugins ausblenden', 'Verhindert doppelte Media Bars', toggleCtl('hidePluginBar')));
       add(row('Scrollleiste ausblenden', 'Scrollen per Mausrad und Touchpad bleibt möglich', toggleCtl('hideScrollbar')));
       add(el('h3', { text: 'Meine Medien' }));
@@ -3162,6 +3270,7 @@
     decorateSections();
     refreshContinue();
     ensureDetailRatings();
+    decorateDetailPage();
     updateNavState();
     decorateNavIcons();
     updateNavCenter();

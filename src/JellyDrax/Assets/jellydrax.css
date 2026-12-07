@@ -68,25 +68,6 @@ html.jdx[data-jdx-texture="vignette"] .backgroundContainer:not(.backgroundContai
 /* Keine Hintergrundbilder aus der Mediathek */
 html.jdx.jdx-nobackdrop .backdropContainer { display: none !important; }
 html.jdx.jdx-nobackdrop .backgroundContainer.withBackdrop { opacity: 1 !important; }
-/* Detailseite: Das Banner bestimmt das Layout (Logo, Poster, Infozeile) und bleibt daher
-   erhalten – im Modus "Farbe" wird nur das Bild durch einen Farbverlauf ersetzt. */
-html.jdx[data-jdx-banner="color"] .itemBackdrop {
-  background-image:
-    linear-gradient(180deg, rgba(var(--jdx-bg-rgb), 0) 35%, var(--jdx-bg) 100%),
-    radial-gradient(120% 140% at 15% 0%, rgba(var(--jdx-accent-rgb), 0.38), transparent 60%),
-    radial-gradient(100% 120% at 90% 10%, rgba(var(--jdx-accent2-rgb), 0.26), transparent 60%) !important;
-  background-attachment: scroll !important;
-  background-color: var(--jdx-surface) !important;
-}
-html.jdx[data-jdx-banner="image"] .itemBackdrop { position: relative; }
-html.jdx[data-jdx-banner="image"] .itemBackdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(var(--jdx-bg-rgb), 0) 45%, var(--jdx-bg) 100%);
-  pointer-events: none;
-}
-
 /* --------------------------------------------------------------- Schrift */
 
 html.jdx .skinHeader:not(.osdHeader),
@@ -2594,7 +2575,7 @@ html.jdx-reduce-motion body::before { animation: none !important; }
 #jdx-settings .jdx-theme-name { padding: 8px 12px; font-weight: 650; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
 
 /* Farbwähler */
-#jdx-settings .jdx-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+#jdx-settings .jdx-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
 #jdx-settings .jdx-color {
   display: flex;
   align-items: center;
@@ -2615,6 +2596,7 @@ html.jdx-reduce-motion body::before { animation: none !important; }
 #jdx-settings .jdx-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 #jdx-settings .jdx-color input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 7px; }
 #jdx-settings .jdx-color div { flex: 1; min-width: 0; }
+#jdx-settings .jdx-color div > :is(strong, small) { display: block; overflow-wrap: anywhere; hyphens: auto; }
 #jdx-settings .jdx-color small { color: var(--jdx-muted); font-family: Consolas, monospace; font-size: 11px; }
 #jdx-settings .jdx-color button { all: unset; cursor: pointer; color: var(--jdx-muted); padding: 2px 6px; border-radius: 6px; }
 #jdx-settings .jdx-color button:hover { color: var(--jdx-text); background: rgba(var(--jdx-text-rgb), 0.08); }
@@ -3309,6 +3291,284 @@ html.jdx.jdx-flix .libraryPage .visualCardBox {
   box-shadow: var(--jdx-block-shadow) !important;
 }
 html.jdx.jdx-flix .libraryPage .visualCardBox .cardScalable { border-radius: var(--jdx-radius) var(--jdx-radius) 0 0 !important; }
+
+/* =====================================================================
+   Film- und Serienseiten (Detailseite) im Flix-Design – Layouts Duo, Kino, Panel (data-jdx-detail).
+   Jellyfins Aufbau bleibt: Banner (.itemBackdrop) und Logo stehen vor dem Inhalt, Poster und Infoleiste
+   (.detailRibbon) im Primär-Container. Das Hintergrundbild setzt das Skript als --jdx-detail-bg.
+   ===================================================================== */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage {
+  --dx-top: 18px;
+  --dx-side: 3.3vw;
+  --dx-gap: 16px;
+  --dx-r: calc(var(--jdx-radius) * 1.4);
+  --dx-h: clamp(300px, 46vh, 470px);
+  --dx-pw: calc(var(--dx-h) * 2 / 3);
+  --dx-pad: clamp(22px, 2.2vw, 38px);
+  --dx-bpad: clamp(6px, 0.55vw, 10px);
+  --dx-logo-h: min(calc(var(--dx-h) * 0.26), 118px);
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage.jdx-detail-square { --dx-pw: var(--dx-h); }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPageWrapperContainer { background: transparent !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage { --dx-h: clamp(340px, 56vh, 580px); }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage,
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage:is(.jdx-detail-wide, .jdx-detail-noposter) { --dx-pw: 0px; --dx-gap: 0px; }
+
+/* ---- Duo und Kino: Bild-Karte mit Logo, Infos und Knöpfen; bei Duo links das Poster ---- */
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .itemBackdrop {
+  position: relative;
+  height: var(--dx-h) !important;
+  margin: var(--dx-top) var(--dx-side) 0 calc(var(--dx-side) + var(--dx-pw) + var(--dx-gap));
+  border-radius: var(--dx-r);
+  background: var(--jdx-detail-bg, none) center 28% / cover no-repeat, var(--jdx-surface) !important;
+  box-shadow: 0 30px 50px -30px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage.jdx-detail-nobg .itemBackdrop { background: var(--jdx-block-bg) !important; box-shadow: var(--jdx-block-shadow); }
+/* Logo oben links in der Karte (im Fluss, gleicht seine Höhe per Rand aus) */
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .detailLogo {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  z-index: 2;
+  width: min(36vw, 460px);
+  max-width: calc(100% - 2 * var(--dx-side) - var(--dx-pw) - var(--dx-gap) - 2 * var(--dx-pad));
+  height: var(--dx-logo-h);
+  margin: calc(var(--dx-pad) - var(--dx-h)) 0 calc(var(--dx-h) - var(--dx-pad) - var(--dx-logo-h)) calc(var(--dx-side) + var(--dx-pw) + var(--dx-gap) + var(--dx-pad));
+  background-position: left center !important;
+  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5));
+}
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .detailPageWrapperContainer { margin-top: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .detailPagePrimaryContainer { position: relative; }
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .detailImageContainer.hide-mobile { height: 0; }
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .detailImageContainer.hide-mobile .card {
+  position: absolute !important;
+  left: var(--dx-side) !important;
+  top: calc(-1 * var(--dx-h)) !important;
+  width: var(--dx-pw) !important;
+  max-width: none !important;
+  margin: 0 !important;
+  float: none;
+  z-index: 3;
+}
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage .detailImageContainer.hide-mobile,
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage:is(.jdx-detail-wide, .jdx-detail-noposter) .detailImageContainer.hide-mobile { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .detailRibbon {
+  position: absolute !important;
+  left: calc(var(--dx-side) + var(--dx-pw) + var(--dx-gap) + var(--dx-pad));
+  right: calc(var(--dx-side) + var(--dx-pad));
+  bottom: calc(100% + var(--dx-pad) * 0.8);
+  z-index: 3;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 0, 0, 0.45), 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- Panel: Poster und Glas-Block vor dem unscharfen Hintergrundbild ---- */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage { overflow-x: clip; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .itemBackdrop {
+  position: absolute !important;
+  inset: 0 0 auto 0;
+  z-index: 0;
+  height: 100vh !important;
+  margin: 0;
+  pointer-events: none;
+  background: var(--jdx-detail-bg, none) center / cover no-repeat !important;
+  filter: blur(34px) brightness(0.7) saturate(1.2);
+  transform: scale(1.08);
+  transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 70px, #000 25%, transparent 92%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 70px, #000 25%, transparent 92%);
+}
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailLogo { display: none !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailPageWrapperContainer { position: relative; z-index: 1; margin-top: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailPagePrimaryContainer {
+  display: grid;
+  grid-template-columns: var(--dx-pw) minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: var(--dx-gap);
+  align-items: stretch;
+  padding: var(--dx-top) var(--dx-side) 0;
+}
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage :is(.detailPagePrimaryContent, .detailPagePrimaryContent > .detailSection) { display: contents !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage :is(.detailPagePrimaryContent, .detailPagePrimaryContent > .detailSection)::after { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailPagePrimaryContent > .detailSection::before { display: none; }
+/* Glas-Panel als eigenes Gitter-Element hinter Infoleiste, Spurauswahl, Handlung und Details */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailPagePrimaryContainer::before {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / 5;
+  border-radius: var(--dx-r);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 30px 50px -30px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailImageContainer.hide-mobile { grid-column: 1; grid-row: 1 / 5; align-self: start; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailImageContainer.hide-mobile .card { position: relative !important; top: 0 !important; left: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; float: none; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage :is(.detailRibbon, #jdx-x-none) { grid-column: 2; grid-row: 1; position: relative !important; z-index: 1; padding: var(--dx-pad) var(--dx-pad) 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > :is(.trackSelections, .recordingFields) { grid-column: 2 !important; grid-row: 2 !important; padding: 18px var(--dx-pad) 0 !important; position: relative; z-index: 1; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > .detailSectionContent { grid-column: 2 !important; grid-row: 3 !important; padding: 18px var(--dx-pad) 0 !important; position: relative; z-index: 1; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > .itemDetailsGroup { grid-column: 2 !important; grid-row: 4 !important; padding: 0.9em var(--dx-pad) var(--dx-pad) !important; position: relative; z-index: 1; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage :is(.detailPagePrimaryContent, .detailSection) > :is(.verticalSection:not(.hide), .collectionItems) { grid-column: 1 / -1 !important; margin: 0.9em 0 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .collectionItems > .verticalSection:not(.hide) { margin: 0 0 0.9em !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage:is(.jdx-detail-wide, .jdx-detail-noposter) .detailImageContainer.hide-mobile { display: none; }
+
+/* ---- gemeinsam: Infoleiste ---- */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage :is(.detailRibbon, #jdx-x-none) {
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  color: #fff;
+  border: 0 !important;
+}
+html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage :is(.detailRibbon, #jdx-x-none) { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .infoWrapper { flex: 0 0 auto; width: 100%; padding: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .nameContainer { align-items: flex-start; text-align: left; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon :is(.itemName, .parentName) { margin: 0 0 0.12em !important; padding: 0 !important; white-space: normal; text-align: left; color: #fff; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .nameContainer a { color: inherit; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon h1.itemName, html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon h1.parentName { font-size: clamp(1.7rem, 2.6vw, 2.6rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon h3.itemName { font-size: 1.15rem; font-weight: 600; opacity: 0.92; }
+html.jdx.jdx-flix:not(.transparentDocument):not([data-jdx-detail="panel"]) .itemDetailPage.jdx-detail-titlelogo:not(#jdx-x-none) .detailRibbon .nameContainer { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .itemMiscInfo { justify-content: flex-start; align-items: center; gap: 0 2px; margin: 0.25em 0 0; color: rgba(255, 255, 255, 0.9); font-size: 0.98em; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .itemMiscInfo-secondary:empty { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .jdx-detail-ratings { margin: 0.5em 0 0; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .jdx-detail-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .jdx-detail-genre {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--fx-pill);
+  box-shadow: inset 0 0 0 1px var(--fx-pill-line);
+  -webkit-backdrop-filter: var(--fx-pill-blur);
+  backdrop-filter: var(--fx-pill-blur);
+  color: #fff !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-shadow: none;
+  transition: background-color 0.15s ease;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .jdx-detail-genre:hover { background: rgba(255, 255, 255, 0.2); }
+
+/* Knöpfe: „Abspielen“ wie in der Media Bar, übrige als runde Glas-Knöpfe */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons { margin: 0 !important; padding: 0 !important; gap: 8px; flex-wrap: wrap; font-size: 100%; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton {
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--fx-tile) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  text-shadow: none;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton:hover { background: var(--fx-tile-hover) !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton-icon { font-size: 22px !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton .detailButton-text { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton.btnPlay {
+  flex-direction: row;
+  width: auto;
+  gap: 10px;
+  padding: 0 14px 0 0 !important;
+  border-radius: 999px;
+  background: transparent !important;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton.btnPlay .detailButton-content {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--fx-ink);
+  color: var(--fx-on-ink);
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.7);
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton.btnPlay::after {
+  content: attr(data-jdx-label);
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.02rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton.btnPlay:hover { background: transparent !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton.btnPlay:hover::after { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Poster wie die Tipp-Karte */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailImageContainer .card .cardScalable { border-radius: var(--dx-r) !important; box-shadow: 0 30px 50px -30px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.1) !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailImageContainer .card :is(.cardImageContainer, .cardContent) { border-radius: var(--dx-r) !important; }
+
+/* ---- gemeinsam: Inhalt als Glas-Blöcke (Abstände wie die Rubriken der Startseite) ---- */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent { margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPageSecondaryContainer { padding: 0.9em 0 6em !important; }
+/* Handlung und Details auf einem Block. Jellyfin legt „Als Nächstes“, „Staffeln“ usw. mit in diesen
+   Bereich: Die Blockfläche ist daher ein eigenes Gitter-Element (::before) nur hinter den ersten beiden Zeilen,
+   die Rubriken folgen darunter als eigene Blöcke. */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  column-gap: calc(var(--dx-pad) * 1.4);
+  align-items: start;
+  margin: var(--dx-top) var(--dx-side) 0;
+  padding: 0;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection::before {
+  content: "";
+  grid-column: 1 / -1;
+  grid-row: 1 / 3;
+  align-self: stretch;
+  border-radius: var(--dx-r);
+  background: var(--jdx-block-bg);
+  box-shadow: var(--jdx-block-shadow);
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > * { position: relative; z-index: 1; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > :is(.trackSelections, .recordingFields) { grid-column: 1 / -1; grid-row: 1; padding: var(--dx-pad) var(--dx-pad) 0; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > .detailSectionContent { grid-column: 1; grid-row: 2; padding: calc(var(--dx-pad) * 0.8) 0 calc(var(--dx-pad) * 0.8) var(--dx-pad); }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > .itemDetailsGroup { grid-column: 2; grid-row: 2; padding: calc(var(--dx-pad) * 0.8) var(--dx-pad) calc(var(--dx-pad) * 0.8) 0; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > :not(.trackSelections):not(.recordingFields):not(.detailSectionContent):not(.itemDetailsGroup) { grid-column: 1 / -1; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .overview { margin: 0; font-size: 1.02rem; line-height: 1.6; color: rgba(255, 255, 255, 0.92); }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .overview p { margin: 0 0 0.6em; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .itemGenres:empty, html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .tagline.hide { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection :is(.itemTags, .itemExternalLinks) { margin-top: 0.8em; font-size: 0.9rem; color: rgba(255, 255, 255, 0.75); }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem { display: flex; gap: 12px; margin: 0 0 0.55em; font-size: 0.95rem; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem .label { flex: 0 0 6.2em; color: rgba(255, 255, 255, 0.6); }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem a { color: #fff; font-weight: 500; }
+/* Genres stehen schon als Chips in der Infoleiste */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem.jdx-dg-genres { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .trackSelections:not(.hide) { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 1em; max-width: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .trackSelections .selectContainer { margin: 0 !important; min-width: 12em; flex: 0 1 18em; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .trackSelections .detailTrackSelect { border-radius: 999px; border: 0; background: var(--fx-pill) !important; box-shadow: inset 0 0 0 1px var(--fx-pill-line); color: #fff; padding-left: 14px; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage :is(.detailPagePrimaryContent, .detailPageSecondaryContainer) > .verticalSection:not(.hide) {
+  margin: 0 var(--dx-side) 0.9em !important;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage :is(.detailSection, .detailSection > .collectionItems) > .verticalSection:not(.hide) { margin: 0.9em 0 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage :is(.detailPagePrimaryContent, .detailPageSecondaryContainer, .detailSection, .collectionItems) > .verticalSection:not(.hide) {
+  padding: 0.7em var(--dx-bpad) 0.2em !important;
+  border-radius: var(--dx-r);
+  background: var(--jdx-block-bg);
+  box-shadow: var(--jdx-block-shadow);
+  overflow: clip;
+  overflow-clip-margin: 0;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .verticalSection:not(.hide) .sectionTitleContainer,
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .verticalSection:not(.hide) > .sectionTitle { padding-left: 0.6em !important; padding-right: 0.6em !important; margin-top: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .verticalSection .emby-scroller { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; clip-path: inset(-30px 0 -30px 0); }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .verticalSection :is(.emby-scroller .itemsContainer, .emby-scroller .scrollSlider, .itemsContainer.vertical-wrap, .itemsContainer.vertical-list) { padding-left: 0 !important; padding-right: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .emby-scroller.jdx-fit .card { width: var(--jdx-cw) !important; flex-shrink: 0; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .verticalSection .cardBox-bottompadded { margin-bottom: 0.5em !important; }
+
+/* schmales Fenster: kein Poster, Bild-Karte über die volle Breite, alles einspaltig */
+@media (max-width: 900px) {
+  html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage { --dx-pw: 0px !important; --dx-gap: 0px !important; --dx-h: clamp(300px, 50vh, 420px); }
+  html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailImageContainer.hide-mobile { display: none !important; }
+  html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection { grid-template-columns: minmax(0, 1fr); }
+  html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > .itemDetailsGroup { grid-column: 1; margin-top: 1em; }
+}
 
 /* ---- Inhalt ---- */
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle {

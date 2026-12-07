@@ -377,6 +377,10 @@ html.jdx-reduce-motion[data-jdx-hover="tilt3d"] .card:hover .cardScalable { tran
 html.jdx[data-jdx-hover="dim"] :is(.itemsContainer, .jdx-preview-cards):has(.card:hover) .card:not(:hover) .cardScalable { filter: brightness(0.5) saturate(0.55); }
 html.jdx[data-jdx-hover="dim"] .card .cardScalable { transition: filter calc(0.35s * var(--jdx-speed)) ease, box-shadow calc(0.3s * var(--jdx-speed)); }
 html.jdx[data-jdx-hover="dim"] .card:hover .cardScalable { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22); }
+/* Jellyfin legt beim Überfahren einen dunklen Schleier über die Karte – bei „Fokus“ bleibt sie hell,
+   nur unten ein Verlauf hinter den Buttons */
+html.jdx[data-jdx-hover="dim"] .card:hover .cardOverlayContainer { background: linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 38%) !important; }
+html.jdx[data-jdx-hover="dim"] .card:hover .cardImageContainer { filter: brightness(1.06) saturate(1.05); }
 
 /* --------------------------------------------------------- Seitenwechsel */
 
@@ -1579,37 +1583,53 @@ html.jdx { --jdx-block-bg: rgba(var(--jdx-text-rgb), 0.05); --jdx-block-shadow: 
 .jdx-top10[data-jdx-size="large"] { --jdx-tw: clamp(150px, 13.5vw, 260px); }
 #homeTab .verticalSection.jdx-notitles .cardText { display: none !important; }
 
-/* Glas-Blöcke: jede Rubrik auf einer eigenen Fläche */
-/* Die Fläche ist so breit wie ihre Karten (höchstens so breit wie der Bereich) – Rubriken mit
-   wenigen Karten wirken so nicht leer. Innen feste Abstände statt Jellyfins 3,3 %, die sich sonst
-   auf die (vom Inhalt abhängige) Breite des Blocks beziehen würden. */
+/* Glas-Blöcke: jede Rubrik auf einer eigenen Fläche, alle gleich breit. Innen schmale feste Abstände
+   statt Jellyfins 3,3 %. Die Reihe endet am Innenrand; die Kartenbreite wird per Skript so gewählt,
+   dass nur ganze Karten zu sehen sind (Klasse jdx-fit, Breite in --jdx-cw). */
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind]:not(.hide):not(.jdx-merged-away),
 #homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) {
-  --jdx-bpad: clamp(14px, 1.4vw, 26px);
+  --jdx-bpad: clamp(6px, 0.55vw, 10px);
   box-sizing: border-box;
-  width: fit-content;
-  min-width: min(420px, calc(100% - 6.6vw));
-  max-width: calc(100% - 6.6vw);
-  margin: 0 3.3vw 1em;
-  padding: 0.7em 0 0.15em;
+  margin: 0 3.3vw 0.9em;
+  padding: 0.35em 0 0.1em;
   border-radius: calc(var(--jdx-radius) * 1.4);
   background: var(--jdx-block-bg);
   box-shadow: var(--jdx-block-shadow);
   overflow: clip;
   overflow-clip-margin: 0;
 }
-html.jdx.jdx-blocks #homeTab .verticalSection.jdx-top10[data-top="list"] { width: auto; }
-html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind]:not(.hide) .sectionTitleContainer { margin-top: 0; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind]:not(.hide) .sectionTitleContainer { margin-top: 0; margin-bottom: 0.15em; }
+/* Überschrift bündig mit dem sichtbaren Kartenrand (Karten haben innen 0,6em Rand) */
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > :is(.sectionTitleContainer, .sectionTitle),
-#homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) > .sectionTitleContainer { padding-left: var(--jdx-bpad) !important; padding-right: var(--jdx-bpad) !important; }
-html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > :is(.emby-scroller, .jdx-genre-scroller, .jdx-top-list, .jdx-cont-holder > .jdx-genre-scroller),
-html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .jdx-cont-holder > .jdx-genre-scroller,
-#homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) :is(.jdx-genre-scroller) { padding-left: var(--jdx-bpad) !important; padding-right: var(--jdx-bpad) !important; }
+#homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) > .sectionTitleContainer { padding-left: calc(var(--jdx-bpad) + 0.6em) !important; padding-right: calc(var(--jdx-bpad) + 0.6em) !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] :is(.emby-scroller, .jdx-genre-scroller, .jdx-top-list),
+#homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) .jdx-genre-scroller {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: var(--jdx-bpad) !important;
+  margin-right: var(--jdx-bpad) !important;
+}
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .emby-scroller :is(.itemsContainer, .scrollSlider) { padding-left: 0 !important; padding-right: 0 !important; }
+/* weniger Luft über und unter den Karten (Platz für Hover-Effekte bleibt) */
+html.jdx.jdx-blocks:not([data-jdx-hover="none"]) #homeTab .verticalSection[data-jdx-kind] .emby-scroller { padding-top: 10px; padding-bottom: 4px; margin-top: -8px; margin-bottom: 0; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .cardFooter { padding-bottom: 0.2em; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .cardBox-bottompadded { margin-bottom: 0.5em !important; }
+/* Jellyfin blättert per Verschiebung: Reihe seitlich am Innenrand abschneiden (oben/unten Platz für Hover) */
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind]:not([data-jdx-kind="libraries"]) .emby-scroller { clip-path: inset(-30px 0 -30px 0); }
+html.jdx.jdx-blocks #homeTab .emby-scroller.jdx-fit .card { width: var(--jdx-cw) !important; flex-shrink: 0; }
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > .jdx-top-herowrap { padding-left: var(--jdx-bpad); }
-html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > .emby-scrollbuttons { margin-right: var(--jdx-bpad) !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > .emby-scrollbuttons { margin-right: calc(var(--jdx-bpad) + 0.6em) !important; }
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows),
 #homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows) { margin-right: 0 !important; padding-right: 0 !important; }
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows) { margin-left: auto; padding-left: 1.5em; }
+
+/* „Meine Medien“: nie eine Überschrift; im Block brechen die Bibliotheken um, statt zu blättern */
+#homeTab .verticalSection[data-jdx-kind="libraries"] :is(.sectionTitleContainer, .sectionTitle) { display: none !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="libraries"] { padding-top: 0.25em; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="libraries"] > .emby-scrollbuttons { display: none !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="libraries"] .emby-scroller { overflow: visible !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="libraries"] .emby-scroller .itemsContainer { flex-wrap: wrap !important; white-space: normal !important; transform: none !important; }
+html.jdx.jdx-blocks.jdx-center-libs #homeTab .verticalSection[data-jdx-kind="libraries"] .emby-scroller .itemsContainer { justify-content: center; }
 
 /* Karten-Etikett (z. B. „Nächste Folge“) und Rang-Abzeichen */
 .jdx-card-chip,
@@ -2738,19 +2758,9 @@ html.jdx-reduce-motion body::before { animation: none !important; }
 #jdx-settings .jdx-brand i {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, var(--jdx-accent), var(--jdx-accent2));
+  flex: 0 0 auto;
   display: inline-block;
-  position: relative;
-}
-#jdx-settings .jdx-brand i::after {
-  content: "";
-  position: absolute;
-  left: 11px;
-  top: 8px;
-  border-left: 11px solid var(--jdx-on-accent);
-  border-top: 7px solid transparent;
-  border-bottom: 7px solid transparent;
+  background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMWQzMzYwIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGYxYjM4Ii8+PC9saW5lYXJHcmFkaWVudD48ZmlsdGVyIGlkPSJnbG93IiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIzLjYiIHJlc3VsdD0iYiIvPjxmZU1lcmdlPjxmZU1lcmdlTm9kZSBpbj0iYiIvPjxmZU1lcmdlTm9kZSBpbj0iYiIvPjxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPjwvZmVNZXJnZT48L2ZpbHRlcj48L2RlZnM+PHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjI0OCIgaGVpZ2h0PSIyNDgiIHJ4PSI1NiIgZmlsbD0idXJsKCNiZykiLz48cmVjdCB4PSI0LjUiIHk9IjQuNSIgd2lkdGg9IjI0NyIgaGVpZ2h0PSIyNDciIHJ4PSI1NS41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDgiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMTI4KSBzY2FsZSgwLjk4KSB0cmFuc2xhdGUoLTEyOCAtMTI4KSIgZmlsdGVyPSJ1cmwoI2dsb3cpIj48ZyBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0iIzVlZTNmNSIgc3Ryb2tlLXdpZHRoPSI0LjYiPjxwYXRoIGQ9Ik04MC4zIDMzLjQgQzgyLjkgMzUuOCA4OS43IDQzLjQgOTUuNyA0OC4yIEMxMDEuOCA1Mi45IDEwNy4yIDU4LjAgMTE2LjYgNjIuMSBDMTI1LjkgNjYuMiAxNDAuNSA2Ny45IDE1MS45IDcyLjcgQzE2My40IDc3LjQgMTc2LjYgODQuNiAxODUuMiA5MC40IEMxOTMuOSA5Ni4yIDIwMC44IDEwNC41IDIwNC4wIDEwNy4zIi8+PHBhdGggZD0iTTIwNC4wIDEwNy4zIEwyMjMuNSAxMjYuMyBMMjA0LjAgMTQ3LjkiLz48cGF0aCBkPSJNMjA0LjAgMTQ3LjkgQzE5OS41IDE0Ni40IDE4Ni4zIDE0MS4wIDE3Ni45IDEzOS4wIEMxNjcuNSAxMzcuMCAxNTYuMSAxMzcuMSAxNDcuOCAxMzYuMCBDMTM5LjQgMTM1LjAgMTMyLjAgMTMzLjkgMTI3LjAgMTMyLjYgQzEyMS45IDEzMS40IDExOS43IDEzMS40IDExNy40IDEyOC40IEMxMTUuMSAxMjUuNCAxMTMuOSAxMTYuOCAxMTMuMiAxMTQuNSIvPjxwYXRoIGQ9Ik04MC4zIDMzLjQgQzgxLjIgMzYuOSA4Mi44IDQ4LjIgODUuMyA1NC41IEM4Ny45IDYwLjggOTAuNSA2NS43IDk1LjcgNzEuNCBDMTAwLjkgNzcuMSAxMTMuMSA4NS44IDExNi42IDg4LjciLz48cGF0aCBkPSJNOTUuNyA4NC41IEM5MC43IDg3LjcgNzMuNyA5NS4yIDY1LjQgMTAzLjkgQzU3LjAgMTEyLjcgNTAuMCAxMjYuMyA0NS40IDEzNi45IEM0MC44IDE0Ny40IDM5LjIgMTU3LjcgMzcuOSAxNjcuMyBDMzYuNiAxNzYuOSAzNy41IDE4OS44IDM3LjUgMTk0LjMiLz48cGF0aCBkPSJNMTE3LjQgMTI4LjQgQzExMy44IDEzMC45IDEwMi4wIDEzNy42IDk1LjcgMTQzLjIgQzg5LjUgMTQ4LjggODMuNSAxNTUuNyA3OS45IDE2Mi4yIEM3Ni40IDE2OC43IDc1LjQgMTc4LjggNzQuNSAxODIuMSIvPjxwYXRoIGQ9Ik0zNy41IDE5NC4zIEwxMjguMiAxOTQuMyBMMTQ4LjYgMTczLjYgTDIxNi45IDE3MS41Ii8+PC9nPjxwYXRoIGQ9Ik0xMTQuNSAxNDYuMiBDMTEyLjQgMTQ3LjggMTA1LjUgMTUxLjcgMTAyLjAgMTU1LjkgQzk4LjUgMTYwLjEgOTUuNSAxNjUuMSA5My43IDE3MS41IEM5MS45IDE3Ny45IDkxLjYgMTkwLjUgOTEuMiAxOTQuMyIgc3Ryb2tlPSIjNTdiOGY2IiBzdHJva2Utd2lkdGg9IjQuNiIvPjxwYXRoIGQ9Ik0zMi4xIDIwNy4wIEwxMzQuNSAyMDcuMCBMMTU0LjAgMTg1LjkgTDE5OC4xIDE4NC4yIiBzdHJva2U9IiM1NWE5ZjYiIHN0cm9rZS13aWR0aD0iNC42Ii8+PHBhdGggZD0iTTMyLjEgMjE4LjggTDE0NS4zIDIxOC44IEwxNjMuNiAxOTkuNCBMMTczLjYgMTk4LjUiIHN0cm9rZT0iIzRiOGRmNSIgc3Ryb2tlLXdpZHRoPSI0LjYiLz48ZyBzdHJva2Utd2lkdGg9IjMuNiI+PGNpcmNsZSBjeD0iMjIzLjUiIGN5PSIxNzEuNSIgcj0iNS42IiBzdHJva2U9IiM1ZWUzZjUiLz48Y2lyY2xlIGN4PSIyMDQuNCIgY3k9IjE4NC4yIiByPSI0LjgiIHN0cm9rZT0iIzU1YTlmNiIvPjxjaXJjbGUgY3g9IjE3OS44IiBjeT0iMTk4LjUiIHI9IjQuOCIgc3Ryb2tlPSIjNGI4ZGY1Ii8+PC9nPjwvZz48Y2lyY2xlIGN4PSIxNTYuOSIgY3k9IjEwMy41IiByPSI4LjYiIGZpbGw9IiM1ZWUzZjUiLz48L2c+PC9zdmc+") center / contain no-repeat;
 }
 #jdx-settings .jdx-brand small { display: block; font-weight: 500; font-size: 11px; color: var(--jdx-muted); }
 #jdx-settings nav button {
@@ -3673,6 +3683,8 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not
   content: "JellyDrax";
   flex: 0 0 auto;
   margin-right: 18px;
+  padding-left: 46px;
+  background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMWQzMzYwIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMGYxYjM4Ii8+PC9saW5lYXJHcmFkaWVudD48ZmlsdGVyIGlkPSJnbG93IiB4PSItMjAlIiB5PSItMjAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIxNDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIzLjYiIHJlc3VsdD0iYiIvPjxmZU1lcmdlPjxmZU1lcmdlTm9kZSBpbj0iYiIvPjxmZU1lcmdlTm9kZSBpbj0iYiIvPjxmZU1lcmdlTm9kZSBpbj0iU291cmNlR3JhcGhpYyIvPjwvZmVNZXJnZT48L2ZpbHRlcj48L2RlZnM+PHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjI0OCIgaGVpZ2h0PSIyNDgiIHJ4PSI1NiIgZmlsbD0idXJsKCNiZykiLz48cmVjdCB4PSI0LjUiIHk9IjQuNSIgd2lkdGg9IjI0NyIgaGVpZ2h0PSIyNDciIHJ4PSI1NS41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIuMDgiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMjggMTI4KSBzY2FsZSgwLjk4KSB0cmFuc2xhdGUoLTEyOCAtMTI4KSIgZmlsdGVyPSJ1cmwoI2dsb3cpIj48ZyBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0iIzVlZTNmNSIgc3Ryb2tlLXdpZHRoPSI0LjYiPjxwYXRoIGQ9Ik04MC4zIDMzLjQgQzgyLjkgMzUuOCA4OS43IDQzLjQgOTUuNyA0OC4yIEMxMDEuOCA1Mi45IDEwNy4yIDU4LjAgMTE2LjYgNjIuMSBDMTI1LjkgNjYuMiAxNDAuNSA2Ny45IDE1MS45IDcyLjcgQzE2My40IDc3LjQgMTc2LjYgODQuNiAxODUuMiA5MC40IEMxOTMuOSA5Ni4yIDIwMC44IDEwNC41IDIwNC4wIDEwNy4zIi8+PHBhdGggZD0iTTIwNC4wIDEwNy4zIEwyMjMuNSAxMjYuMyBMMjA0LjAgMTQ3LjkiLz48cGF0aCBkPSJNMjA0LjAgMTQ3LjkgQzE5OS41IDE0Ni40IDE4Ni4zIDE0MS4wIDE3Ni45IDEzOS4wIEMxNjcuNSAxMzcuMCAxNTYuMSAxMzcuMSAxNDcuOCAxMzYuMCBDMTM5LjQgMTM1LjAgMTMyLjAgMTMzLjkgMTI3LjAgMTMyLjYgQzEyMS45IDEzMS40IDExOS43IDEzMS40IDExNy40IDEyOC40IEMxMTUuMSAxMjUuNCAxMTMuOSAxMTYuOCAxMTMuMiAxMTQuNSIvPjxwYXRoIGQ9Ik04MC4zIDMzLjQgQzgxLjIgMzYuOSA4Mi44IDQ4LjIgODUuMyA1NC41IEM4Ny45IDYwLjggOTAuNSA2NS43IDk1LjcgNzEuNCBDMTAwLjkgNzcuMSAxMTMuMSA4NS44IDExNi42IDg4LjciLz48cGF0aCBkPSJNOTUuNyA4NC41IEM5MC43IDg3LjcgNzMuNyA5NS4yIDY1LjQgMTAzLjkgQzU3LjAgMTEyLjcgNTAuMCAxMjYuMyA0NS40IDEzNi45IEM0MC44IDE0Ny40IDM5LjIgMTU3LjcgMzcuOSAxNjcuMyBDMzYuNiAxNzYuOSAzNy41IDE4OS44IDM3LjUgMTk0LjMiLz48cGF0aCBkPSJNMTE3LjQgMTI4LjQgQzExMy44IDEzMC45IDEwMi4wIDEzNy42IDk1LjcgMTQzLjIgQzg5LjUgMTQ4LjggODMuNSAxNTUuNyA3OS45IDE2Mi4yIEM3Ni40IDE2OC43IDc1LjQgMTc4LjggNzQuNSAxODIuMSIvPjxwYXRoIGQ9Ik0zNy41IDE5NC4zIEwxMjguMiAxOTQuMyBMMTQ4LjYgMTczLjYgTDIxNi45IDE3MS41Ii8+PC9nPjxwYXRoIGQ9Ik0xMTQuNSAxNDYuMiBDMTEyLjQgMTQ3LjggMTA1LjUgMTUxLjcgMTAyLjAgMTU1LjkgQzk4LjUgMTYwLjEgOTUuNSAxNjUuMSA5My43IDE3MS41IEM5MS45IDE3Ny45IDkxLjYgMTkwLjUgOTEuMiAxOTQuMyIgc3Ryb2tlPSIjNTdiOGY2IiBzdHJva2Utd2lkdGg9IjQuNiIvPjxwYXRoIGQ9Ik0zMi4xIDIwNy4wIEwxMzQuNSAyMDcuMCBMMTU0LjAgMTg1LjkgTDE5OC4xIDE4NC4yIiBzdHJva2U9IiM1NWE5ZjYiIHN0cm9rZS13aWR0aD0iNC42Ii8+PHBhdGggZD0iTTMyLjEgMjE4LjggTDE0NS4zIDIxOC44IEwxNjMuNiAxOTkuNCBMMTczLjYgMTk4LjUiIHN0cm9rZT0iIzRiOGRmNSIgc3Ryb2tlLXdpZHRoPSI0LjYiLz48ZyBzdHJva2Utd2lkdGg9IjMuNiI+PGNpcmNsZSBjeD0iMjIzLjUiIGN5PSIxNzEuNSIgcj0iNS42IiBzdHJva2U9IiM1ZWUzZjUiLz48Y2lyY2xlIGN4PSIyMDQuNCIgY3k9IjE4NC4yIiByPSI0LjgiIHN0cm9rZT0iIzU1YTlmNiIvPjxjaXJjbGUgY3g9IjE3OS44IiBjeT0iMTk4LjUiIHI9IjQuOCIgc3Ryb2tlPSIjNGI4ZGY1Ii8+PC9nPjwvZz48Y2lyY2xlIGN4PSIxNTYuOSIgY3k9IjEwMy41IiByPSI4LjYiIGZpbGw9IiM1ZWUzZjUiLz48L2c+PC9zdmc+") left center / 36px 36px no-repeat;
   font-family: var(--jdx-font);
   font-size: 1.7rem;
   font-weight: 700;
@@ -3880,7 +3892,7 @@ html.jdx.jdx-flix .jdx-top-item:hover .jdx-top-num { -webkit-text-stroke-color: 
 html.jdx.jdx-flix .jdx-top-num { color: transparent; }
 
 /* Haupt-Buttons, Menüs, Dialoge */
-html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) :is(.button-submit, .emby-button.raised:not(.cancel)) {
+html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) :is(.button-submit, .emby-button.raised:not(.cancel):not(.homeLibraryButton)) {
   background: var(--fx-ink) !important;
   color: var(--fx-on-ink) !important;
 }

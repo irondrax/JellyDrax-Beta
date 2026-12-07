@@ -710,7 +710,7 @@
 
   // Pfeile zum Blättern einer Reihe
   function rowArrows(scroller) {
-    var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * 0.85, behavior: 'smooth' }); };
+    var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * (scroller.classList.contains('jdx-fit') ? 1 : 0.85), behavior: 'smooth' }); };
     return el('div', { class: 'jdx-genre-arrows' }, [
       el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]),
       el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')])]);
@@ -765,7 +765,7 @@
     var link = el('a', { class: 'sectionTitleTextButton', href: '#/list?genreId=' + encodeURIComponent(g.ids[0]) + '&serverId=' + encodeURIComponent(serverId || '') }, [
       el('h2', { class: 'sectionTitle sectionTitle-cards', text: g.label }), el('span', { class: 'material-icons chevron_right', 'aria-hidden': 'true' })]);
     var scroller = el('div', { class: 'jdx-genre-scroller emby-scroller' }, [itemsBox()]);
-    var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * 0.85, behavior: 'smooth' }); };
+    var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * (scroller.classList.contains('jdx-fit') ? 1 : 0.85), behavior: 'smooth' }); };
     var section = el('div', { class: 'verticalSection jdx-genre-section', 'data-genre': g.key }, [
       el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [link,
         el('div', { class: 'jdx-genre-arrows' }, [
@@ -1176,7 +1176,9 @@
     if (sec.classList.contains('jdx-genre-section')) return 'genres';
     if (sec.querySelector('a[href*="type=nextup"]')) return 'nextup';
     if (sec.querySelector('.itemsContainer[data-monitor^="videoplayback"]')) return 'resume';
-    if (sec.querySelector('.card[data-type="CollectionFolder"], .card[data-collectiontype], .homeLibraryButton')) return 'libraries';
+    // „Meine Medien (klein)“ (nur Buttons) bleibt ohne Block, wie es Jellyfin zeigt
+    if (sec.querySelector('.homeLibraryButton')) return '';
+    if (sec.querySelector('.card[data-type="CollectionFolder"], .card[data-collectiontype]')) return 'libraries';
     var parent = sec.parentElement;
     if (parent && !parent.classList.contains('sections') && /(^| )section\d/.test(parent.className)) return 'latest';
     return '';
@@ -1194,6 +1196,36 @@
       if ((sec.getAttribute('data-jdx-size') || '') !== size) { if (size) sec.setAttribute('data-jdx-size', size); else sec.removeAttribute('data-jdx-size'); }
       sec.classList.toggle('jdx-notitles', !!(set && set.titles === false));
       sec.classList.toggle('jdx-merged-away', contOn() && !!CONT.el && (kind === 'resume' || kind === 'nextup'));
+    });
+    fitCards(tab);
+  }
+
+  // Glas-Blöcke: Karten so breit machen, dass eine ganze Zahl Karten in die Reihe passt –
+  // am rechten Rand wird dann keine Karte angeschnitten. Zielbreite wie Jellyfins Karten, je nach Größe.
+  // „Meine Medien“ bricht stattdessen in mehrere Zeilen um (ohne Blättern).
+  var FIT_TARGET = {
+    portrait: { small: [108, 8.6, 172], medium: [130, 11.6, 230], large: [160, 14.2, 280] },
+    backdrop: { small: [180, 14.5, 290], medium: [230, 18.7, 370], large: [280, 25, 480] }
+  };
+  function fitCards(tab) {
+    var on = !!S.home.blocks;
+    tab.querySelectorAll('.verticalSection .emby-scroller').forEach(function (sc) {
+      var sec = sc.closest('.verticalSection');
+      var card = sc.querySelector('.card');
+      var use = on && sec && sec.hasAttribute('data-jdx-kind') && !sec.classList.contains('jdx-top10') && !!card;
+      if (!use) { if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
+      var shape = /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop';
+      var t = FIT_TARGET[shape][sec.getAttribute('data-jdx-size') || 'medium'] || FIT_TARGET[shape].medium;
+      var target = Math.min(t[2], Math.max(t[0], window.innerWidth * t[1] / 100));
+      var inner = sc.querySelector('.itemsContainer') || sc;
+      var cs = getComputedStyle(sc), ci = getComputedStyle(inner);
+      var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (inner !== sc) avail -= parseFloat(ci.paddingLeft) + parseFloat(ci.paddingRight);
+      if (avail < 60) return;
+      var n = Math.max(1, Math.round(avail / target));
+      var w = (Math.floor(avail / n * 100) / 100 - 0.05).toFixed(2) + 'px';
+      if (sc.style.getPropertyValue('--jdx-cw') !== w) sc.style.setProperty('--jdx-cw', w);
+      sc.classList.add('jdx-fit');
     });
   }
 
@@ -3194,7 +3226,7 @@
   window.addEventListener('hashchange', function () { setTimeout(tick, 120); });
   window.addEventListener('popstate', function () { setTimeout(tick, 120); });
   window.addEventListener('scroll', updateHeroHeader, { passive: true });
-  window.addEventListener('resize', function () { updatePull(); updateNavCenter(); });
+  window.addEventListener('resize', function () { updatePull(); updateNavCenter(); var ht = homeTab(); if (ht) fitCards(ht); });
   document.addEventListener('visibilitychange', syncPause);
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === ',') { e.preventDefault(); window.JellyDrax.toggleSettings(); }

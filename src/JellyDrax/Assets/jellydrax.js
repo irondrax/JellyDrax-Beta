@@ -27,12 +27,12 @@
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', glass: true, flix: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false },
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(238,202,172,0.62) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(156,206,204,0.6) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(184,172,228,0.6) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(232,186,206,0.55) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 10% 16%, rgba(232,186,156,0.5), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(146,196,204,0.5), transparent 70%), radial-gradient(48% 58% at 80% 90%, rgba(170,162,216,0.5), transparent 70%), radial-gradient(42% 52% at 18% 94%, rgba(128,158,206,0.45), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(214,176,196,0.25), transparent 70%), linear-gradient(165deg, #8698aa 0%, #5d7388 100%)',
       bg: '#667c91', surface: '#71879b', surface2: '#8294a7', text: '#ffffff', muted: '#e6ecf2', accent: '#0f1720', accent2: '#2b3a4b' },
     flixdark: { name: 'Flix Dunkel', glass: true, flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false },
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(108,90,196,0.5) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(34,138,146,0.42) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(170,74,136,0.4) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(196,124,64,0.32) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(90,72,176,0.42), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(26,118,128,0.36), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(152,58,118,0.3), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(184,102,44,0.24), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(44,80,170,0.22), transparent 70%), linear-gradient(165deg, #0d1220 0%, #06080d 100%)',
       bg: '#0a0d14', surface: '#141924', surface2: '#1e2532', text: '#f4f6fa', muted: '#a9b3c2', accent: '#f4f6fa', accent2: '#c7d0dc' },
@@ -110,7 +110,19 @@
     top10: {
       enabled: true,
       movies: true,
-      series: true
+      series: true,
+      style: 'outline'
+    },
+    home: {
+      blocks: false,
+      continue: { merge: true, style: 'tabs', shape: 'backdrop', tab: 'resume' },
+      sections: {
+        continue: { size: 'medium', titles: true },
+        latest: { size: 'medium', titles: true },
+        libraries: { size: 'medium', titles: true },
+        top10: { size: 'medium', titles: true },
+        genres: { size: 'medium', titles: true, shape: 'portrait' }
+      }
     },
     hideFirstTitle: true,
     centerLibraries: true,
@@ -409,6 +421,7 @@
     r.classList.toggle('jdx-hide-plugin-bar', !!S.hidePluginBar);
     r.classList.toggle('jdx-hide-first-title', !!S.hideFirstTitle);
     r.classList.toggle('jdx-center-libs', !!S.centerLibraries);
+    r.classList.toggle('jdx-blocks', !!S.home.blocks);
     r.setAttribute('data-jdx-hover', S.hover);
     r.setAttribute('data-jdx-page', S.pageAnim);
   }
@@ -614,31 +627,89 @@
     return list.slice().sort(function (x, y) { return (GENRE_PREFERRED.indexOf(x.key) + 1 || 99) - (GENRE_PREFERRED.indexOf(y.key) + 1 || 99); }).slice(0, 6);
   }
 
-  function genreCard(item) {
-    var img = imageUrl(item, 'Primary', { maxHeight: 480 });
+  // Bild in Hoch- oder Querformat: Folgen zeigen im Querformat das Bild der Serie (wie Jellyfin),
+  // im Hochformat das Serien-Poster
+  function cardImage(item, shape) {
+    var a = api();
+    var url = function (id, type, tag, o) {
+      if (!id || !tag) return null;
+      var q = { type: type, tag: tag, quality: 90 };
+      Object.keys(o).forEach(function (k) { q[k] = o[k]; });
+      if (type === 'Backdrop') q.index = 0;
+      return a.getScaledImageUrl(id, q);
+    };
+    var it = item.ImageTags || {};
+    if (shape === 'backdrop') {
+      var o = { maxWidth: 720 };
+      return url(item.Id, 'Thumb', it.Thumb, o) || url(item.Id, 'Backdrop', (item.BackdropImageTags || [])[0], o) ||
+        url(item.ParentThumbItemId, 'Thumb', item.ParentThumbImageTag, o) ||
+        url(item.ParentBackdropItemId, 'Backdrop', (item.ParentBackdropImageTags || [])[0], o) ||
+        url(item.Id, 'Primary', it.Primary, o);
+    }
+    if (item.Type === 'Episode' && item.SeriesPrimaryImageTag) return url(item.SeriesId, 'Primary', item.SeriesPrimaryImageTag, { maxHeight: 480 });
+    return url(item.Id, 'Primary', it.Primary, { maxHeight: 480 });
+  }
+
+  function cardSub(item) {
+    if (item.Type === 'Episode') {
+      var se = (item.ParentIndexNumber != null ? 'S' + item.ParentIndexNumber + ' · ' : '') + (item.IndexNumber != null ? 'F' + item.IndexNumber : '');
+      return se + (item.Name ? (se ? ' – ' : '') + item.Name : '');
+    }
     var sub = item.ProductionYear ? String(item.ProductionYear) : '';
     if (item.Type === 'Series' && item.ProductionYear) sub += item.Status === 'Continuing' ? ' – heute' : (item.EndDate ? ' – ' + new Date(item.EndDate).getFullYear() : '');
-    var play = el('button', { type: 'button', class: 'cardOverlayButton cardOverlayButton-hover paper-icon-button-light cardOverlayFab-primary', title: 'Abspielen' }, [el('span', { class: 'material-icons cardOverlayButtonIcon cardOverlayButtonIcon-hover play_arrow', 'aria-hidden': 'true' })]);
+    return sub;
+  }
+
+  // Karte im Aufbau von Jellyfins eigenen Karten. o: { shape: 'portrait'|'backdrop', chip, badge }
+  function mediaCard(item, o) {
+    o = o || {};
+    var shape = o.shape === 'backdrop' ? 'backdrop' : 'portrait';
+    var img = cardImage(item, shape);
+    var ud = item.UserData || {};
+    var pct = !item.IsFolder && ud.PlaybackPositionTicks > 0 ? ud.PlayedPercentage || 0 : 0;
+    var play = el('button', { type: 'button', class: 'cardOverlayButton cardOverlayButton-hover paper-icon-button-light cardOverlayFab-primary', title: pct ? 'Fortsetzen' : 'Abspielen' }, [el('span', { class: 'material-icons cardOverlayButtonIcon cardOverlayButtonIcon-hover play_arrow', 'aria-hidden': 'true' })]);
     play.addEventListener('click', function (e) { e.stopPropagation(); playItem(item); });
+    var title = item.Type === 'Episode' && item.SeriesName ? item.SeriesName : item.Name;
+    var sub = cardSub(item);
     // data-id/-serverid/-type wie bei Jellyfins eigenen Karten: der Container (emby-itemscontainer)
     // öffnet damit beim Rechtsklick Jellyfins Kontextmenü (Abspielen, Gesehen, Metadaten bearbeiten …)
     var card = el('div', {
-      class: 'card overflowPortraitCard card-hoverable jdx-gcard', title: item.Name,
+      class: 'card ' + (shape === 'backdrop' ? 'overflowBackdropCard' : 'overflowPortraitCard') + ' card-hoverable jdx-gcard', title: title,
       'data-id': item.Id, 'data-serverid': item.ServerId || (api() && api().serverId && api().serverId()) || '',
       'data-type': item.Type, 'data-mediatype': item.MediaType || '', 'data-isfolder': String(!!item.IsFolder)
     }, [
       el('div', { class: 'cardBox cardBox-bottompadded' }, [
         el('div', { class: 'cardScalable' }, [
-          el('div', { class: 'cardPadder cardPadder-overflowPortrait' }),
-          el('div', { class: 'cardImageContainer coveredImage cardContent', style: img ? { backgroundImage: 'url("' + img + '")' } : null }),
+          el('div', { class: 'cardPadder ' + (shape === 'backdrop' ? 'cardPadder-overflowBackdrop' : 'cardPadder-overflowPortrait') }),
+          el('div', { class: 'cardImageContainer coveredImage cardContent', style: img ? { backgroundImage: 'url("' + img + '")' } : null }, [
+            pct > 0 && pct < 100 ? el('div', { class: 'innerCardFooter fullInnerCardFooter innerCardFooterClear' }, [
+              el('div', { class: 'itemProgressBar' }, [el('div', { class: 'itemProgressBarForeground', style: { width: pct.toFixed(1) + '%' } })])]) : null
+          ]),
+          o.chip ? el('span', { class: 'jdx-card-chip', text: o.chip }) : null,
+          o.badge ? el('span', { class: 'jdx-top-badge', text: o.badge }) : null,
           el('div', { class: 'cardOverlayContainer' }, [play])
         ]),
-        el('div', { class: 'cardText cardTextCentered cardText-first' }, [el('bdi', { text: item.Name })]),
-        el('div', { class: 'cardText cardTextCentered cardText-secondary' }, [el('bdi', { text: sub || ' ' })])
+        el('div', { class: 'cardText cardTextCentered cardText-first' }, [el('bdi', { text: title })]),
+        el('div', { class: 'cardText cardTextCentered cardText-secondary' }, [el('bdi', { text: sub || ' ' })])
       ])
     ]);
     card.addEventListener('click', function () { showDetails(item); });
     return card;
+  }
+  function genreCard(item) { return mediaCard(item, { shape: S.home.sections.genres.shape }); }
+
+  // Pfeile zum Blättern einer Reihe
+  function rowArrows(scroller) {
+    var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * 0.85, behavior: 'smooth' }); };
+    return el('div', { class: 'jdx-genre-arrows' }, [
+      el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]),
+      el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')])]);
+  }
+  function cardRow(cards) {
+    var box = itemsBox();
+    box.textContent = '';
+    cards.forEach(function (c) { box.appendChild(c); });
+    return el('div', { class: 'jdx-genre-scroller emby-scroller' }, [box]);
   }
 
   // Kartencontainer als Jellyfin-Element (is="emby-itemscontainer"): Jellyfin rüstet ihn beim Einfügen
@@ -665,7 +736,7 @@
     section._loaded = true;
     var q = {
       GenreIds: g.ids.join('|'), IncludeItemTypes: genreTypes(), Recursive: true, Limit: S.genres.count,
-      Fields: 'PrimaryImageAspectRatio,ProductionYear,EndDate,Status', ImageTypeLimit: 1, EnableImageTypes: 'Primary', EnableUserData: true
+      Fields: 'PrimaryImageAspectRatio,ProductionYear,EndDate,Status', ImageTypeLimit: 1, EnableImageTypes: 'Primary,Backdrop,Thumb', EnableUserData: true
     };
     if (S.genres.sort === 'latest') { q.SortBy = 'DateCreated'; q.SortOrder = 'Descending'; }
     else if (S.genres.sort === 'rating') { q.SortBy = 'CommunityRating,SortName'; q.SortOrder = 'Descending'; }
@@ -843,8 +914,8 @@
       var all = c.Movie.concat(c.Series);
       if (!all.length) return { Movie: [], Series: [] };
       return a.getItems(uid, {
-        Ids: all.join(','), Fields: 'PrimaryImageAspectRatio,ProductionYear,EndDate,Status',
-        EnableImageTypes: 'Primary', ImageTypeLimit: 1, EnableUserData: true
+        Ids: all.join(','), Fields: 'PrimaryImageAspectRatio,ProductionYear,EndDate,Status,Genres,OfficialRating',
+        EnableImageTypes: 'Primary,Backdrop,Logo,Thumb', ImageTypeLimit: 1, EnableUserData: true
       }).then(function (r) {
         var byId = {};
         ((r && r.Items) || []).forEach(function (it) { byId[it.Id] = it; });
@@ -854,27 +925,94 @@
     });
   }
 
+  var TOP_STYLES = [
+    ['outline', 'Umriss-Ziffern', 'Große Ziffern als Umriss, das Poster überlappt sie (wie bei Netflix)'],
+    ['filled', 'Gefüllte Ziffern', 'Große gefüllte Ziffern mit Farbverlauf hinter dem Poster'],
+    ['badge', 'Rang-Abzeichen', 'Normale Poster-Reihe, der Rang als Abzeichen oben links'],
+    ['list', 'Rangliste', 'Kompakte Liste in zwei Spalten mit Bild, Titel, Jahr und Bewertung'],
+    ['hero', 'Platz 1 groß', 'Platz 1 als großes Bild, die Plätze 2–10 als Karten daneben']
+  ];
+
+  function topTitle(type) { return type === 'Movie' ? 'Top 10 Filme diese Woche' : 'Top 10 Serien diese Woche'; }
+
+  // Zeile der Rangliste: Rang, Querformat-Bild, Titel, Jahr, Bewertung
+  function topListRow(it, i) {
+    var img = cardImage(it, 'backdrop');
+    var meta = [];
+    if (it.ProductionYear) meta.push(el('span', { text: String(it.ProductionYear) }));
+    if (it.CommunityRating) meta.push(el('span', { class: 'jdx-reco-star' }, [icon('star'), it.CommunityRating.toFixed(1)]));
+    if (it.Genres && it.Genres.length) meta.push(el('span', { text: it.Genres[0] }));
+    var play = el('button', { type: 'button', class: 'jdx-top-rowplay', title: 'Abspielen' }, [icon('play_arrow')]);
+    play.addEventListener('click', function (e) { e.stopPropagation(); playItem(it); });
+    var row = el('div', { class: 'jdx-top-row', title: it.Name, 'data-id': it.Id, 'data-type': it.Type,
+      'data-serverid': it.ServerId || (api() && api().serverId && api().serverId()) || '' }, [
+      el('span', { class: 'jdx-top-rank', text: String(i + 1) }),
+      el('div', { class: 'jdx-top-thumb', style: img ? { backgroundImage: 'url("' + img + '")' } : null }),
+      el('div', { class: 'jdx-top-info' }, [el('strong', { text: it.Name }), meta.length ? el('div', { class: 'jdx-top-meta' }, meta) : null]),
+      play
+    ]);
+    row.addEventListener('click', function () { showDetails(it); });
+    return row;
+  }
+
+  // Platz 1 groß: Hintergrundbild, Logo oder Titel, Buttons
+  function topHero(it) {
+    var img = cardImage(it, 'backdrop');
+    var logo = imageUrl(it, 'Logo', { maxWidth: 520 });
+    var meta = [];
+    if (it.CommunityRating) meta.push(el('span', { class: 'jdx-reco-star' }, [icon('star'), it.CommunityRating.toFixed(1)]));
+    if (it.ProductionYear) meta.push(el('span', { text: String(it.ProductionYear) }));
+    if (it.Genres && it.Genres.length) meta.push(el('span', { text: it.Genres.slice(0, 2).join(' · ') }));
+    var hero = el('div', { class: 'jdx-top-hero', title: it.Name }, [
+      el('div', { class: 'jdx-top-hero-img', style: img ? { backgroundImage: 'url("' + img + '")' } : null }),
+      el('div', { class: 'jdx-top-hero-shade' }),
+      el('span', { class: 'jdx-top-hero-rank', text: '1' }),
+      el('div', { class: 'jdx-top-hero-body' }, [
+        el('span', { class: 'jdx-reco-label', text: 'Platz 1 diese Woche' }),
+        logo ? el('img', { class: 'jdx-top-hero-logo', src: logo, alt: it.Name }) : el('h3', { class: 'jdx-top-hero-title', text: it.Name }),
+        meta.length ? el('div', { class: 'jdx-reco-meta' }, meta) : null,
+        el('div', { class: 'jdx-actions' }, [
+          el('button', { class: 'jdx-btn jdx-btn-primary', type: 'button', onclick: function (e) { e.stopPropagation(); playItem(it); } }, [icon('play_arrow'), 'Abspielen']),
+          el('button', { class: 'jdx-btn jdx-btn-icon', type: 'button', title: 'Mehr Infos', onclick: function (e) { e.stopPropagation(); showDetails(it); } }, [icon('info_outline')])
+        ])
+      ])
+    ]);
+    hero.addEventListener('click', function () { showDetails(it); });
+    return hero;
+  }
+
   // Ziffer als eigenes Element NEBEN der Karte – Jellyfin schneidet alles ab, was über eine Karte hinausragt
   function topSection(items, type) {
     var wk = isoWeek(new Date());
-    var box = itemsBox();
-    box.textContent = '';
-    items.forEach(function (it, i) {
-      var card = genreCard(it);
-      card.classList.add('jdx-tcard');
-      box.appendChild(el('div', { class: 'jdx-top-item' + (i === 9 ? ' is-ten' : '') }, [
-        el('span', { class: 'jdx-top-num', 'aria-hidden': 'true', text: String(i + 1) }), card]));
-    });
-    var scroller = el('div', { class: 'jdx-genre-scroller emby-scroller' }, [box]);
-    var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * 0.85, behavior: 'smooth' }); };
-    return el('div', { class: 'verticalSection jdx-genre-section jdx-top10', 'data-type': type }, [
+    var style = S.top10.style || 'outline';
+    var body, scroller = null;
+    if (style === 'list') {
+      body = el('div', { class: 'jdx-top-list' });
+      items.forEach(function (it, i) { body.appendChild(topListRow(it, i)); });
+    } else if (style === 'badge') {
+      scroller = cardRow(items.map(function (it, i) { var c = mediaCard(it, { badge: String(i + 1) }); c.classList.add('jdx-tcard'); return c; }));
+      body = scroller;
+    } else if (style === 'hero') {
+      scroller = cardRow(items.slice(1).map(function (it, i) { var c = mediaCard(it, { badge: String(i + 2) }); c.classList.add('jdx-tcard'); return c; }));
+      body = el('div', { class: 'jdx-top-herowrap' }, [items[0] ? topHero(items[0]) : null, scroller]);
+    } else {
+      var box = itemsBox();
+      box.textContent = '';
+      items.forEach(function (it, i) {
+        var card = genreCard(it);
+        card.classList.add('jdx-tcard');
+        box.appendChild(el('div', { class: 'jdx-top-item' + (i === 9 ? ' is-ten' : '') }, [
+          el('span', { class: 'jdx-top-num', 'aria-hidden': 'true', text: String(i + 1) }), card]));
+      });
+      scroller = el('div', { class: 'jdx-genre-scroller emby-scroller' }, [box]);
+      body = scroller;
+    }
+    return el('div', { class: 'verticalSection jdx-genre-section jdx-top10', 'data-type': type, 'data-top': style }, [
       el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [
-        el('h2', { class: 'sectionTitle sectionTitle-cards' }, [type === 'Movie' ? 'Top 10 Filme diese Woche' : 'Top 10 Serien diese Woche']),
+        el('h2', { class: 'sectionTitle sectionTitle-cards' }, [topTitle(type)]),
         el('span', { class: 'jdx-top-sub', text: 'KW ' + wk.week }),
-        el('div', { class: 'jdx-genre-arrows' }, [
-          el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]),
-          el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')])])]),
-      scroller
+        scroller ? rowArrows(scroller) : null]),
+      body
     ]);
   }
 
@@ -893,7 +1031,7 @@
       return;
     }
     if (!TOP.items) return;
-    var want = (S.top10.movies ? 'M' : '') + (S.top10.series ? 'S' : '');
+    var want = (S.top10.movies ? 'M' : '') + (S.top10.series ? 'S' : '') + (S.top10.style || 'outline');
     if (TOP.el && TOP.el.getAttribute('data-show') !== want) { TOP.el.remove(); TOP.el = null; }
     if (!TOP.el) {
       TOP.el = el('div', { id: 'jdx-top10', 'data-show': want });
@@ -907,6 +1045,146 @@
     } else if (genres && genres.parentNode === tab) {
       if (genres.previousElementSibling !== TOP.el) tab.insertBefore(TOP.el, genres);
     } else if (TOP.el.parentNode !== tab) tab.appendChild(TOP.el);
+  }
+
+  // ======================================================== Weiterschauen + Als Nächstes
+  // Jellyfins zwei Rubriken „Weiterschauen“ und „Als Nächstes“ als ein gemeinsamer Block. Die Titel
+  // lädt JellyDrax selbst; Jellyfins eigene Rubriken bleiben im Dokument, werden aber ausgeblendet.
+
+  var CONT = { loading: false, key: '', data: null, el: null, at: 0, stale: false };
+  var CONT_STYLES = [
+    ['tabs', 'Umschalter', 'Ein Block mit Umschalter „Weiterschauen | Als Nächstes“ und einer Reihe'],
+    ['mixed', 'Gemischt', 'Eine Reihe: angefangene Titel zuerst, dann die nächsten Folgen'],
+    ['stacked', 'Zwei Reihen', 'Ein Block mit beiden Reihen untereinander']
+  ];
+
+  function contOn() { return !!S.home.continue.merge; }
+
+  function loadContinue() {
+    var a = api(), uid = userId();
+    var common = { Limit: 16, Fields: 'PrimaryImageAspectRatio,ProductionYear', EnableImageTypes: 'Primary,Backdrop,Thumb', ImageTypeLimit: 1, EnableUserData: true, EnableTotalRecordCount: false };
+    var resume = a.getJSON(a.getUrl('Users/' + uid + '/Items/Resume', Object.assign({ MediaTypes: 'Video', Recursive: true }, common)))
+      .then(function (r) { return (r && r.Items) || []; }).catch(function () { return []; });
+    var next = a.getNextUpEpisodes(Object.assign({ UserId: uid, EnableResumable: false }, common))
+      .then(function (r) { return (r && r.Items) || []; }).catch(function () { return []; });
+    return Promise.all([resume, next]).then(function (r) {
+      // Folgen, die schon unter „Weiterschauen“ stehen, nicht noch einmal anbieten
+      var have = {};
+      r[0].forEach(function (it) { have[it.Id] = 1; if (it.SeriesId) have['s' + it.SeriesId] = 1; });
+      return { resume: r[0], next: r[1].filter(function (it) { return !have[it.Id]; }), nextAll: r[1] };
+    });
+  }
+
+  function contCards(list, chip) {
+    var shape = S.home.continue.shape === 'portrait' ? 'portrait' : 'backdrop';
+    return list.map(function (it) { return mediaCard(it, { shape: shape, chip: chip ? chip(it) : null }); });
+  }
+
+  function buildContinue() {
+    var c = S.home.continue, d = CONT.data;
+    var style = c.style || 'tabs';
+    var sec = el('div', { id: 'jdx-continue', class: 'verticalSection jdx-genre-section jdx-cont', 'data-cont': style, 'data-jdx-kind': 'continue' });
+    var resume = d.resume, next = style === 'mixed' ? d.next : d.nextAll;
+    if (style === 'mixed') {
+      var list = resume.concat(d.next.filter(function (it) { return !(it.SeriesId && resume.some(function (r) { return r.SeriesId === it.SeriesId; })); }));
+      if (!list.length) return null;
+      var scroller = cardRow(contCards(list, function (it) { return resume.indexOf(it) < 0 ? 'Nächste Folge' : null; }));
+      sec.appendChild(el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [
+        el('h2', { class: 'sectionTitle sectionTitle-cards', text: 'Weiterschauen' }), rowArrows(scroller)]));
+      sec.appendChild(scroller);
+    } else if (style === 'stacked') {
+      if (!resume.length && !next.length) return null;
+      [['Weiterschauen', resume], ['Als Nächstes', next]].forEach(function (part) {
+        if (!part[1].length) return;
+        var sc = cardRow(contCards(part[1]));
+        sec.appendChild(el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left jdx-cont-sub' }, [
+          el('h2', { class: 'sectionTitle sectionTitle-cards', text: part[0] }), el('span', { class: 'jdx-cont-count', text: String(part[1].length) }), rowArrows(sc)]));
+        sec.appendChild(sc);
+      });
+    } else {
+      if (!resume.length && !next.length) return null;
+      var tab = c.tab === 'next' ? 'next' : 'resume';
+      if (tab === 'resume' && !resume.length) tab = 'next';
+      if (tab === 'next' && !next.length) tab = 'resume';
+      var holder = el('div', { class: 'jdx-cont-holder' });
+      var arrows = el('div', { class: 'jdx-cont-arrows' });
+      var seg = el('div', { class: 'jdx-seg', role: 'tablist' });
+      var show = function (which) {
+        tab = which;
+        holder.textContent = ''; arrows.textContent = '';
+        var sc = cardRow(contCards(which === 'next' ? next : resume));
+        holder.appendChild(sc); arrows.appendChild(rowArrows(sc));
+        seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === which); b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === which)); });
+      };
+      [['resume', 'Weiterschauen', resume], ['next', 'Als Nächstes', next]].forEach(function (t) {
+        var b = el('button', { type: 'button', role: 'tab', 'data-tab': t[0], disabled: !t[2].length }, [t[1], el('span', { class: 'jdx-seg-n', text: String(t[2].length) })]);
+        b.addEventListener('click', function () { if (tab !== t[0]) { S.home.continue.tab = t[0]; save(); show(t[0]); } });
+        seg.appendChild(b);
+      });
+      sec.appendChild(el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [seg, arrows]));
+      sec.appendChild(holder);
+      show(tab);
+    }
+    return sec;
+  }
+
+  function contKey() { var c = S.home.continue; return [c.style, c.shape].join('|'); }
+
+  function refreshContinue() {
+    var tab = homeTab(), uid = userId();
+    if (!contOn() || !uid || !api()) { if (CONT.el) CONT.el.remove(); CONT.el = null; CONT.key = ''; return; }
+    if (!tab) return;
+    var visible = tab.offsetParent !== null;
+    // neu laden: anderer Benutzer, oder die Startseite wird wieder angezeigt (z. B. nach der Wiedergabe)
+    if ((uid !== CONT.key.split('#')[0] || (CONT.stale && visible && Date.now() - CONT.at > 4000)) && !CONT.loading) {
+      CONT.loading = true; CONT.stale = false;
+      loadContinue().then(function (d) { CONT.data = d; }).catch(function (e) { console.warn('[JellyDrax] Weiterschauen', e); CONT.data = null; })
+        .then(function () { CONT.loading = false; CONT.at = Date.now(); CONT.key = uid + '#'; if (CONT.el) CONT.el.remove(); CONT.el = null; });
+      return;
+    }
+    if (!CONT.data) return;
+    var key = uid + '#' + contKey();
+    if (CONT.el && CONT.key !== key) { CONT.el.remove(); CONT.el = null; }
+    if (!CONT.el) { CONT.el = buildContinue() || el('div', { id: 'jdx-continue', class: 'hide' }); CONT.key = key; }
+    // an die Stelle von Jellyfins „Weiterschauen“ (sonst „Als Nächstes“, sonst nach den Bibliotheken)
+    var sections = tab.querySelector('.sections');
+    if (!sections) return;
+    var anchor = sections.querySelector('.verticalSection[data-jdx-kind="resume"]') || sections.querySelector('.verticalSection[data-jdx-kind="nextup"]');
+    if (anchor) { if (anchor.previousElementSibling !== CONT.el) anchor.parentNode.insertBefore(CONT.el, anchor); }
+    else if (CONT.el.parentNode !== sections) {
+      var libs = sections.querySelector('.verticalSection[data-jdx-kind="libraries"]');
+      sections.insertBefore(CONT.el, libs ? libs.nextSibling : sections.firstChild);
+    }
+  }
+
+  // ---------------------------------------------------- Rubrik-Stile
+  // Jede Rubrik der Startseite bekommt ihre Art (data-jdx-kind) und die eingestellte Kartengröße;
+  // das CSS richtet danach Größe, Titel und Glas-Block aus.
+  function sectionKind(sec) {
+    if (sec.id === 'jdx-continue') return 'continue';
+    if (sec.classList.contains('jdx-top10')) return 'top10';
+    if (sec.classList.contains('jdx-genre-section')) return 'genres';
+    if (sec.querySelector('a[href*="type=nextup"]')) return 'nextup';
+    if (sec.querySelector('.itemsContainer[data-monitor^="videoplayback"]')) return 'resume';
+    if (sec.querySelector('.card[data-type="CollectionFolder"], .card[data-collectiontype], .homeLibraryButton')) return 'libraries';
+    var parent = sec.parentElement;
+    if (parent && !parent.classList.contains('sections') && /(^| )section\d/.test(parent.className)) return 'latest';
+    return '';
+  }
+
+  function decorateSections() {
+    var tab = homeTab();
+    if (!tab) return;
+    var secs = S.home.sections;
+    tab.querySelectorAll('.verticalSection').forEach(function (sec) {
+      var kind = sectionKind(sec);
+      if (sec.getAttribute('data-jdx-kind') !== kind) { if (kind) sec.setAttribute('data-jdx-kind', kind); else sec.removeAttribute('data-jdx-kind'); }
+      var set = secs[kind === 'resume' || kind === 'nextup' ? 'continue' : kind];
+      var size = set ? set.size || 'medium' : '';
+      if ((sec.getAttribute('data-jdx-size') || '') !== size) { if (size) sec.setAttribute('data-jdx-size', size); else sec.removeAttribute('data-jdx-size'); }
+      sec.classList.toggle('jdx-notitles', !!(set && set.titles === false));
+      sec.classList.toggle('jdx-merged-away', contOn() && !!CONT.el && (kind === 'resume' || kind === 'nextup'));
+    });
   }
 
   // ======================================================== Player-Steuerleiste
@@ -1940,7 +2218,7 @@
   function recoKey() { var st = recoState(); return [userId(), S.mediaBar.reco || 'daily', st.day, st.shift || 0].join('|'); }
 
   function recoQuery(extra) {
-    var q = { IncludeItemTypes: 'Movie,Series', Recursive: true, ImageTypes: 'Backdrop', EnableUserData: true, IsMissing: false,
+    var q = { IncludeItemTypes: 'Movie,Series', Recursive: true, ImageTypes: 'Primary', EnableUserData: true, IsMissing: false,
       Fields: 'Overview,Genres,CommunityRating,OfficialRating,ProductionYear,RunTimeTicks,ChildCount',
       EnableImageTypes: 'Backdrop,Logo,Primary', ImageTypeLimit: 1 };
     Object.keys(extra).forEach(function (k) { q[k] = extra[k]; });
@@ -1952,7 +2230,7 @@
     if (!a || !uid) return Promise.resolve(null);
     var mode = S.mediaBar.reco || 'daily', st = recoState();
     var pick = function (r) {
-      var items = ((r && r.Items) || []).filter(function (i) { return i.BackdropImageTags && i.BackdropImageTags.length; });
+      var items = ((r && r.Items) || []).filter(function (i) { return i.ImageTags && i.ImageTags.Primary; });
       if (!items.length) return null;
       return items[((mode === 'daily' ? hashStr(uid + st.day) : 0) + (st.shift || 0)) % items.length];
     };
@@ -2001,14 +2279,18 @@
     var bits = [];
     if (item.CommunityRating) bits.push(el('span', { class: 'jdx-reco-star' }, [icon('star'), item.CommunityRating.toFixed(1)]));
     if (item.ProductionYear) bits.push(el('span', { text: String(item.ProductionYear) }));
-    if (item.Genres && item.Genres.length) bits.push(el('span', { text: item.Genres.slice(0, 2).join(' · ') }));
+    if (item.Genres && item.Genres.length) bits.push(el('span', { text: item.Genres[0] }));
     var resume = mode === 'resume' || (item.UserData && item.UserData.PlaybackPositionTicks > 0);
-    var img = imageUrl(item, 'Backdrop', { maxWidth: 1280 });
-    box.appendChild(el('div', { class: 'jdx-reco-img', style: img ? { backgroundImage: 'url("' + img + '")' } : null }));
+    // Poster im Hochformat; dahinter dasselbe Poster stark weichgezeichnet als Glasfläche
+    var img = imageUrl(item, 'Primary', { maxHeight: 900 });
+    var bg = img ? { backgroundImage: 'url("' + img + '")' } : null;
+    box.appendChild(el('div', { class: 'jdx-reco-img', style: bg }));
     box.appendChild(el('div', { class: 'jdx-reco-shade' }));
+    box.appendChild(el('div', { class: 'jdx-reco-poster', style: bg }, [
+      el('span', { class: 'jdx-reco-label', text: RECO_LABELS[mode] || RECO_LABELS.daily })
+    ]));
     box.appendChild(el('div', { class: 'jdx-reco-body' }, [
-      el('span', { class: 'jdx-reco-label', text: RECO_LABELS[mode] || RECO_LABELS.daily }),
-      el('h2', { class: 'jdx-reco-title', text: item.Name }),
+      el('h2', { class: 'jdx-reco-title', text: item.Name, title: item.Name }),
       bits.length ? el('div', { class: 'jdx-reco-meta' }, bits) : null,
       el('div', { class: 'jdx-actions' }, [
         el('button', { class: 'jdx-btn jdx-btn-primary', type: 'button', onclick: function (e) { e.stopPropagation(); playItem(item); } }, [icon('play_arrow'), resume ? 'Fortsetzen' : 'Abspielen']),
@@ -2097,7 +2379,7 @@
     ['spotlight', 'Spotlight', 'Volle Breite, Text rechts'],
     ['diagonal', 'Diagonal', 'Farbfläche mit schrägem Bildanschnitt'],
     ['minimal', 'Minimal', 'Deckend, nur Bild, Titel und Buttons – mittig unten'],
-    ['duo', 'Duo', 'Links eine feste Empfehlung, rechts die Media Bar – zwei abgerundete Karten nebeneinander']
+    ['duo', 'Duo', 'Links eine feste Empfehlung als Poster, rechts die Media Bar – zwei abgerundete Karten nebeneinander']
   ];
 
   var MB_ANIMS = [
@@ -2139,6 +2421,12 @@
     if (path.indexOf('genres.') === 0) {
       if (path === 'genres.types') { S.genres.selected = null; refreshGenres(true); }
       else { var t = homeTab(); var b = document.getElementById('jdx-genres'); if (b) b.remove(); if (S.genres.enabled && t && GENRES.list) renderGenres(t); else refreshGenres(true); }
+    }
+    if (path.indexOf('top10.') === 0 || path === 'home.sections.top10.size') refreshTop10();
+    if (path.indexOf('home.continue.') === 0) { if (CONT.el) CONT.el.remove(); CONT.el = null; CONT.key = CONT.key.split('#')[0] + '#'; refreshContinue(); decorateSections(); }
+    if (path.indexOf('home.sections.') === 0) {
+      decorateSections();
+      if (path === 'home.sections.genres.shape') { var gt = homeTab(); var gb = document.getElementById('jdx-genres'); if (gb) gb.remove(); if (S.genres.enabled && gt && GENRES.list) renderGenres(gt); }
     }
     if (path.indexOf('ratings.') === 0) {
       if (MB.el && path !== 'ratings.size' && path !== 'ratings.style') renderSlides();
@@ -2242,10 +2530,11 @@
       bar({ left: '7%', top: '70%', width: '13%', height: '8px', borderRadius: '6px' }, 's-btn');
     } else if (style === 'duo') {
       s.style.background = '#0d0b14';
-      bar({ left: '4%', top: '14%', width: '36%', height: '72%', background: 'linear-gradient(135deg,#1f4f94,#7a9cc8)', borderRadius: '7px' });
-      bar({ left: '43%', top: '14%', width: '53%', height: '72%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '7px' });
-      bar({ left: '8%', top: '26%', width: '22%', height: '7px', background: '#fff' }); bar({ left: '8%', top: '68%', width: '11%', height: '6px', borderRadius: '5px' }, 's-btn');
-      bar({ left: '47%', top: '26%', width: '30%', height: '7px', background: '#fff' }); bar({ left: '47%', top: '68%', width: '11%', height: '6px', borderRadius: '5px' }, 's-btn');
+      bar({ left: '4%', top: '10%', width: '22%', height: '80%', background: 'rgba(255,255,255,.12)', borderRadius: '7px' });
+      bar({ left: '6.5%', top: '15%', width: '17%', height: '50%', background: 'linear-gradient(160deg,#1f4f94,#7a9cc8)', borderRadius: '5px' });
+      bar({ left: '6.5%', top: '70%', width: '13%', height: '5px' }); bar({ left: '6.5%', top: '79%', width: '8%', height: '5px', borderRadius: '5px' }, 's-btn');
+      bar({ left: '29%', top: '10%', width: '67%', height: '80%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '7px' });
+      bar({ left: '33%', top: '24%', width: '30%', height: '7px', background: '#fff' }); bar({ left: '33%', top: '68%', width: '11%', height: '6px', borderRadius: '5px' }, 's-btn');
     } else if (style === 'minimal') {
       s.style.background = 'linear-gradient(0deg, #0d0b14 0%, transparent 60%), linear-gradient(135deg,#4b3a7a,#1f5a7a)';
       bar({ left: '35%', top: '58%', width: '30%', height: '8px' }); bar({ left: '42%', top: '74%', width: '16%', height: '7px', borderRadius: '5px' }, 's-btn');
@@ -2255,6 +2544,82 @@
       bar({ left: '10%', top: '42%', width: '26%', height: '7px' }); bar({ left: '10%', top: '56%', width: '12%', height: '6px', borderRadius: '5px' }, 's-btn');
     }
     return s;
+  }
+
+  function sketchBase() {
+    var s = el('div', { class: 'jdx-sketch' });
+    s.style.background = '#0d0b14';
+    var bar = function (css, cls) { var i = el('i', cls ? { class: cls } : null); Object.assign(i.style, css); s.appendChild(i); return i; };
+    return { s: s, bar: bar };
+  }
+  var SK_CARD = 'linear-gradient(135deg,#4b3a7a,#c08a5a)', SK_CARD2 = 'linear-gradient(135deg,#1f4f94,#7a9cc8)';
+
+  function contSketch(style) {
+    var k = sketchBase(), bar = k.bar;
+    if (style === 'mixed') {
+      bar({ left: '6%', top: '14%', width: '30%', height: '7px' });
+      [0, 1, 2, 3].forEach(function (i) {
+        bar({ left: (6 + i * 23) + '%', top: '34%', width: '21%', height: '42%', background: i < 2 ? SK_CARD : SK_CARD2, borderRadius: '4px' });
+        if (i < 2) bar({ left: (7 + i * 23) + '%', top: '70%', width: '12%', height: '3px', background: '#ff9f1c' });
+        else bar({ left: (7 + i * 23) + '%', top: '38%', width: '10%', height: '5px', borderRadius: '4px' }, 's-btn');
+      });
+    } else if (style === 'stacked') {
+      bar({ left: '4%', top: '6%', width: '92%', height: '88%', background: 'rgba(255,255,255,.1)', borderRadius: '7px' });
+      [10, 52].forEach(function (y, r) {
+        bar({ left: '8%', top: y + '%', width: '24%', height: '5px' });
+        [0, 1, 2, 3].forEach(function (i) { bar({ left: (8 + i * 22) + '%', top: (y + 9) + '%', width: '20%', height: '26%', background: r ? SK_CARD2 : SK_CARD, borderRadius: '3px' }); });
+      });
+    } else {
+      bar({ left: '4%', top: '6%', width: '92%', height: '88%', background: 'rgba(255,255,255,.1)', borderRadius: '7px' });
+      bar({ left: '8%', top: '14%', width: '40%', height: '12px', background: 'rgba(255,255,255,.18)', borderRadius: '7px' });
+      bar({ left: '8.5%', top: '16.5%', width: '19%', height: '8px', borderRadius: '5px' }, 's-btn');
+      [0, 1, 2, 3].forEach(function (i) { bar({ left: (8 + i * 22) + '%', top: '40%', width: '20%', height: '44%', background: SK_CARD, borderRadius: '4px' }); });
+    }
+    return k.s;
+  }
+
+  function topSketch(style) {
+    var k = sketchBase(), bar = k.bar, s = k.s;
+    var num = function (x, txt, css) { var n = el('b', { text: txt, class: 'jdx-sk-num' }); Object.assign(n.style, { left: x + '%' }, css || {}); s.appendChild(n); };
+    if (style === 'outline' || style === 'filled') {
+      [0, 1, 2].forEach(function (i) {
+        num(4 + i * 32, String(i + 1), style === 'filled' ? { color: 'rgba(255,255,255,.85)', WebkitTextStroke: '0' } : null);
+        bar({ left: (15 + i * 32) + '%', top: '16%', width: '17%', height: '70%', background: SK_CARD, borderRadius: '4px' });
+      });
+    } else if (style === 'badge') {
+      [0, 1, 2, 3, 4].forEach(function (i) {
+        bar({ left: (5 + i * 19) + '%', top: '14%', width: '17%', height: '72%', background: SK_CARD, borderRadius: '4px' });
+        bar({ left: (6.5 + i * 19) + '%', top: '19%', width: '6%', height: '10px', borderRadius: '3px' }, 's-btn');
+      });
+    } else if (style === 'list') {
+      [0, 1, 2].forEach(function (r) {
+        [0, 1].forEach(function (c) {
+          var x = 5 + c * 47, y = 12 + r * 27;
+          bar({ left: x + '%', top: (y + 4) + '%', width: '3%', height: '9px', borderRadius: '2px' }, 's-btn');
+          bar({ left: (x + 6) + '%', top: y + '%', width: '14%', height: '20%', background: SK_CARD, borderRadius: '3px' });
+          bar({ left: (x + 22) + '%', top: (y + 4) + '%', width: '16%', height: '5px' });
+          bar({ left: (x + 22) + '%', top: (y + 12) + '%', width: '10%', height: '4px', opacity: '.5' });
+        });
+      });
+    } else {
+      bar({ left: '4%', top: '12%', width: '46%', height: '76%', background: SK_CARD, borderRadius: '6px' });
+      bar({ left: '8%', top: '56%', width: '20%', height: '7px' }); bar({ left: '8%', top: '70%', width: '10%', height: '6px', borderRadius: '5px' }, 's-btn');
+      [0, 1, 2].forEach(function (i) {
+        bar({ left: (53 + i * 15) + '%', top: '22%', width: '13%', height: '56%', background: SK_CARD2, borderRadius: '4px' });
+        bar({ left: (54 + i * 15) + '%', top: '26%', width: '4%', height: '8px', borderRadius: '2px' }, 's-btn');
+      });
+    }
+    return s;
+  }
+
+  var CARD_SIZES = [['small', 'Klein'], ['medium', 'Mittel (wie Jellyfin)'], ['large', 'Groß']];
+  var CARD_SHAPES = [['portrait', 'Poster (Hochformat)'], ['backdrop', 'Querformat']];
+
+  // Größe und Titel einer Rubrik
+  function sectionRows(add, id, withShape) {
+    add(row('Kartengröße', null, selectCtl('home.sections.' + id + '.size', CARD_SIZES)));
+    if (withShape) add(row('Kartenform', null, selectCtl(withShape, CARD_SHAPES)));
+    add(row('Titel unter den Karten', null, toggleCtl('home.sections.' + id + '.titles')));
   }
 
   function themeGrid() {
@@ -2283,6 +2648,7 @@
         if (t.preset) Object.keys(t.preset).forEach(function (k) { S[k] = t.preset[k]; });
         // Media-Bar-Vorgaben des Themes (Flix: Stil „Duo“)
         if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { S.mediaBar[k] = t.mediaBar[k]; });
+        if (t.home) Object.keys(t.home).forEach(function (k) { S.home[k] = t.home[k]; });
         changed('theme');
         if (t.mediaBar && MB.el) renderSlides();
         // Flix ist als Glasfenster gestaltet: Titelleiste ausblenden, Fenster-Buttons sitzen oben rechts in der Kopfleiste
@@ -2442,22 +2808,38 @@
         : 'Schaltet Übergänge und Bewegungen weitgehend ab', toggleCtl('reduceMotion')));
       add(row('Geschwindigkeit', 'Faktor für alle Animationen (kleiner = schneller)', rangeCtl('speed', 0.5, 2, 0.1, function (v) { return v.toFixed(1) + '×'; })));
     } else if (activeTab === 'home') {
+      add(el('h3', { text: 'Darstellung' }));
+      add(row('Rubriken als Glas-Blöcke', 'Jede Rubrik steht auf einer eigenen abgerundeten Glasfläche statt durchgehend auf dem Hintergrund', toggleCtl('home.blocks')));
       add(row('Hintergrundbilder aus der Mediathek', 'Standard: aus – der Hintergrund bleibt einfarbig', toggleCtl('backdrops')));
       add(row('Banner auf Film- und Serienseiten', 'Farbverlauf statt Hintergrundbild oder das Bild des Titels', selectCtl('detailBanner', [['color', 'Farbverlauf (Theme)'], ['image', 'Bild des Titels']])));
-      add(row('Rubriken-Reihe zentrieren', 'Die Bibliotheks-Buttons unter der Media Bar mittig ausrichten', toggleCtl('centerLibraries')));
-      add(row('Titel der ersten Rubrik ausblenden', 'z. B. „Meine Medien“', toggleCtl('hideFirstTitle')));
       add(row('Media Bar eines Server-Plugins ausblenden', 'Verhindert doppelte Media Bars', toggleCtl('hidePluginBar')));
       add(row('Scrollleiste ausblenden', 'Scrollen per Mausrad und Touchpad bleibt möglich', toggleCtl('hideScrollbar')));
+      add(el('h3', { text: 'Meine Medien' }));
+      add(row('Rubriken-Reihe zentrieren', 'Die Bibliotheks-Buttons unter der Media Bar mittig ausrichten', toggleCtl('centerLibraries')));
+      add(row('Titel der ersten Rubrik ausblenden', 'z. B. „Meine Medien“', toggleCtl('hideFirstTitle')));
+      sectionRows(add, 'libraries');
+      add(el('h3', { text: 'Weiterschauen & Als Nächstes' }));
+      add(row('Zu einem Block zusammenfassen', 'Angefangene Titel und die nächsten Folgen deiner Serien in einem Block statt in zwei Rubriken. Aus: Jellyfins eigene Rubriken.', toggleCtl('home.continue.merge', renderTab)));
+      if (S.home.continue.merge) {
+        add(tiles('home.continue.style', CONT_STYLES, contSketch));
+        add(row('Kartenform', 'Querformat zeigt das Bild der Szene bzw. Serie, Hochformat das Poster', selectCtl('home.continue.shape', [['backdrop', 'Querformat'], ['portrait', 'Poster (Hochformat)']])));
+      }
+      sectionRows(add, 'continue');
+      add(el('h3', { text: 'Neu hinzugefügt' }));
+      sectionRows(add, 'latest');
       add(el('h3', { text: 'Top 10 der Woche' }));
       add(row('Top 10 anzeigen', 'Die zehn beliebtesten Titel wie bei Netflix – berechnet aus den Wiedergaben der letzten 7 Tage aller Benutzer (als Administrator, sonst nur deine) und jede Kalenderwoche neu. Erscheint unter Jellyfins Rubriken, über den Genre-Rubriken.', toggleCtl('top10.enabled')));
       add(row('Top 10 Filme', null, toggleCtl('top10.movies')));
       add(row('Top 10 Serien', null, toggleCtl('top10.series')));
+      add(tiles('top10.style', TOP_STYLES, topSketch));
+      sectionRows(add, 'top10');
       add(el('h3', { text: 'Genre-Rubriken' }));
       add(row('Genre-Rubriken anzeigen', 'Reihen wie Action, Komödie oder Science-Fiction – jedes Genre nur einmal, auch wenn es in der Mediathek unterschiedlich heißt (z. B. „Comedy“ und „Komödie“)', toggleCtl('genres.enabled')));
       add(row('Position', null, selectCtl('genres.position', [['after', 'Nach den Jellyfin-Rubriken'], ['before', 'Vor den Jellyfin-Rubriken']])));
       add(row('Medientypen', null, selectCtl('genres.types', [['both', 'Filme und Serien'], ['movies', 'Nur Filme'], ['series', 'Nur Serien']])));
       add(row('Reihenfolge der Titel', null, selectCtl('genres.sort', [['random', 'Zufällig'], ['latest', 'Neu hinzugefügt'], ['rating', 'Am besten bewertet']])));
       add(row('Titel pro Rubrik', null, rangeCtl('genres.count', 8, 50, 1, String)));
+      sectionRows(add, 'genres', 'home.sections.genres.shape');
       var gl = GENRES.list;
       if (!gl) {
         add(el('div', { class: 'jdx-row' }, [el('label', null, ['Genres', el('small', { text: 'Werden geladen, sobald die Startseite geöffnet war.' })])]));
@@ -2647,6 +3029,8 @@
     refreshMediaBar(false);
     refreshGenres(false);
     refreshTop10();
+    decorateSections();
+    refreshContinue();
     ensureDetailRatings();
     updateNavState();
     updateNavCenter();
@@ -2675,7 +3059,7 @@
     document.documentElement.classList.add('jdx');
   }
   document.addEventListener('DOMContentLoaded', tick);
-  document.addEventListener('viewshow', function () { setTimeout(tick, 50); }, true);
+  document.addEventListener('viewshow', function () { CONT.stale = true; setTimeout(tick, 50); }, true);
   window.addEventListener('hashchange', function () { setTimeout(tick, 120); });
   window.addEventListener('popstate', function () { setTimeout(tick, 120); });
   window.addEventListener('scroll', updateHeroHeader, { passive: true });

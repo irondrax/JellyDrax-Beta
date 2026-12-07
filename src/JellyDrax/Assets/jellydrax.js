@@ -28,13 +28,13 @@
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', glass: true, flix: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'inzoom', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       // etwas gedämpft (blendet weniger), bleibt aber ein helles Design
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(238,202,172,0.45) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(156,206,204,0.43) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(184,172,228,0.43) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(232,186,206,0.4) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 10% 16%, rgba(232,186,156,0.36), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(146,196,204,0.36), transparent 70%), radial-gradient(48% 58% at 80% 90%, rgba(170,162,216,0.36), transparent 70%), radial-gradient(42% 52% at 18% 94%, rgba(128,158,206,0.32), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(214,176,196,0.18), transparent 70%), linear-gradient(165deg, #74879a 0%, #4f6478 100%)',
       bg: '#5a6e82', surface: '#64788c', surface2: '#738699', text: '#ffffff', muted: '#e6ecf2', accent: '#0f1720', accent2: '#2b3a4b' },
     flixdark: { name: 'Flix Dunkel', glass: true, flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'inzoom', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       // neutral grau: Farbflächen gedämpft und entsättigt, Grund ein mittleres Anthrazit statt Blauschwarz
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(118,110,150,0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(92,124,126,0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(136,104,124,0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(140,118,96,0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(112,106,140,0.22), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(88,118,120,0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(128,98,116,0.18), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(130,110,90,0.16), transparent 70%), linear-gradient(165deg, #232427 0%, #141517 100%)',
@@ -77,7 +77,7 @@
     radius: 12,
     font: 'segoe',
     glassHeader: true,
-    hover: 'diagonal',
+    hover: 'tilt3d',
     speed: 1,
     pageAnim: 'rise',
     backdrops: false,
@@ -95,8 +95,7 @@
     top10: {
       enabled: true,
       movies: true,
-      series: true,
-      style: 'outline'
+      series: true
     },
     home: {
       blocks: false,
@@ -105,7 +104,6 @@
         continue: { size: 'medium', titles: true },
         latest: { size: 'medium', titles: true },
         libraries: { size: 'medium', titles: true },
-        top10: { size: 'medium', titles: true },
         genres: { size: 'medium', titles: true, shape: 'portrait' }
       }
     },
@@ -250,15 +248,21 @@
       if (st.mediaBar.animation === 'kenburns') st.mediaBar.kenburns = true;
       st.mediaBar.animation = anims[st.mediaBar.animation];
     }
-    var hovers = { tilt: 'diagonal', glow: 'diagonal', elegant: 'diagonal', zoom: 'lift',
-      netflix: 'diagonal', focus: 'diagonal', outline: 'diagonal', stack: 'diagonal', float: 'diagonal' };   // 2.19 zurückgenommen
-    if (hovers[st.hover]) st.hover = hovers[st.hover];
+    // Kachelanimationen: nur noch „3D-Neigung“ oder keine (ab 2.20.0-beta.9), auch in den pro Theme gemerkten Werten
+    var okHover = function (h) { return h === 'tilt3d' || h === 'none'; };
+    if (!okHover(st.hover)) st.hover = 'tilt3d';
+    if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
+      var ts = st.themeState[k];
+      if (ts && ts.hover !== undefined && !okHover(ts.hover)) ts.hover = 'tilt3d';
+    });
     if (st.font === 'lcars') st.font = 'condensed';
     if (st.top10 && st.top10.types) {   // bis 2.15: eine gemeinsame Liste
       st.top10.movies = st.top10.types !== 'series';
       st.top10.series = st.top10.types !== 'movies';
       delete st.top10.types;
     }
+    if (st.top10) delete st.top10.style;   // ab 2.20.0-beta.9 nur noch das Duo-Design
+    if (st.home && st.home.sections) delete st.home.sections.top10;
     return st;
   }
 
@@ -417,27 +421,22 @@
     sendWindowColors();
   }
 
-  // Hover „Glanzpunkt“ und „3D-Neigung“: Lichtfleck bzw. Neigung folgt der Maus
-  // (Position als CSS-Variable je Karte, max. 1× pro Bild)
-  var glare = { ev: null, raf: 0 };
+  // Hover „3D-Neigung“: die Karte neigt sich zur Maus (Winkel als CSS-Variable je Karte, max. 1× pro Bild)
+  var tilt = { ev: null, raf: 0 };
   document.addEventListener('mousemove', function (e) {
-    if (S.hover !== 'glare' && S.hover !== 'tilt3d') return;
-    glare.ev = e;
-    if (glare.raf) return;
-    glare.raf = requestAnimationFrame(function () {
-      glare.raf = 0;
-      var ev = glare.ev, t = ev && ev.target && ev.target.closest && ev.target.closest('.card');
+    if (S.hover !== 'tilt3d') return;
+    tilt.ev = e;
+    if (tilt.raf) return;
+    tilt.raf = requestAnimationFrame(function () {
+      tilt.raf = 0;
+      var ev = tilt.ev, t = ev && ev.target && ev.target.closest && ev.target.closest('.card');
       var box = t && t.querySelector('.cardScalable');
       if (!box) return;
       var r = box.getBoundingClientRect();
-      box.style.setProperty('--jdx-mx', ((ev.clientX - r.left) / r.width * 100).toFixed(1) + '%');
-      box.style.setProperty('--jdx-my', ((ev.clientY - r.top) / r.height * 100).toFixed(1) + '%');
-      if (S.hover === 'tilt3d') {
-        var fx = Math.max(-1, Math.min(1, (ev.clientX - r.left) / r.width * 2 - 1));
-        var fy = Math.max(-1, Math.min(1, (ev.clientY - r.top) / r.height * 2 - 1));
-        box.style.setProperty('--jdx-tx', (fx * 9).toFixed(2) + 'deg');
-        box.style.setProperty('--jdx-ty', (-fy * 9).toFixed(2) + 'deg');
-      }
+      var fx = Math.max(-1, Math.min(1, (ev.clientX - r.left) / r.width * 2 - 1));
+      var fy = Math.max(-1, Math.min(1, (ev.clientY - r.top) / r.height * 2 - 1));
+      box.style.setProperty('--jdx-tx', (fx * 9).toFixed(2) + 'deg');
+      box.style.setProperty('--jdx-ty', (-fy * 9).toFixed(2) + 'deg');
     });
   }, { passive: true });
 
@@ -604,7 +603,7 @@
     return sub;
   }
 
-  // Karte im Aufbau von Jellyfins eigenen Karten. o: { shape: 'portrait'|'backdrop', chip, badge }
+  // Karte im Aufbau von Jellyfins eigenen Karten. o: { shape: 'portrait'|'backdrop', chip }
   function mediaCard(item, o) {
     o = o || {};
     var shape = o.shape === 'backdrop' ? 'backdrop' : 'portrait';
@@ -630,7 +629,6 @@
               el('div', { class: 'itemProgressBar' }, [el('div', { class: 'itemProgressBarForeground', style: { width: pct.toFixed(1) + '%' } })])]) : null
           ]),
           o.chip ? el('span', { class: 'jdx-card-chip', text: o.chip }) : null,
-          o.badge ? el('span', { class: 'jdx-top-badge', text: o.badge }) : null,
           el('div', { class: 'cardOverlayContainer' }, [play])
         ]),
         el('div', { class: 'cardText cardTextCentered cardText-first' }, [el('bdi', { text: title })]),
@@ -879,95 +877,71 @@
     });
   }
 
-  var TOP_STYLES = [
-    ['outline', 'Umriss-Ziffern', 'Große Ziffern als Umriss, das Poster überlappt sie (wie bei Netflix)'],
-    ['filled', 'Gefüllte Ziffern', 'Große gefüllte Ziffern mit Farbverlauf hinter dem Poster'],
-    ['badge', 'Rang-Abzeichen', 'Normale Poster-Reihe, der Rang als Abzeichen oben links'],
-    ['list', 'Rangliste', 'Kompakte Liste in zwei Spalten mit Bild, Titel, Jahr und Bewertung'],
-    ['hero', 'Platz 1 groß', 'Platz 1 als großes Bild, die Plätze 2–10 als Karten daneben']
-  ];
+  // Top 10 im Duo-Design: zwei Bild-Karten nebeneinander (Filme links, Serien rechts), je mit einer
+  // vertikalen Rangliste. Das Bild der Karte zeigt den Titel unter der Maus, sonst Platz 1.
+  function topBg(it) { return imageUrl(it, 'Backdrop', { maxWidth: 1280 }) || cardImage(it, 'backdrop'); }
 
-  function topTitle(type) { return type === 'Movie' ? 'Top 10 Filme diese Woche' : 'Top 10 Serien diese Woche'; }
-
-  // Zeile der Rangliste: Rang, Querformat-Bild, Titel, Jahr, Bewertung
-  function topListRow(it, i) {
-    var img = cardImage(it, 'backdrop');
-    var meta = [];
-    if (it.ProductionYear) meta.push(el('span', { text: String(it.ProductionYear) }));
-    if (it.CommunityRating) meta.push(el('span', { class: 'jdx-reco-star' }, [icon('star'), it.CommunityRating.toFixed(1)]));
-    if (it.Genres && it.Genres.length) meta.push(el('span', { text: it.Genres[0] }));
-    var play = el('button', { type: 'button', class: 'jdx-top-rowplay', title: 'Abspielen' }, [icon('play_arrow')]);
-    play.addEventListener('click', function (e) { e.stopPropagation(); playItem(it); });
-    var row = el('div', { class: 'jdx-top-row', title: it.Name, 'data-id': it.Id, 'data-type': it.Type,
-      'data-serverid': it.ServerId || (api() && api().serverId && api().serverId()) || '' }, [
-      el('span', { class: 'jdx-top-rank', text: String(i + 1) }),
-      el('div', { class: 'jdx-top-thumb', style: img ? { backgroundImage: 'url("' + img + '")' } : null }),
-      el('div', { class: 'jdx-top-info' }, [el('strong', { text: it.Name }), meta.length ? el('div', { class: 'jdx-top-meta' }, meta) : null]),
-      play
-    ]);
-    row.addEventListener('click', function () { showDetails(it); });
-    return row;
-  }
-
-  // Platz 1 groß: Hintergrundbild, Logo oder Titel, Buttons
-  function topHero(it) {
-    var img = cardImage(it, 'backdrop');
-    var logo = imageUrl(it, 'Logo', { maxWidth: 520 });
-    var meta = [];
-    if (it.CommunityRating) meta.push(el('span', { class: 'jdx-reco-star' }, [icon('star'), it.CommunityRating.toFixed(1)]));
-    if (it.ProductionYear) meta.push(el('span', { text: String(it.ProductionYear) }));
-    if (it.Genres && it.Genres.length) meta.push(el('span', { text: it.Genres.slice(0, 2).join(' · ') }));
-    var hero = el('div', { class: 'jdx-top-hero', title: it.Name }, [
-      el('div', { class: 'jdx-top-hero-img', style: img ? { backgroundImage: 'url("' + img + '")' } : null }),
-      el('div', { class: 'jdx-top-hero-shade' }),
-      el('span', { class: 'jdx-top-hero-rank', text: '1' }),
-      el('div', { class: 'jdx-top-hero-body' }, [
-        el('span', { class: 'jdx-reco-label', text: 'Platz 1 diese Woche' }),
-        logo ? el('img', { class: 'jdx-top-hero-logo', src: logo, alt: it.Name }) : el('h3', { class: 'jdx-top-hero-title', text: it.Name }),
-        meta.length ? el('div', { class: 'jdx-reco-meta' }, meta) : null,
-        el('div', { class: 'jdx-actions' }, [
-          el('button', { class: 'jdx-btn jdx-btn-primary', type: 'button', onclick: function (e) { e.stopPropagation(); playItem(it); } }, [icon('play_arrow'), 'Abspielen']),
-          el('button', { class: 'jdx-btn jdx-btn-icon', type: 'button', title: 'Mehr Infos', onclick: function (e) { e.stopPropagation(); showDetails(it); } }, [icon('info_outline')])
-        ])
-      ])
-    ]);
-    hero.addEventListener('click', function () { showDetails(it); });
-    return hero;
-  }
-
-  // Ziffer als eigenes Element NEBEN der Karte – Jellyfin schneidet alles ab, was über eine Karte hinausragt
-  function topSection(items, type) {
+  function topCard(items, type) {
     var wk = isoWeek(new Date());
-    var style = S.top10.style || 'outline';
-    var body, scroller = null;
-    if (style === 'list') {
-      body = el('div', { class: 'jdx-top-list' });
-      items.forEach(function (it, i) { body.appendChild(topListRow(it, i)); });
-    } else if (style === 'badge') {
-      scroller = cardRow(items.map(function (it, i) { var c = mediaCard(it, { badge: String(i + 1) }); c.classList.add('jdx-tcard'); return c; }));
-      body = scroller;
-    } else if (style === 'hero') {
-      scroller = cardRow(items.slice(1).map(function (it, i) { var c = mediaCard(it, { badge: String(i + 2) }); c.classList.add('jdx-tcard'); return c; }));
-      body = el('div', { class: 'jdx-top-herowrap' }, [items[0] ? topHero(items[0]) : null, scroller]);
-    } else {
-      var box = itemsBox();
-      box.textContent = '';
-      items.forEach(function (it, i) {
-        var card = genreCard(it);
-        card.classList.add('jdx-tcard');
-        box.appendChild(el('div', { class: 'jdx-top-item' + (i === 9 ? ' is-ten' : '') }, [
-          el('span', { class: 'jdx-top-num', 'aria-hidden': 'true', text: String(i + 1) }), card]));
-      });
-      scroller = el('div', { class: 'jdx-genre-scroller emby-scroller' }, [box]);
-      body = scroller;
+    var layers = [el('div', { class: 'jdx-top-card-bg' }), el('div', { class: 'jdx-top-card-bg' })];
+    var front = 0, shown = null;
+    var card = el('div', { class: 'jdx-top-card', 'data-type': type });
+    function show(url) {
+      if (url === shown) return;
+      shown = url;
+      if (!url) { layers.forEach(function (l) { l.classList.remove('is-on'); }); card.classList.add('is-empty'); return; }
+      card.classList.remove('is-empty');
+      var img = new Image();
+      img.onload = img.onerror = function () {
+        if (shown !== url) return;
+        var next = layers[1 - front];
+        next.style.backgroundImage = 'url("' + url + '")';
+        next.classList.add('is-on');
+        layers[front].classList.remove('is-on');
+        front = 1 - front;
+      };
+      img.src = url;
     }
-    return el('div', { class: 'verticalSection jdx-genre-section jdx-top10', 'data-type': type, 'data-top': style }, [
-      el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [
-        el('h2', { class: 'sectionTitle sectionTitle-cards' }, [topTitle(type)]),
-        el('span', { class: 'jdx-top-sub', text: 'KW ' + wk.week }),
-        scroller ? rowArrows(scroller) : null]),
-      body
-    ]);
+    var first = items[0] ? topBg(items[0]) : null;
+    var list = el('ol', { class: 'jdx-top-rank-list' });
+    items.forEach(function (it, i) {
+      var logo = imageUrl(it, 'Logo', { maxWidth: 300 });
+      var meta = [];
+      if (it.ProductionYear) meta.push(el('span', { text: String(it.ProductionYear) }));
+      if (it.CommunityRating) meta.push(el('span', { class: 'jdx-reco-star' }, [icon('star'), it.CommunityRating.toFixed(1)]));
+      if (it.Genres && it.Genres.length) meta.push(el('span', { text: it.Genres[0] }));
+      var play = el('button', { type: 'button', class: 'jdx-top-play', title: 'Abspielen' }, [icon('play_arrow')]);
+      play.addEventListener('click', function (e) { e.stopPropagation(); playItem(it); });
+      var name = logo
+        ? el('img', { class: 'jdx-top-line-logo', src: logo, alt: it.Name, draggable: 'false' })
+        : el('strong', { class: 'jdx-top-line-title', text: it.Name });
+      if (logo) name.addEventListener('error', function () { name.replaceWith(el('strong', { class: 'jdx-top-line-title', text: it.Name })); });
+      var li = el('li', { class: 'jdx-top-line', tabindex: '0', title: it.Name, 'data-id': it.Id, 'data-type': it.Type,
+        'data-serverid': it.ServerId || (api() && api().serverId && api().serverId()) || '' }, [
+        el('span', { class: 'jdx-top-line-rank', text: String(i + 1) }),
+        el('span', { class: 'jdx-top-line-name' }, [name]),
+        meta.length ? el('span', { class: 'jdx-top-line-meta' }, meta) : null,
+        play
+      ]);
+      var bg = topBg(it);
+      if (bg) { var pre = new Image(); pre.src = bg; }
+      li.addEventListener('mouseenter', function () { show(bg || first); });
+      li.addEventListener('focus', function () { show(bg || first); });
+      li.addEventListener('click', function () { showDetails(it); });
+      li.addEventListener('keydown', function (e) { if (e.key === 'Enter') showDetails(it); });
+      list.appendChild(li);
+    });
+    card.addEventListener('mouseleave', function () { show(first); });
+    layers.forEach(function (l) { card.appendChild(l); });
+    card.appendChild(el('div', { class: 'jdx-top-card-body' }, [
+      el('div', { class: 'jdx-top-card-head' }, [
+        el('h2', { class: 'jdx-top-card-title', text: type === 'Movie' ? 'Top 10 Filme' : 'Top 10 Serien' }),
+        el('span', { class: 'jdx-top-sub', text: 'KW ' + wk.week })
+      ]),
+      list
+    ]));
+    show(first);
+    return card;
   }
 
   function refreshTop10() {
@@ -985,12 +959,13 @@
       return;
     }
     if (!TOP.items) return;
-    var want = (S.top10.movies ? 'M' : '') + (S.top10.series ? 'S' : '') + (S.top10.style || 'outline');
+    var want = (S.top10.movies ? 'M' : '') + (S.top10.series ? 'S' : '');
     if (TOP.el && TOP.el.getAttribute('data-show') !== want) { TOP.el.remove(); TOP.el = null; }
     if (!TOP.el) {
-      TOP.el = el('div', { id: 'jdx-top10', 'data-show': want });
-      if (S.top10.movies && TOP.items.Movie.length) TOP.el.appendChild(topSection(TOP.items.Movie, 'Movie'));
-      if (S.top10.series && TOP.items.Series.length) TOP.el.appendChild(topSection(TOP.items.Series, 'Series'));
+      TOP.el = el('div', { id: 'jdx-top10', class: 'jdx-top-duo', 'data-show': want });
+      if (S.top10.movies && TOP.items.Movie.length) TOP.el.appendChild(topCard(TOP.items.Movie, 'Movie'));
+      if (S.top10.series && TOP.items.Series.length) TOP.el.appendChild(topCard(TOP.items.Series, 'Series'));
+      if (!TOP.el.children.length) TOP.el.classList.add('hide');
     }
     // unter Jellyfins Rubriken, über den Genre-Rubriken
     var sections = tab.querySelector('.sections'), genres = document.getElementById('jdx-genres');
@@ -1116,7 +1091,6 @@
   // das CSS richtet danach Größe, Titel und Glas-Block aus.
   function sectionKind(sec) {
     if (sec.id === 'jdx-continue') return 'continue';
-    if (sec.classList.contains('jdx-top10')) return 'top10';
     if (sec.classList.contains('jdx-genre-section')) return 'genres';
     if (sec.querySelector('a[href*="type=nextup"]')) return 'nextup';
     if (sec.querySelector('.itemsContainer[data-monitor^="videoplayback"]')) return 'resume';
@@ -1178,7 +1152,7 @@
     tab.querySelectorAll('.verticalSection .emby-scroller').forEach(function (sc) {
       var sec = sc.closest('.verticalSection');
       var card = sc.querySelector('.card');
-      var use = on && sec && (detail || sec.hasAttribute('data-jdx-kind')) && !sec.classList.contains('jdx-top10') && !!card;
+      var use = on && sec && (detail || sec.hasAttribute('data-jdx-kind')) && !!card;
       if (!use) { if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
       var shape = /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop';
       var t = FIT_TARGET[shape][sec.getAttribute('data-jdx-size') || 'medium'] || FIT_TARGET[shape].medium;
@@ -2505,15 +2479,7 @@
   var SOURCES = [['random', 'Zufällig'], ['latest', 'Neu hinzugefügt'], ['released', 'Neueste Veröffentlichungen'], ['toprated', 'Am besten bewertet'], ['unwatched', 'Noch nicht gesehen'], ['favorites', 'Favoriten']];
   var TRAILERS = [['off', 'Aus'], ['local', 'Nur lokale Trailer'], ['all', 'Lokale + YouTube-Trailer']];
   var HOVERS = [
-    ['diagonal', 'Diagonal', 'Karte rückt dezent schräg nach oben, das Bild gleitet gegenläufig, feiner Lichtschimmer'],
-    ['lift', 'Anheben', 'Karte schwebt nach oben'],
-    ['shine', 'Lichtreflex', 'Glanzstreifen läuft über das Bild'],
-    ['glare', 'Glanzpunkt', 'Weicher Lichtfleck folgt der Maus über das Bild'],
-    ['glitch', 'Glitch', 'Kurzer RGB-Glitch mit Streifen und Scanlines'],
-    ['inzoom', 'Bild-Zoom', 'Die Karte bleibt stehen, nur das Bild zoomt langsam hinein und wird etwas heller'],
-    ['ring', 'Leuchtrand', 'Ein Rahmen in der Akzentfarbe mit weichem Schein erscheint'],
     ['tilt3d', '3D-Neigung', 'Die Karte neigt sich zur Maus – ohne sich zu heben, das Bild bleibt unverändert'],
-    ['dim', 'Fokus', 'Die Karte unter der Maus bleibt hell, die übrigen der Reihe treten zurück'],
     ['none', 'Keine', 'Keine Hover-Animation']
   ];
   var PAGE_ANIMS = [['rise', 'Von unten einblenden'], ['fade', 'Einblenden'], ['scale', 'Heranzoomen'], ['slide', 'Seitlich hereingleiten'], ['none', 'Keine']];
@@ -2538,7 +2504,7 @@
       if (path === 'genres.types') { S.genres.selected = null; refreshGenres(true); }
       else { var t = homeTab(); var b = document.getElementById('jdx-genres'); if (b) b.remove(); if (S.genres.enabled && t && GENRES.list) renderGenres(t); else refreshGenres(true); }
     }
-    if (path.indexOf('top10.') === 0 || path === 'home.sections.top10.size') refreshTop10();
+    if (path.indexOf('top10.') === 0) refreshTop10();
     if (path.indexOf('home.continue.') === 0) { if (CONT.el) CONT.el.remove(); CONT.el = null; CONT.key = CONT.key.split('#')[0] + '#'; refreshContinue(); decorateSections(); }
     if (path.indexOf('home.sections.') === 0) {
       decorateSections();
@@ -2761,40 +2727,6 @@
       [0, 1, 2, 3].forEach(function (i) { bar({ left: (8 + i * 22) + '%', top: '40%', width: '20%', height: '44%', background: SK_CARD, borderRadius: '4px' }); });
     }
     return k.s;
-  }
-
-  function topSketch(style) {
-    var k = sketchBase(), bar = k.bar, s = k.s;
-    var num = function (x, txt, css) { var n = el('b', { text: txt, class: 'jdx-sk-num' }); Object.assign(n.style, { left: x + '%' }, css || {}); s.appendChild(n); };
-    if (style === 'outline' || style === 'filled') {
-      [0, 1, 2].forEach(function (i) {
-        num(4 + i * 32, String(i + 1), style === 'filled' ? { color: 'rgba(255,255,255,.85)', WebkitTextStroke: '0' } : null);
-        bar({ left: (15 + i * 32) + '%', top: '16%', width: '17%', height: '70%', background: SK_CARD, borderRadius: '4px' });
-      });
-    } else if (style === 'badge') {
-      [0, 1, 2, 3, 4].forEach(function (i) {
-        bar({ left: (5 + i * 19) + '%', top: '14%', width: '17%', height: '72%', background: SK_CARD, borderRadius: '4px' });
-        bar({ left: (6.5 + i * 19) + '%', top: '19%', width: '6%', height: '10px', borderRadius: '3px' }, 's-btn');
-      });
-    } else if (style === 'list') {
-      [0, 1, 2].forEach(function (r) {
-        [0, 1].forEach(function (c) {
-          var x = 5 + c * 47, y = 12 + r * 27;
-          bar({ left: x + '%', top: (y + 4) + '%', width: '3%', height: '9px', borderRadius: '2px' }, 's-btn');
-          bar({ left: (x + 6) + '%', top: y + '%', width: '14%', height: '20%', background: SK_CARD, borderRadius: '3px' });
-          bar({ left: (x + 22) + '%', top: (y + 4) + '%', width: '16%', height: '5px' });
-          bar({ left: (x + 22) + '%', top: (y + 12) + '%', width: '10%', height: '4px', opacity: '.5' });
-        });
-      });
-    } else {
-      bar({ left: '4%', top: '12%', width: '46%', height: '76%', background: SK_CARD, borderRadius: '6px' });
-      bar({ left: '8%', top: '56%', width: '20%', height: '7px' }); bar({ left: '8%', top: '70%', width: '10%', height: '6px', borderRadius: '5px' }, 's-btn');
-      [0, 1, 2].forEach(function (i) {
-        bar({ left: (53 + i * 15) + '%', top: '22%', width: '13%', height: '56%', background: SK_CARD2, borderRadius: '4px' });
-        bar({ left: (54 + i * 15) + '%', top: '26%', width: '4%', height: '8px', borderRadius: '2px' }, 's-btn');
-      });
-    }
-    return s;
   }
 
   var CARD_SIZES = [['small', 'Klein'], ['medium', 'Mittel (wie Jellyfin)'], ['large', 'Groß']];
@@ -3067,11 +2999,9 @@
       add(el('h3', { text: 'Neu hinzugefügt' }));
       sectionRows(add, 'latest');
       add(el('h3', { text: 'Top 10 der Woche' }));
-      add(row('Top 10 anzeigen', 'Die zehn beliebtesten Titel wie bei Netflix – berechnet aus den Wiedergaben der letzten 7 Tage aller Benutzer (als Administrator, sonst nur deine) und jede Kalenderwoche neu. Erscheint unter Jellyfins Rubriken, über den Genre-Rubriken.', toggleCtl('top10.enabled')));
+      add(row('Top 10 anzeigen', 'Die zehn beliebtesten Titel wie bei Netflix – berechnet aus den Wiedergaben der letzten 7 Tage aller Benutzer (als Administrator, sonst nur deine) und jede Kalenderwoche neu. Zwei Karten wie die Media Bar „Duo“: links die Filme, rechts die Serien als Rangliste. Erscheint unter Jellyfins Rubriken, über den Genre-Rubriken.', toggleCtl('top10.enabled')));
       add(row('Top 10 Filme', null, toggleCtl('top10.movies')));
       add(row('Top 10 Serien', null, toggleCtl('top10.series')));
-      add(tiles('top10.style', TOP_STYLES, topSketch));
-      sectionRows(add, 'top10');
       add(el('h3', { text: 'Genre-Rubriken' }));
       add(row('Genre-Rubriken anzeigen', 'Reihen wie Action, Komödie oder Science-Fiction – jedes Genre nur einmal, auch wenn es in der Mediathek unterschiedlich heißt (z. B. „Comedy“ und „Komödie“)', toggleCtl('genres.enabled')));
       add(row('Position', null, selectCtl('genres.position', [['after', 'Nach den Jellyfin-Rubriken'], ['before', 'Vor den Jellyfin-Rubriken']])));

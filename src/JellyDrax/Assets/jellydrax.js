@@ -27,12 +27,12 @@
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', glass: true, flix: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'inzoom', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(238,202,172,0.62) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(156,206,204,0.6) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(184,172,228,0.6) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(232,186,206,0.55) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 10% 16%, rgba(232,186,156,0.5), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(146,196,204,0.5), transparent 70%), radial-gradient(48% 58% at 80% 90%, rgba(170,162,216,0.5), transparent 70%), radial-gradient(42% 52% at 18% 94%, rgba(128,158,206,0.45), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(214,176,196,0.25), transparent 70%), linear-gradient(165deg, #8698aa 0%, #5d7388 100%)',
       bg: '#667c91', surface: '#71879b', surface2: '#8294a7', text: '#ffffff', muted: '#e6ecf2', accent: '#0f1720', accent2: '#2b3a4b' },
     flixdark: { name: 'Flix Dunkel', glass: true, flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'lift', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'inzoom', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(108,90,196,0.5) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(34,138,146,0.42) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(170,74,136,0.4) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(196,124,64,0.32) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(90,72,176,0.42), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(26,118,128,0.36), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(152,58,118,0.3), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(184,102,44,0.24), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(44,80,170,0.22), transparent 70%), linear-gradient(165deg, #0d1220 0%, #06080d 100%)',
       bg: '#0a0d14', surface: '#141924', surface2: '#1e2532', text: '#f4f6fa', muted: '#a9b3c2', accent: '#f4f6fa', accent2: '#c7d0dc' },
@@ -76,6 +76,7 @@
   var DEFAULTS = {
     theme: 'jellydrax',
     colors: {},
+    themeState: {},
     glass: false,
     liquid: false,
     refraction: true,
@@ -146,7 +147,9 @@
       trailerSound: false,
       pauseOnHover: true,
       transition: 1.2,
-      reco: 'daily'
+      reco: 'daily',
+      recoStyle: 'cover',
+      recoSize: 'medium'
     },
     reduceMotion: false,
     player: {
@@ -475,10 +478,11 @@
     lgWarp.timer = setTimeout(function () { r.setProperty('--jdx-lg-ty', '0px'); r.setProperty('--jdx-lg-sy', '1'); }, 110);
   }, { passive: true });
 
-  // Hover „Glanzpunkt“: Lichtfleck folgt der Maus (Position als CSS-Variable je Karte, max. 1× pro Bild)
+  // Hover „Glanzpunkt“ und „3D-Neigung“: Lichtfleck bzw. Neigung folgt der Maus
+  // (Position als CSS-Variable je Karte, max. 1× pro Bild)
   var glare = { ev: null, raf: 0 };
   document.addEventListener('mousemove', function (e) {
-    if (S.hover !== 'glare') return;
+    if (S.hover !== 'glare' && S.hover !== 'tilt3d') return;
     glare.ev = e;
     if (glare.raf) return;
     glare.raf = requestAnimationFrame(function () {
@@ -489,6 +493,12 @@
       var r = box.getBoundingClientRect();
       box.style.setProperty('--jdx-mx', ((ev.clientX - r.left) / r.width * 100).toFixed(1) + '%');
       box.style.setProperty('--jdx-my', ((ev.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+      if (S.hover === 'tilt3d') {
+        var fx = Math.max(-1, Math.min(1, (ev.clientX - r.left) / r.width * 2 - 1));
+        var fy = Math.max(-1, Math.min(1, (ev.clientY - r.top) / r.height * 2 - 1));
+        box.style.setProperty('--jdx-tx', (fx * 9).toFixed(2) + 'deg');
+        box.style.setProperty('--jdx-ty', (-fy * 9).toFixed(2) + 'deg');
+      }
     });
   }, { passive: true });
 
@@ -1878,6 +1888,7 @@
       el('button', { class: 'jdx-mb-mute', type: 'button', title: 'Ton an/aus' }, [icon('volume_off')]),
       el('div', { class: 'jdx-mb-ind' })
     ]);
+    applyRecoLook();
     MB.el.querySelector('.jdx-mb-prev').addEventListener('click', function (e) { e.stopPropagation(); prev(); });
     MB.el.querySelector('.jdx-mb-next').addEventListener('click', function (e) { e.stopPropagation(); next(); });
     MB.el.querySelector('.jdx-mb-mute').addEventListener('click', function (e) { e.stopPropagation(); toggleMute(); });
@@ -2215,10 +2226,27 @@
     ensureReco(true);
   }
   function hashStr(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); }
-  function recoKey() { var st = recoState(); return [userId(), S.mediaBar.reco || 'daily', st.day, st.shift || 0].join('|'); }
+  function recoKey() { var st = recoState(); return [userId(), S.mediaBar.reco || 'daily', st.day, st.shift || 0, recoImage()].join('|'); }
+  // Art und Größe der Tipp-Karte: „cover“ (Poster füllt die Karte), „poster“ (Poster oben, Infos darunter),
+  // „side“ (Poster links, Infos rechts), „thumb“ (Miniatur im Querformat mit Hintergrundbild)
+  var RECO_STYLES = [
+    ['cover', 'Poster', 'Das Poster füllt die Karte, Titel und Buttons liegen unten darauf'],
+    ['poster', 'Poster mit Infos', 'Poster oben, Titel und Buttons darunter'],
+    ['side', 'Poster und Text', 'Breite Karte: Poster links, rechts Titel, Beschreibung und Buttons'],
+    ['thumb', 'Miniatur', 'Querformat mit Hintergrundbild und Text']
+  ];
+  var RECO_SIZES = [['small', 'Klein'], ['medium', 'Mittel'], ['large', 'Groß']];
+  var RECO_F = { small: 0.9, medium: 1.12, large: 1.38 };
+  function recoStyle() { var v = S.mediaBar.recoStyle; return RECO_STYLES.some(function (o) { return o[0] === v; }) ? v : 'cover'; }
+  function recoImage() { return recoStyle() === 'thumb' ? 'Backdrop' : 'Primary'; }
+  function applyRecoLook() {
+    if (!MB.el) return;
+    MB.el.setAttribute('data-reco', recoStyle());
+    MB.el.style.setProperty('--jdx-reco-f', String(RECO_F[S.mediaBar.recoSize] || RECO_F.medium));
+  }
 
   function recoQuery(extra) {
-    var q = { IncludeItemTypes: 'Movie,Series', Recursive: true, ImageTypes: 'Primary', EnableUserData: true, IsMissing: false,
+    var q = { IncludeItemTypes: 'Movie,Series', Recursive: true, ImageTypes: recoImage(), EnableUserData: true, IsMissing: false,
       Fields: 'Overview,Genres,CommunityRating,OfficialRating,ProductionYear,RunTimeTicks,ChildCount',
       EnableImageTypes: 'Backdrop,Logo,Primary', ImageTypeLimit: 1 };
     Object.keys(extra).forEach(function (k) { q[k] = extra[k]; });
@@ -2230,7 +2258,7 @@
     if (!a || !uid) return Promise.resolve(null);
     var mode = S.mediaBar.reco || 'daily', st = recoState();
     var pick = function (r) {
-      var items = ((r && r.Items) || []).filter(function (i) { return i.ImageTags && i.ImageTags.Primary; });
+      var items = ((r && r.Items) || []).filter(function (i) { return recoImage() === 'Backdrop' ? (i.BackdropImageTags || []).length : i.ImageTags && i.ImageTags.Primary; });
       if (!items.length) return null;
       return items[((mode === 'daily' ? hashStr(uid + st.day) : 0) + (st.shift || 0)) % items.length];
     };
@@ -2272,6 +2300,7 @@
     var box = MB.el && MB.el.querySelector('.jdx-reco');
     if (!box) return;
     box.textContent = '';
+    applyRecoLook();
     var item = isDuo() ? MB.reco : null;
     box.classList.toggle('is-empty', !item);
     if (!item) return;
@@ -2281,21 +2310,26 @@
     if (item.ProductionYear) bits.push(el('span', { text: String(item.ProductionYear) }));
     if (item.Genres && item.Genres.length) bits.push(el('span', { text: item.Genres[0] }));
     var resume = mode === 'resume' || (item.UserData && item.UserData.PlaybackPositionTicks > 0);
-    // Poster im Hochformat; dahinter dasselbe Poster stark weichgezeichnet als Glasfläche
-    var img = imageUrl(item, 'Primary', { maxHeight: 900 });
+    var style = recoStyle();
+    box.setAttribute('data-reco', style);
+    var img = style === 'thumb' ? imageUrl(item, 'Backdrop', { maxWidth: 1280 }) : imageUrl(item, 'Primary', { maxHeight: 900 });
     var bg = img ? { backgroundImage: 'url("' + img + '")' } : null;
+    var label = el('span', { class: 'jdx-reco-label', text: RECO_LABELS[mode] || RECO_LABELS.daily });
+    var actions = el('div', { class: 'jdx-actions' }, [
+      el('button', { class: 'jdx-btn jdx-btn-primary', type: 'button', onclick: function (e) { e.stopPropagation(); playItem(item); } }, [icon('play_arrow'), resume ? 'Fortsetzen' : 'Abspielen']),
+      el('button', { class: 'jdx-btn jdx-btn-icon', type: 'button', title: 'Mehr Infos', onclick: function (e) { e.stopPropagation(); showDetails(item); } }, [icon('info_outline')])
+    ]);
+    var withPoster = style === 'poster' || style === 'side';
+    // „poster“/„side“: dahinter dasselbe Poster stark weichgezeichnet als Glasfläche
     box.appendChild(el('div', { class: 'jdx-reco-img', style: bg }));
     box.appendChild(el('div', { class: 'jdx-reco-shade' }));
-    box.appendChild(el('div', { class: 'jdx-reco-poster', style: bg }, [
-      el('span', { class: 'jdx-reco-label', text: RECO_LABELS[mode] || RECO_LABELS.daily })
-    ]));
+    if (withPoster) box.appendChild(el('div', { class: 'jdx-reco-poster', style: bg }, [style === 'poster' ? label : null]));
     box.appendChild(el('div', { class: 'jdx-reco-body' }, [
+      style !== 'poster' ? label : null,
       el('h2', { class: 'jdx-reco-title', text: item.Name, title: item.Name }),
       bits.length ? el('div', { class: 'jdx-reco-meta' }, bits) : null,
-      el('div', { class: 'jdx-actions' }, [
-        el('button', { class: 'jdx-btn jdx-btn-primary', type: 'button', onclick: function (e) { e.stopPropagation(); playItem(item); } }, [icon('play_arrow'), resume ? 'Fortsetzen' : 'Abspielen']),
-        el('button', { class: 'jdx-btn jdx-btn-icon', type: 'button', title: 'Mehr Infos', onclick: function (e) { e.stopPropagation(); showDetails(item); } }, [icon('info_outline')])
-      ])
+      style === 'side' && item.Overview ? el('p', { class: 'jdx-reco-overview', text: item.Overview }) : null,
+      actions
     ]));
   }
 
@@ -2398,6 +2432,10 @@
     ['shine', 'Lichtreflex', 'Glanzstreifen läuft über das Bild'],
     ['glare', 'Glanzpunkt', 'Weicher Lichtfleck folgt der Maus über das Bild'],
     ['glitch', 'Glitch', 'Kurzer RGB-Glitch mit Streifen und Scanlines wie in Cyberpunk 2077'],
+    ['inzoom', 'Bild-Zoom', 'Die Karte bleibt stehen, nur das Bild zoomt langsam hinein und wird etwas heller'],
+    ['ring', 'Leuchtrand', 'Ein Rahmen in der Akzentfarbe mit weichem Schein erscheint'],
+    ['tilt3d', '3D-Neigung', 'Die Karte neigt sich zur Maus, mit Lichtreflex – ohne sich zu heben'],
+    ['dim', 'Fokus', 'Die Karte unter der Maus bleibt hell, die übrigen der Reihe treten zurück'],
     ['none', 'Keine', 'Keine Hover-Animation']
   ];
   var PAGE_ANIMS = [['rise', 'Von unten einblenden'], ['fade', 'Einblenden'], ['scale', 'Heranzoomen'], ['slide', 'Seitlich hereingleiten'], ['none', 'Keine']];
@@ -2437,6 +2475,7 @@
       var p = path.slice(9);
       if (['source', 'types', 'count'].indexOf(p) >= 0) refreshMediaBar(true);
       else if (p === 'reco') ensureReco(true);
+      else if (p === 'recoStyle' || p === 'recoSize') { applyRecoLook(); if (MB.recoKey !== recoKey()) ensureReco(true); else renderReco(); }
       else if (MB.el && ['showLogo', 'showOverview', 'showMeta', 'indicator', 'trailers', 'style'].indexOf(p) >= 0) renderSlides();
       else if (MB.el && p === 'interval') schedule(S.mediaBar.interval * 1000);
       else if (p === 'enabled') refreshMediaBar(true);
@@ -2554,6 +2593,38 @@
   }
   var SK_CARD = 'linear-gradient(135deg,#4b3a7a,#c08a5a)', SK_CARD2 = 'linear-gradient(135deg,#1f4f94,#7a9cc8)';
 
+  // Skizzen der Tipp-Karten-Arten: links die Karte, rechts angedeutet die Media Bar
+  function recoSketch(style) {
+    var k = sketchBase(), bar = k.bar, POSTER = 'linear-gradient(160deg,#c08a5a,#4b3a7a 70%)';
+    var w = { cover: 30, poster: 28, side: 50, thumb: 40 }[style] || 30;
+    bar({ left: (6 + w + 3) + '%', top: '10%', right: '5%', height: '80%', background: SK_CARD2, borderRadius: '6px', opacity: '.55' });
+    if (style === 'cover') {
+      bar({ left: '6%', top: '10%', width: w + '%', height: '80%', background: POSTER, borderRadius: '6px' });
+      bar({ left: '6%', top: '56%', width: w + '%', height: '34%', background: 'linear-gradient(0deg,rgba(0,0,0,.75),transparent)', borderRadius: '0 0 6px 6px' });
+      bar({ left: '9%', top: '66%', width: '18%', height: '5px' });
+      bar({ left: '9%', top: '77%', width: '13%', height: '6px', borderRadius: '4px' }, 's-btn');
+    } else if (style === 'poster') {
+      bar({ left: '6%', top: '10%', width: w + '%', height: '80%', background: 'rgba(255,255,255,.14)', borderRadius: '6px' });
+      bar({ left: '8%', top: '14%', width: (w - 4) + '%', height: '50%', background: POSTER, borderRadius: '4px' });
+      bar({ left: '9%', top: '69%', width: '16%', height: '5px' });
+      bar({ left: '9%', top: '78%', width: '12%', height: '6px', borderRadius: '4px' }, 's-btn');
+    } else if (style === 'side') {
+      bar({ left: '6%', top: '10%', width: w + '%', height: '80%', background: 'rgba(255,255,255,.14)', borderRadius: '6px' });
+      bar({ left: '8%', top: '15%', width: '19%', height: '70%', background: POSTER, borderRadius: '4px' });
+      bar({ left: '31%', top: '22%', width: '20%', height: '6px' });
+      bar({ left: '31%', top: '35%', width: '22%', height: '3px', opacity: '.5' });
+      bar({ left: '31%', top: '42%', width: '18%', height: '3px', opacity: '.5' });
+      bar({ left: '31%', top: '70%', width: '13%', height: '6px', borderRadius: '4px' }, 's-btn');
+    } else {
+      bar({ left: '6%', top: '10%', width: w + '%', height: '80%', background: SK_CARD, borderRadius: '6px' });
+      bar({ left: '6%', top: '10%', width: (w * 0.7) + '%', height: '80%', background: 'linear-gradient(90deg,rgba(13,11,20,.85),transparent)', borderRadius: '6px 0 0 6px' });
+      bar({ left: '9%', top: '22%', width: '16%', height: '6px' });
+      bar({ left: '9%', top: '34%', width: '12%', height: '3px', opacity: '.6' });
+      bar({ left: '9%', top: '72%', width: '13%', height: '6px', borderRadius: '4px' }, 's-btn');
+    }
+    return k.s;
+  }
+
   function contSketch(style) {
     var k = sketchBase(), bar = k.bar;
     if (style === 'mixed') {
@@ -2639,25 +2710,80 @@
       var b = el('button', { class: 'jdx-theme' + (S.theme === id ? ' is-active' : ''), type: 'button', title: t.name }, [
         prev, el('div', { class: 'jdx-theme-name', style: { background: t.surface, color: t.text } }, [t.name])
       ]);
-      b.addEventListener('click', function () {
-        S.theme = id;
-        S.colors = {};
-        S.glass = !!t.glass;
-        S.liquid = !!t.liquid;
-        // Themes können passende Einstellungen mitbringen (z. B. Cyberpunk: eckig, Scanlines, Glitch-Hover)
-        if (t.preset) Object.keys(t.preset).forEach(function (k) { S[k] = t.preset[k]; });
-        // Media-Bar-Vorgaben des Themes (Flix: Stil „Duo“)
-        if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { S.mediaBar[k] = t.mediaBar[k]; });
-        if (t.home) Object.keys(t.home).forEach(function (k) { S.home[k] = t.home[k]; });
-        changed('theme');
-        if (t.mediaBar && MB.el) renderSlides();
-        // Flix ist als Glasfenster gestaltet: Titelleiste ausblenden, Fenster-Buttons sitzen oben rechts in der Kopfleiste
-        if (t.flix && FEATURES.frameless && !WIN.frameless) winPost('set-frameless', { value: true });
-        renderTab();
-      });
+      b.addEventListener('click', function () { if (S.theme !== id) selectTheme(id); });
       grid.appendChild(b);
     });
     return grid;
+  }
+
+  // ------------------------------------------- Design-Werte pro Theme
+  // Ein Theme kann Einstellungen mitbringen (Schrift, Rundung, Hover, Media-Bar-Stil …). Damit ein
+  // Wechsel eigene Anpassungen nicht überschreibt, merkt sich JellyDrax diese Werte pro Theme:
+  // beim Verlassen gesichert, beim Zurückkehren wiederhergestellt. Die Vorgaben eines Themes
+  // gelten nur, solange es für dieses Theme noch nichts Gemerktes gibt.
+  var THEME_KEYS = (function () {
+    var top = { glassHeader: 1, refraction: 1, fxAnim: 1 }, mb = { style: 1, height: 1, indicator: 1 }, home = { blocks: 1 };
+    Object.keys(THEMES).forEach(function (id) {
+      var t = THEMES[id];
+      if (t.preset) Object.keys(t.preset).forEach(function (k) { top[k] = 1; });
+      if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { mb[k] = 1; });
+      if (t.home) Object.keys(t.home).forEach(function (k) { home[k] = 1; });
+    });
+    return { top: Object.keys(top), mediaBar: Object.keys(mb), home: Object.keys(home) };
+  })();
+
+  function themeSnapshot() {
+    var o = { colors: clone(S.colors || {}), mediaBar: {}, home: {} };
+    THEME_KEYS.top.forEach(function (k) { if (S[k] !== undefined) o[k] = S[k]; });
+    THEME_KEYS.mediaBar.forEach(function (k) { if (S.mediaBar[k] !== undefined) o.mediaBar[k] = S.mediaBar[k]; });
+    THEME_KEYS.home.forEach(function (k) { if (S.home[k] !== undefined) o.home[k] = S.home[k]; });
+    return o;
+  }
+
+  function themeRestore(o) {
+    S.colors = clone(o.colors || {});
+    THEME_KEYS.top.forEach(function (k) { if (o[k] !== undefined) S[k] = o[k]; });
+    Object.keys(o.mediaBar || {}).forEach(function (k) { S.mediaBar[k] = o.mediaBar[k]; });
+    Object.keys(o.home || {}).forEach(function (k) { S.home[k] = o.home[k]; });
+  }
+
+  function applyThemePreset(t) {
+    S.colors = {};
+    // Themes können passende Einstellungen mitbringen (z. B. Cyberpunk: eckig, Scanlines, Glitch-Hover)
+    if (t.preset) Object.keys(t.preset).forEach(function (k) { S[k] = t.preset[k]; });
+    // Media-Bar-Vorgaben des Themes (Flix: Stil „Duo“)
+    if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { S.mediaBar[k] = t.mediaBar[k]; });
+    if (t.home) Object.keys(t.home).forEach(function (k) { S.home[k] = t.home[k]; });
+  }
+
+  function themeApplied(t) {
+    changed('theme');
+    if (MB.el) renderSlides();
+    // Flix ist als Glasfenster gestaltet: Titelleiste ausblenden, Fenster-Buttons sitzen oben rechts in der Kopfleiste
+    if (t.flix && FEATURES.frameless && !WIN.frameless) winPost('set-frameless', { value: true });
+    renderTab();
+  }
+
+  function selectTheme(id) {
+    var t = THEMES[id];
+    if (!t) return;
+    if (!S.themeState || typeof S.themeState !== 'object') S.themeState = {};
+    if (THEMES[S.theme]) S.themeState[S.theme] = themeSnapshot();
+    S.theme = id;
+    S.glass = !!t.glass;
+    S.liquid = !!t.liquid;
+    if (S.themeState[id]) themeRestore(S.themeState[id]);
+    else applyThemePreset(t);
+    themeApplied(t);
+  }
+
+  // bewusst zurück auf die Vorgaben des aktuellen Themes
+  function resetThemeDesign() {
+    var t = THEMES[S.theme];
+    if (!t) return;
+    if (S.themeState) delete S.themeState[S.theme];
+    applyThemePreset(t);
+    themeApplied(t);
   }
 
   function colorGrid() {
@@ -2709,6 +2835,9 @@
 
     if (activeTab === 'design') {
       add(el('h3', { text: 'Theme' })); add(themeGrid());
+      add(el('div', { class: 'jdx-buttons' }, [
+        el('small', { class: 'jdx-buttons-hint', text: 'Deine Anpassungen (Farben, Schrift, Rundung, Media-Bar-Stil …) werden pro Theme gemerkt und beim Zurückwechseln wiederhergestellt.' }),
+        el('button', { class: 'jdx-b', type: 'button', text: 'Auf Vorgaben dieses Themes zurücksetzen', onclick: resetThemeDesign })]));
       add(el('h3', { text: 'Eigene Farben' }));
       add(el('div', { class: 'jdx-row' }, [el('label', null, ['Farben anpassen', el('small', { text: 'Überschreibt einzelne Farben des gewählten Themes. ↺ setzt eine Farbe zurück.' })]),
         el('button', { class: 'jdx-b', type: 'button', text: 'Alle zurücksetzen', onclick: function () { S.colors = {}; changed('colors'); renderTab(); } })]));
@@ -2763,6 +2892,8 @@
       add(row('Infos (Bewertung, Jahr, Laufzeit, Genres)', null, toggleCtl('mediaBar.showMeta')));
       add(el('h3', { text: 'Empfehlung (Stil „Duo“)' }));
       add(row('Empfehlung links', 'Ein fester Titel neben der Media Bar, der nicht wechselt', selectCtl('mediaBar.reco', RECO_SOURCES)));
+      add(el('h3', { text: 'Art der Tipp-Karte' })); add(tiles('mediaBar.recoStyle', RECO_STYLES, recoSketch));
+      add(row('Größe der Tipp-Karte', 'Die Media Bar rechts daneben passt sich an', selectCtl('mediaBar.recoSize', RECO_SIZES)));
       add(el('div', { class: 'jdx-buttons' }, [el('button', { class: 'jdx-b', type: 'button', text: 'Andere Empfehlung', onclick: nextReco })]));
       add(el('h3', { text: 'Trailer' }));
       add(row('Trailer im Hintergrund', 'Startet kurz nach dem Wechsel, ersetzt das Bild', selectCtl('mediaBar.trailers', TRAILERS)));

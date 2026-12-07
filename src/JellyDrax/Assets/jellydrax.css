@@ -337,6 +337,47 @@ html.jdx[data-jdx-hover="glare"] .card:hover .cardScalable { transform: translat
 html.jdx[data-jdx-hover="shine"] .card .cardScalable { overflow: hidden; }
 html.jdx[data-jdx-hover="shine"] .card:hover .cardScalable { transform: translateY(-4px); }
 
+/* ---- Hover-Effekte ohne Anheben ---- */
+/* Bild-Zoom: Karte bleibt stehen, das Bild zoomt im Rahmen langsam hinein */
+html.jdx[data-jdx-hover="inzoom"] .card .cardScalable { overflow: hidden; }
+html.jdx[data-jdx-hover="inzoom"] .card .cardImageContainer { transition: transform calc(0.9s * var(--jdx-speed)) var(--jdx-ease), filter calc(0.4s * var(--jdx-speed)); }
+html.jdx[data-jdx-hover="inzoom"] .card:hover .cardImageContainer { transform: scale(1.09); filter: brightness(1.1) saturate(1.08); }
+html.jdx[data-jdx-hover="inzoom"] .card:hover :is(.cardScalable, #jdx-x-none) { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 16px 30px -18px rgba(0, 0, 0, 0.75) !important; }
+
+/* Leuchtrand: Rahmen in der Akzentfarbe mit weichem Schein */
+/* (Id im :is() hebt die Gewichtung über die Kartenschatten der Themes) */
+html.jdx[data-jdx-hover="ring"] .card:hover :is(.cardScalable, #jdx-x-none) {
+  box-shadow: 0 0 0 2px rgb(var(--jdx-ring-rgb, var(--jdx-accent-rgb))), 0 0 14px 1px rgba(var(--jdx-ring-rgb, var(--jdx-accent-rgb)), 0.55) !important;
+}
+/* Flix hat eine fast schwarze Akzentfarbe – der Rand leuchtet dort weiß */
+html.jdx.jdx-flix { --jdx-ring-rgb: 255, 255, 255; }
+html.jdx[data-jdx-hover="ring"] .card:hover .cardImageContainer { filter: brightness(1.06); }
+
+/* 3D-Neigung: Karte kippt zur Maus (Winkel per Skript), Lichtfleck folgt – keine Bewegung nach oben */
+html.jdx[data-jdx-hover="tilt3d"] .card .cardScalable { overflow: hidden; transform-origin: 50% 50%; }
+html.jdx[data-jdx-hover="tilt3d"] .card:hover .cardScalable {
+  transform: perspective(800px) rotateX(var(--jdx-ty, 0deg)) rotateY(var(--jdx-tx, 0deg));
+  transition: transform calc(0.12s * var(--jdx-speed)) linear, box-shadow calc(0.3s * var(--jdx-speed));
+  box-shadow: 0 14px 26px -16px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+html.jdx[data-jdx-hover="tilt3d"] .card .cardScalable::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--jdx-mx, 50%) var(--jdx-my, 30%), rgba(255, 255, 255, 0.24) 0%, transparent 55%);
+  opacity: 0;
+  transition: opacity calc(0.3s * var(--jdx-speed)) ease;
+}
+html.jdx[data-jdx-hover="tilt3d"] .card:hover .cardScalable::after { opacity: 1; }
+html.jdx-reduce-motion[data-jdx-hover="tilt3d"] .card:hover .cardScalable { transform: none; }
+
+/* Fokus: die übrigen Karten der Reihe treten zurück */
+html.jdx[data-jdx-hover="dim"] :is(.itemsContainer, .jdx-preview-cards):has(.card:hover) .card:not(:hover) .cardScalable { filter: brightness(0.5) saturate(0.55); }
+html.jdx[data-jdx-hover="dim"] .card .cardScalable { transition: filter calc(0.35s * var(--jdx-speed)) ease, box-shadow calc(0.3s * var(--jdx-speed)); }
+html.jdx[data-jdx-hover="dim"] .card:hover .cardScalable { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22); }
+
 /* --------------------------------------------------------- Seitenwechsel */
 
 @keyframes jdx-page-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -1539,17 +1580,36 @@ html.jdx { --jdx-block-bg: rgba(var(--jdx-text-rgb), 0.05); --jdx-block-shadow: 
 #homeTab .verticalSection.jdx-notitles .cardText { display: none !important; }
 
 /* Glas-Blöcke: jede Rubrik auf einer eigenen Fläche */
+/* Die Fläche ist so breit wie ihre Karten (höchstens so breit wie der Bereich) – Rubriken mit
+   wenigen Karten wirken so nicht leer. Innen feste Abstände statt Jellyfins 3,3 %, die sich sonst
+   auf die (vom Inhalt abhängige) Breite des Blocks beziehen würden. */
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind]:not(.hide):not(.jdx-merged-away),
 #homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) {
-  margin: 0 3.3vw 1.3em;
-  padding: 1em 0 0.35em;
+  --jdx-bpad: clamp(14px, 1.4vw, 26px);
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: min(420px, calc(100% - 6.6vw));
+  max-width: calc(100% - 6.6vw);
+  margin: 0 3.3vw 1em;
+  padding: 0.7em 0 0.15em;
   border-radius: calc(var(--jdx-radius) * 1.4);
   background: var(--jdx-block-bg);
   box-shadow: var(--jdx-block-shadow);
   overflow: clip;
   overflow-clip-margin: 0;
 }
+html.jdx.jdx-blocks #homeTab .verticalSection.jdx-top10[data-top="list"] { width: auto; }
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind]:not(.hide) .sectionTitleContainer { margin-top: 0; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > :is(.sectionTitleContainer, .sectionTitle),
+#homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) > .sectionTitleContainer { padding-left: var(--jdx-bpad) !important; padding-right: var(--jdx-bpad) !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > :is(.emby-scroller, .jdx-genre-scroller, .jdx-top-list, .jdx-cont-holder > .jdx-genre-scroller),
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .jdx-cont-holder > .jdx-genre-scroller,
+#homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) :is(.jdx-genre-scroller) { padding-left: var(--jdx-bpad) !important; padding-right: var(--jdx-bpad) !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > .jdx-top-herowrap { padding-left: var(--jdx-bpad); }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] > .emby-scrollbuttons { margin-right: var(--jdx-bpad) !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows),
+#homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows) { margin-right: 0 !important; padding-right: 0 !important; }
+html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows) { margin-left: auto; padding-left: 1.5em; }
 
 /* Karten-Etikett (z. B. „Nächste Folge“) und Rang-Abzeichen */
 .jdx-card-chip,
@@ -2358,24 +2418,24 @@ html.jdx-own-ratings .itemDetailPage .itemMiscInfo .mediaInfoCriticRating { disp
     linear-gradient(0deg, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.42) 34%, rgba(0, 0, 0, 0) 64%),
     linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 56%);
 }
-.jdx-mb[data-style="card"] .jdx-slide-body { left: 2.2em; bottom: 1.9em; max-width: min(640px, 58%); }
+.jdx-mb[data-style="card"] .jdx-slide-body { left: calc(2em + 42px); bottom: 1.9em; max-width: min(640px, 58%); }
 .jdx-mb[data-style="card"] .jdx-title-logo { max-height: 118px; }
 .jdx-mb[data-style="card"] :is(.jdx-overview, .jdx-tagline) { display: none; }
 .jdx-mb[data-style="card"] .jdx-mb-nav {
-  top: auto;
-  bottom: calc(var(--jdx-card-ind) + 1.9em);
-  margin: 0;
-  width: 52px;
-  height: 36px;
-  border-radius: 999px;
+  top: calc((100% - var(--jdx-card-ind)) / 2);
+  bottom: auto;
+  margin: -21px 0 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
   opacity: 1;
   font-size: 24px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 .jdx-mb[data-style="card"] .jdx-mb-nav:hover { background: rgba(var(--jdx-accent-rgb), 0.85); }
-.jdx-mb[data-style="card"] .jdx-mb-prev { left: auto; right: calc(1.6em + 60px); }
-.jdx-mb[data-style="card"] .jdx-mb-next { right: 1.6em; }
+.jdx-mb[data-style="card"] .jdx-mb-prev { left: 1em; right: auto; }
+.jdx-mb[data-style="card"] .jdx-mb-next { right: 1em; }
 .jdx-mb[data-style="card"] .jdx-mb-mute { top: 1.2em; bottom: auto; right: 1.2em; }
 /* Anzeige mittig unter der Karte */
 .jdx-mb[data-style="card"] .jdx-mb-ind { top: auto; bottom: 0; height: var(--jdx-card-ind); left: 50%; right: auto; transform: translateX(-50%); max-width: 100%; }
@@ -2890,6 +2950,7 @@ html.jdx-reduce-motion body::before { animation: none !important; }
 #jdx-settings .jdx-preview-cards .cardImageContainer { position: absolute; inset: 0; border-radius: var(--jdx-radius); }
 
 #jdx-settings .jdx-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+#jdx-settings .jdx-buttons-hint { flex: 1 1 260px; align-self: center; color: var(--jdx-muted); font-size: 0.82rem; line-height: 1.4; }
 #jdx-settings .jdx-b {
   all: unset;
   cursor: pointer;
@@ -3219,11 +3280,15 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
 .jdx-mb[data-style="duo"] {
   --jdx-duo-gap: 16px;
   --jdx-duo-r: calc(var(--jdx-radius) * 1.35);
-  --jdx-duo-h: clamp(250px, calc(var(--jdx-mb-h) * 0.62), 640px);
-  /* Empfehlung als Poster: Breite aus der Höhe (2:3) plus Rand, darunter die Infozeilen */
+  --jdx-duo-h: clamp(260px, calc(var(--jdx-mb-h) * 0.66), 660px);
+  /* Tipp-Karte: Breite je nach Art aus der Höhe (Poster 2:3), mal Größenfaktor --jdx-reco-f */
+  --jdx-reco-f: 1.12;
   --jdx-reco-pad: 12px;
-  --jdx-reco-info: 118px;
-  --jdx-reco-w: max(214px, calc((var(--jdx-duo-h) - var(--jdx-reco-info) - var(--jdx-reco-pad)) * 2 / 3 + var(--jdx-reco-pad) * 2));
+  --jdx-reco-info: 112px;
+  --jdx-reco-w: calc(var(--jdx-duo-h) * 2 / 3 * var(--jdx-reco-f));
+  /* Pfeile links und rechts mittig an der Media-Bar-Karte; der Text rückt hinter den linken Pfeil */
+  --jdx-nav-s: 38px;
+  --jdx-nav-gap: 0.85em;
   height: var(--jdx-duo-h);
   min-height: 250px;
   margin: 1.3em 3.3vw 1.9em;
@@ -3240,6 +3305,12 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
   box-shadow: 0 26px 50px -26px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   isolation: isolate;
 }
+.jdx-mb[data-style="duo"][data-reco="poster"] { --jdx-reco-w: max(214px, calc(((var(--jdx-duo-h) - var(--jdx-reco-info) - var(--jdx-reco-pad)) * 2 / 3 + var(--jdx-reco-pad) * 2) * var(--jdx-reco-f))); }
+.jdx-mb[data-style="duo"][data-reco="side"] {
+  --jdx-reco-pw: calc((var(--jdx-duo-h) - var(--jdx-reco-pad) * 2) * 2 / 3);
+  --jdx-reco-w: min(48%, calc(var(--jdx-reco-pw) + var(--jdx-reco-pad) * 3 + 230px * var(--jdx-reco-f)));
+}
+.jdx-mb[data-style="duo"][data-reco="thumb"] { --jdx-reco-w: calc(34% * var(--jdx-reco-f)); }
 .jdx-mb[data-style="duo"] .jdx-reco { display: block; left: 0; width: var(--jdx-reco-w); cursor: pointer; }
 .jdx-mb[data-style="duo"] .jdx-reco.is-empty { background: rgba(var(--jdx-text-rgb), 0.06); box-shadow: inset 0 0 0 1px rgba(var(--jdx-text-rgb), 0.08); cursor: default; }
 .jdx-mb[data-style="duo"] .jdx-mb-stage { left: calc(var(--jdx-reco-w) + var(--jdx-duo-gap)); right: 0; }
@@ -3358,27 +3429,28 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
 .jdx-mb[data-style="duo"] .jdx-slide .jdx-actions .jdx-btn:nth-child(2) { font-size: 0; padding: 10px; gap: 0; }
 .jdx-mb[data-style="duo"] .jdx-slide .jdx-actions .jdx-btn:nth-child(2) .material-icons { font-size: 20px; }
 
-/* Pfeile als kleine Glas-Kreise unten rechts, Anzeige links daneben */
+/* Pfeile als kleine Glas-Kreise links und rechts mittig an der Karte, Anzeige unten rechts */
 .jdx-mb[data-style="duo"] .jdx-mb-nav {
-  top: auto;
-  bottom: 1.6em;
-  margin: 0;
-  width: 38px;
-  height: 38px;
+  top: 50%;
+  bottom: auto;
+  margin: calc(var(--jdx-nav-s) / -2) 0 0;
+  width: var(--jdx-nav-s);
+  height: var(--jdx-nav-s);
   opacity: 1;
   font-size: 24px;
   background: rgba(255, 255, 255, 0.16);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 .jdx-mb[data-style="duo"] .jdx-mb-nav:hover { background: rgba(255, 255, 255, 0.3); }
-.jdx-mb[data-style="duo"] .jdx-mb-prev { left: auto; right: calc(1.4em + 46px); }
-.jdx-mb[data-style="duo"] .jdx-mb-next { right: 1.4em; }
+.jdx-mb[data-style="duo"] .jdx-mb-prev { left: calc(var(--jdx-reco-w) + var(--jdx-duo-gap) + var(--jdx-nav-gap)); right: auto; }
+.jdx-mb[data-style="duo"] .jdx-mb-next { right: var(--jdx-nav-gap); }
+.jdx-mb[data-style="duo"] .jdx-slide-body { left: calc(var(--jdx-nav-gap) * 2 + var(--jdx-nav-s)); }
 .jdx-mb[data-style="duo"] .jdx-mb-mute { top: 1.2em; bottom: auto; right: 1.2em; }
 .jdx-mb[data-style="duo"] .jdx-mb-ind {
   top: auto;
   bottom: calc(1.6em + 13px);
   left: auto;
-  right: calc(1.4em + 96px);
+  right: calc(var(--jdx-nav-gap) * 2 + var(--jdx-nav-s));
   transform: none;
   max-width: 34%;
 }
@@ -3389,9 +3461,30 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
 .jdx-mb[data-style="duo"][data-ind="thumbs"] .jdx-ind-thumb { width: 58px; }
 .jdx-mb[data-style="duo"][data-ind="counter"] .jdx-mb-ind { bottom: calc(1.6em + 4px); }
 
-/* Empfehlung als Poster: Hochformat-Bild oben, dahinter dasselbe Bild weichgezeichnet, Infos darunter */
-.jdx-mb[data-style="duo"] .jdx-reco .jdx-reco-img { inset: -30px; filter: blur(30px) saturate(1.35); transform: none; }
-.jdx-mb[data-style="duo"] .jdx-reco .jdx-reco-shade {
+/* Tipp-Karte „Poster“: das Poster füllt die Karte, Titel und Buttons unten auf einem Verlauf */
+.jdx-reco[data-reco="cover"] .jdx-reco-img { background-position: center top; }
+.jdx-reco[data-reco="cover"] .jdx-reco-shade {
+  background:
+    linear-gradient(0deg, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.96) 0%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.84) 28%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0) 60%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0) 22%);
+}
+.jdx-mb[data-style="duo"] .jdx-reco[data-reco="cover"] .jdx-reco-body {
+  left: 1em;
+  right: 1em;
+  top: 0.9em;
+  bottom: 1em;
+  max-width: none;
+  gap: 0.35em;
+  justify-content: flex-end;
+}
+.jdx-reco[data-reco="cover"] .jdx-reco-label { margin-bottom: auto; font-size: 0.66rem; background: rgba(10, 14, 22, 0.45); }
+.jdx-reco[data-reco="cover"] .jdx-reco-title { font-size: clamp(1.1rem, calc(1.2rem * var(--jdx-reco-f)), 1.7rem); -webkit-line-clamp: 2; line-clamp: 2; }
+.jdx-reco[data-reco="cover"] .jdx-reco-meta { font-size: 0.8rem; gap: 0.3em 0.75em; }
+.jdx-reco[data-reco="cover"] .jdx-actions { margin-top: 0.35em; flex-wrap: nowrap; }
+
+/* „Poster mit Infos“ und „Poster und Text“: Poster vorne, dahinter dasselbe Bild weichgezeichnet */
+.jdx-reco:is([data-reco="poster"], [data-reco="side"]) .jdx-reco-img { inset: -30px; filter: blur(30px) saturate(1.35); transform: none !important; }
+.jdx-reco:is([data-reco="poster"], [data-reco="side"]) .jdx-reco-shade {
   background:
     linear-gradient(180deg, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.35) 0%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.62) 60%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.82) 100%);
 }
@@ -3407,9 +3500,9 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
   box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
   transition: transform 0.6s var(--jdx-ease, ease);
 }
-.jdx-reco:hover .jdx-reco-poster { transform: translateY(-3px) scale(1.015); }
+.jdx-reco:hover .jdx-reco-poster { transform: scale(1.015); }
 .jdx-reco-poster .jdx-reco-label { position: absolute; left: 8px; top: 8px; font-size: 0.66rem; background: rgba(10, 14, 22, 0.5); }
-.jdx-mb[data-style="duo"] .jdx-reco .jdx-reco-body {
+.jdx-mb[data-style="duo"] .jdx-reco[data-reco="poster"] .jdx-reco-body {
   left: calc(var(--jdx-reco-pad) + 4px);
   right: calc(var(--jdx-reco-pad) + 4px);
   top: auto;
@@ -3419,15 +3512,46 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
   gap: 0.3em;
   justify-content: flex-end;
 }
-.jdx-mb[data-style="duo"] .jdx-reco .jdx-reco-title { font-size: 1.08rem; font-weight: 650; -webkit-line-clamp: 1; line-clamp: 1; word-break: break-all; text-shadow: none; max-width: 100%; }
-.jdx-mb[data-style="duo"] .jdx-reco .jdx-reco-meta { font-size: 0.8rem; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; max-width: 100%; gap: 0.7em; }
-.jdx-mb[data-style="duo"] .jdx-reco .jdx-actions { margin-top: 0.2em; flex-wrap: nowrap; }
-.jdx-mb[data-style="duo"] .jdx-reco .jdx-btn { font-size: 0.9rem; }
+.jdx-reco[data-reco="poster"] .jdx-reco-title { font-size: 1.08rem; font-weight: 650; -webkit-line-clamp: 1; line-clamp: 1; word-break: break-all; text-shadow: none; max-width: 100%; }
+.jdx-reco:is([data-reco="poster"], [data-reco="cover"]) .jdx-reco-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; max-width: 100%; }
+.jdx-reco[data-reco="poster"] .jdx-reco-meta { font-size: 0.8rem; gap: 0.7em; }
+.jdx-reco[data-reco="poster"] .jdx-actions { margin-top: 0.2em; flex-wrap: nowrap; }
+.jdx-mb[data-style="duo"] .jdx-reco:is([data-reco="poster"], [data-reco="cover"], [data-reco="side"]) .jdx-btn { font-size: 0.9rem; }
+
+/* „Poster und Text“: Poster links in voller Höhe, rechts Titel, Infos, Beschreibung und Buttons */
+.jdx-reco[data-reco="side"] .jdx-reco-poster { right: auto; bottom: var(--jdx-reco-pad); width: var(--jdx-reco-pw); }
+.jdx-mb[data-style="duo"] .jdx-reco[data-reco="side"] .jdx-reco-body {
+  left: calc(var(--jdx-reco-pw) + var(--jdx-reco-pad) * 2.3);
+  right: calc(var(--jdx-reco-pad) * 1.4);
+  top: calc(var(--jdx-reco-pad) + 0.5em);
+  bottom: calc(var(--jdx-reco-pad) + 0.3em);
+  max-width: none;
+  gap: 0.5em;
+}
+.jdx-reco[data-reco="side"] .jdx-reco-label { font-size: 0.66rem; background: rgba(10, 14, 22, 0.4); }
+.jdx-reco[data-reco="side"] .jdx-reco-title { font-size: clamp(1.15rem, calc(1.3rem * var(--jdx-reco-f)), 1.9rem); -webkit-line-clamp: 2; line-clamp: 2; text-shadow: none; }
+.jdx-reco[data-reco="side"] .jdx-reco-meta { font-size: 0.8rem; gap: 0.3em 0.75em; }
+.jdx-reco-overview {
+  margin: 0.1em 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.jdx-reco[data-reco="side"] .jdx-actions { flex-wrap: nowrap; }
+
+/* „Miniatur“: Querformat mit Hintergrundbild, Text links (Grundregeln oben) */
+.jdx-reco[data-reco="thumb"] .jdx-reco-title { font-size: clamp(1.4rem, calc(2.1vw * var(--jdx-reco-f)), 2.5rem); }
 
 /* schmales Fenster: nur die Media Bar */
 @media (max-width: 900px) {
   .jdx-mb[data-style="duo"] .jdx-reco { display: none; }
   .jdx-mb[data-style="duo"] .jdx-mb-stage { left: 0; }
+  .jdx-mb[data-style="duo"] .jdx-mb-prev { left: var(--jdx-nav-gap); }
 }
 
 /* =====================================================================

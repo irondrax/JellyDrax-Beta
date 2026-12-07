@@ -881,16 +881,16 @@
   // vertikalen Rangliste. Das Bild der Karte zeigt den Titel unter der Maus, sonst Platz 1.
   function topBg(it) { return imageUrl(it, 'Backdrop', { maxWidth: 1280 }) || cardImage(it, 'backdrop'); }
 
-  function topCard(items, type) {
-    var wk = isoWeek(new Date());
-    var layers = [el('div', { class: 'jdx-top-card-bg' }), el('div', { class: 'jdx-top-card-bg' })];
-    var front = 0, shown = null;
-    var card = el('div', { class: 'jdx-top-card', 'data-type': type });
-    function show(url) {
+  // Zwei Ebenen zum weichen Überblenden eines Bildes (neues Bild erst nach dem Laden einblenden)
+  function crossfade(cls, host, onEmpty) {
+    var layers = [el('div', { class: cls }), el('div', { class: cls })];
+    var front = 0, shown;
+    layers.forEach(function (l) { host.appendChild(l); });
+    return function (url) {
       if (url === shown) return;
       shown = url;
-      if (!url) { layers.forEach(function (l) { l.classList.remove('is-on'); }); card.classList.add('is-empty'); return; }
-      card.classList.remove('is-empty');
+      if (onEmpty) onEmpty(!url);
+      if (!url) { layers.forEach(function (l) { l.classList.remove('is-on'); }); return; }
       var img = new Image();
       img.onload = img.onerror = function () {
         if (shown !== url) return;
@@ -901,46 +901,49 @@
         front = 1 - front;
       };
       img.src = url;
-    }
-    var first = items[0] ? topBg(items[0]) : null;
+    };
+  }
+
+  function topCard(items, type) {
+    var wk = isoWeek(new Date());
+    var card = el('div', { class: 'jdx-top-card', 'data-type': type });
+    var showBg = crossfade('jdx-top-card-bg', card, function (empty) { card.classList.toggle('is-empty', empty); });
+    var poster = el('div', { class: 'jdx-top-poster', 'aria-hidden': 'true' });
+    var showPoster = crossfade('jdx-top-poster-img', poster, function (empty) { poster.classList.toggle('is-empty', empty); });
+    var pics = items.map(function (it) { return { bg: topBg(it), poster: cardImage(it, 'portrait') }; });
+    var show = function (i) { var p = pics[i] || {}; showBg(p.bg || null); showPoster(p.poster || null); };
     var list = el('ol', { class: 'jdx-top-rank-list' });
     items.forEach(function (it, i) {
-      var logo = imageUrl(it, 'Logo', { maxWidth: 300 });
       var meta = [];
       if (it.ProductionYear) meta.push(el('span', { text: String(it.ProductionYear) }));
       if (it.CommunityRating) meta.push(el('span', { class: 'jdx-reco-star' }, [icon('star'), it.CommunityRating.toFixed(1)]));
       if (it.Genres && it.Genres.length) meta.push(el('span', { text: it.Genres[0] }));
       var play = el('button', { type: 'button', class: 'jdx-top-play', title: 'Abspielen' }, [icon('play_arrow')]);
       play.addEventListener('click', function (e) { e.stopPropagation(); playItem(it); });
-      var name = logo
-        ? el('img', { class: 'jdx-top-line-logo', src: logo, alt: it.Name, draggable: 'false' })
-        : el('strong', { class: 'jdx-top-line-title', text: it.Name });
-      if (logo) name.addEventListener('error', function () { name.replaceWith(el('strong', { class: 'jdx-top-line-title', text: it.Name })); });
       var li = el('li', { class: 'jdx-top-line', tabindex: '0', title: it.Name, 'data-id': it.Id, 'data-type': it.Type,
         'data-serverid': it.ServerId || (api() && api().serverId && api().serverId()) || '' }, [
         el('span', { class: 'jdx-top-line-rank', text: String(i + 1) }),
-        el('span', { class: 'jdx-top-line-name' }, [name]),
+        el('strong', { class: 'jdx-top-line-title', text: it.Name }),
         meta.length ? el('span', { class: 'jdx-top-line-meta' }, meta) : null,
         play
       ]);
-      var bg = topBg(it);
-      if (bg) { var pre = new Image(); pre.src = bg; }
-      li.addEventListener('mouseenter', function () { show(bg || first); });
-      li.addEventListener('focus', function () { show(bg || first); });
+      [pics[i].bg, pics[i].poster].forEach(function (u) { if (u) { var pre = new Image(); pre.src = u; } });
+      li.addEventListener('mouseenter', function () { show(i); });
+      li.addEventListener('focus', function () { show(i); });
       li.addEventListener('click', function () { showDetails(it); });
       li.addEventListener('keydown', function (e) { if (e.key === 'Enter') showDetails(it); });
       list.appendChild(li);
     });
-    card.addEventListener('mouseleave', function () { show(first); });
-    layers.forEach(function (l) { card.appendChild(l); });
+    card.addEventListener('mouseleave', function () { show(0); });
     card.appendChild(el('div', { class: 'jdx-top-card-body' }, [
       el('div', { class: 'jdx-top-card-head' }, [
         el('h2', { class: 'jdx-top-card-title', text: type === 'Movie' ? 'Top 10 Filme' : 'Top 10 Serien' }),
         el('span', { class: 'jdx-top-sub', text: 'KW ' + wk.week })
       ]),
-      list
+      list,
+      poster
     ]));
-    show(first);
+    show(0);
     return card;
   }
 
@@ -1414,9 +1417,23 @@
     }
   }
 
+  // Liegt der Mausklick auf dem Logo oben links? Es ist das Pseudo-Element ::before der ersten Kopfzeilen-Leiste,
+  // der Klick meldet daher die Leiste selbst; der Rahmen ergibt sich aus Innenabstand und Größe des Logos.
+  function logoHit(e) {
+    var tb = e.target;
+    if (e.button !== 0 || !tb || !tb.matches || !tb.matches('.MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)')) return false;
+    var cs = getComputedStyle(tb), ps = getComputedStyle(tb, '::before');
+    if (!ps.content || ps.content === 'none' || ps.display === 'none') return false;
+    var r = tb.getBoundingClientRect();
+    var w = parseFloat(ps.width) || 0, h = parseFloat(ps.height) || 0;
+    var x0 = r.left + (parseFloat(cs.paddingLeft) || 0), y0 = r.top + (r.height - h) / 2;
+    return e.clientX >= x0 && e.clientX <= x0 + w && e.clientY >= y0 && e.clientY <= y0 + h;
+  }
+
   var lastDown = { t: 0, x: 0, y: 0 };
   document.addEventListener('mousedown', function (e) {
     if (!winActive() || e.button !== 0) return;
+    if (logoHit(e)) return;   // Logo: kein Verschieben, sonst übernimmt Windows die Maus und der Klick (Neuladen) kommt nie an
     var zone = e.target.closest && e.target.closest(DRAG_ZONES);
     if (!zone || e.target.closest(NO_DRAG)) return;
     e.preventDefault();
@@ -1685,8 +1702,11 @@
     var wide = !!card && !/portraitCard|squareCard/.test(card.className);
     page.classList.toggle('jdx-detail-wide', wide);
     page.classList.toggle('jdx-detail-square', !!card && /squareCard/.test(card.className));
-    // ohne eigenes Bild zeigt Jellyfin nur eine leere Fläche mit Symbol – dann kein Poster
-    var hasImg = !!card && !!card.querySelector('.cardImageContainer[style*="url("], img[src]');
+    // ohne eigenes Bild zeigt Jellyfin nur eine leere Fläche mit Symbol – dann kein Poster. Jellyfin lädt das
+    // Poster verzögert (data-src), erst wenn es sichtbar ist: ein noch nicht geladenes Bild zählt daher mit,
+    // sonst bliebe es ausgeblendet und würde nie geladen.
+    var hasImg = (!!card && !!card.querySelector('.cardImageContainer[style*="url("], .cardImageContainer[data-src]:not([data-src=""]), .lazy[data-src]:not([data-src=""]), img[src]:not([src=""])')) ||
+      page.getAttribute('data-jdx-poster') === '1';
     page.classList.toggle('jdx-detail-noposter', !hasImg);
     var logo = page.querySelector('.detailLogo');
     var hasLogo = !!logo && !logo.classList.contains('hide') && /url\(/.test(logo.style.backgroundImage || '');
@@ -1725,6 +1745,8 @@
       if (url) page.style.setProperty('--jdx-detail-bg', 'url("' + url.replace(/"/g, '%22') + '")');
       else page.style.removeProperty('--jdx-detail-bg');
       page.classList.toggle('jdx-detail-nobg', !url);
+      var prim = item && ((item.ImageTags && item.ImageTags.Primary) || (item.Type === 'Episode' && item.SeriesPrimaryImageTag));
+      page.setAttribute('data-jdx-poster', prim ? '1' : '0');
       page.setAttribute('data-jdx-type', (item && item.Type) || '');
     }).catch(function () { page.removeAttribute('data-jdx-bg-id'); });
   }
@@ -3233,14 +3255,7 @@
   window.addEventListener('hashchange', function () { setTimeout(tick, 120); });
   // Klick auf das Logo oben links (Pseudo-Element ::before der ersten Kopfzeilen-Leiste): Startseite neu laden
   document.addEventListener('click', function (e) {
-    var tb = e.target;
-    if (e.button !== 0 || !tb || !tb.matches || !tb.matches('.MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)')) return;
-    var cs = getComputedStyle(tb), ps = getComputedStyle(tb, '::before');
-    if (!ps.content || ps.content === 'none' || ps.display === 'none') return;
-    var r = tb.getBoundingClientRect();
-    var w = parseFloat(ps.width) || 0, h = parseFloat(ps.height) || 0;
-    var x0 = r.left + (parseFloat(cs.paddingLeft) || 0), y0 = r.top + (r.height - h) / 2;
-    if (e.clientX < x0 || e.clientX > x0 + w || e.clientY < y0 || e.clientY > y0 + h) return;
+    if (!logoHit(e)) return;
     e.preventDefault();
     e.stopPropagation();
     location.hash = '#/home';

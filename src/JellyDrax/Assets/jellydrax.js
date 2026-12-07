@@ -24,6 +24,7 @@
   // ------------------------------------------------------------- Themes
 
   var THEMES = {
+    // Seit 2.20 gibt es nur noch die beiden Flix-Designs.
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', glass: true, flix: true,
@@ -37,23 +38,7 @@
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       // neutral grau: Farbflächen gedämpft und entsättigt, Grund ein mittleres Anthrazit statt Blauschwarz
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(118,110,150,0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(92,124,126,0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(136,104,124,0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(140,118,96,0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(112,106,140,0.22), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(88,118,120,0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(128,98,116,0.18), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(130,110,90,0.16), transparent 70%), linear-gradient(165deg, #232427 0%, #141517 100%)',
-      bg: '#141517', surface: '#1e1f22', surface2: '#292a2e', text: '#f4f5f6', muted: '#acafb4', accent: '#f4f5f6', accent2: '#cfd1d5' },
-    liquid: { name: 'Liquid Glass', glass: true, liquid: true, bg: '#060912', surface: '#121a30', surface2: '#1d2745', text: '#ffffff', muted: '#bcc5df', accent: '#5ac8fa', accent2: '#bf5af2' },
-    glassnoir: { name: 'Glass Noir', glass: true, darkGlass: true, bg: '#030305', surface: '#0c0c11', surface2: '#16161d', text: '#f3f3f7', muted: '#9d9daa', accent: '#8e9bff', accent2: '#c58bff' },
-    cyberpunk: { name: 'Cyberpunk 2077', cyber: true, preset: { font: 'bahnschrift', radius: 0, bgStyle: 'solid', texture: 'scan', textureStrength: 45, hover: 'glitch' },
-      bg: '#06060a', surface: '#101014', surface2: '#1a1a20', text: '#f6f3e4', muted: '#a8a48c', accent: '#fcee09', accent2: '#00f0ff' },
-    witcher: { name: 'The Witcher 3', fx: 'witcher', preset: { font: 'serif', radius: 0, bgStyle: 'theme', texture: 'film', textureStrength: 55, hover: 'diagonal', navPills: true, headerIslands: true },
-      bgImage: 'radial-gradient(1400px 760px at 18% -6%, rgba(130,120,108,0.20), transparent 62%), radial-gradient(1000px 640px at 92% 28%, rgba(96,90,84,0.16), transparent 66%), radial-gradient(1300px 520px at 50% 112%, rgba(176,52,40,0.24), transparent 62%), radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(0,0,0,0.72) 100%)',
-      bg: '#0b0a09', surface: '#161412', surface2: '#221e1a', text: '#ece6d7', muted: '#9d9587', accent: '#b8382c', accent2: '#cdbf9f' },
-    kintsugi: { name: 'Onyx & Gold', fx: 'kintsugi', preset: { font: 'segoe', radius: 4, bgStyle: 'theme', texture: 'none', hover: 'glare', navPills: true, headerIslands: true },
-      bgImage: 'radial-gradient(1000px 560px at 20% -10%, rgba(255,255,255,0.05), transparent 60%), radial-gradient(900px 520px at 100% 108%, rgba(184,156,88,0.06), transparent 62%), radial-gradient(ellipse at 50% 42%, transparent 48%, rgba(0,0,0,0.55) 100%)',
-      bg: '#08090a', surface: '#111214', surface2: '#1b1c1f', text: '#e7e3d8', muted: '#9b968a', accent: '#b89c58', accent2: '#d9d4c6' },
-    glass: { name: 'Glass', glass: true, bg: '#0a0f1f', surface: '#151b33', surface2: '#212a4a', text: '#f4f6ff', muted: '#aeb6d4', accent: '#7aa2ff', accent2: '#c77dff' },
-    jellydrax: { name: 'JellyDrax', bg: '#0d0b14', surface: '#17141f', surface2: '#231e2f', text: '#f2eefa', muted: '#a9a1b8', accent: '#9b5cff', accent2: '#00c2ff' },
-    midnight: { name: 'Midnight', bg: '#090d18', surface: '#111827', surface2: '#1b2438', text: '#e8ecf7', muted: '#98a2bd', accent: '#4f8cff', accent2: '#8b5cf6' },
-    amoled: { name: 'AMOLED', bg: '#000000', surface: '#0b0b0b', surface2: '#171717', text: '#ffffff', muted: '#9a9a9a', accent: '#f2f2f2', accent2: '#9e9e9e' },
-    cinema: { name: 'Kino', bg: '#0b0b0b', surface: '#161616', surface2: '#232323', text: '#f5f5f5', muted: '#a3a3a3', accent: '#e50914', accent2: '#ff5a36' },
-    jellyfin: { name: 'Jellyfin Klassik', bg: '#101010', surface: '#202020', surface2: '#2c2c2c', text: '#ffffff', muted: '#b3b3b3', accent: '#00a4dc', accent2: '#aa5cc3' }
+      bg: '#141517', surface: '#1e1f22', surface2: '#292a2e', text: '#f4f5f6', muted: '#acafb4', accent: '#f4f5f6', accent2: '#cfd1d5' }
   };
 
   var COLOR_KEYS = [
@@ -76,19 +61,16 @@
   };
 
   var DEFAULTS = {
-    theme: 'jellydrax',
+    theme: '',   // leer: beim Laden Flix Dunkel mit seinen Vorgaben (siehe migrate)
     colors: {},
     themeState: {},
     glass: false,
-    liquid: false,
-    refraction: true,
     detailBanner: 'color',
     bgStyle: 'glow',
     navPills: true,
     navCenter: true,
     headerIslands: true,
     headingOrnament: true,
-    fxAnim: true,
     hideCastSync: true,
     texture: 'grain',
     textureStrength: 35,
@@ -246,16 +228,17 @@
 
   // Entfernte Themes, Stile und Animationen auf ähnliche Varianten umstellen
   function migrate(st) {
-    var themes = { liquidsunset: 'liquid', glassaurora: 'glass', nord: 'midnight', emerald: 'jellydrax', rose: 'jellydrax', royal: 'cinema', graphite: 'amoled' };
-    // entfernte Themes (2.15) -> ähnliches Theme
-    themes.glassobsidian = 'glassnoir'; themes.warframe = 'glassnoir'; themes.matrix = 'amoled'; themes.tardis = 'midnight';
-    themes.netflix = 'cinema';
-    themes.lcars = 'jellydrax'; themes.dracula = 'jellydrax'; themes.ocean = 'midnight'; themes.sunset = 'cinema';
-    if (themes[st.theme]) {
-      st.theme = themes[st.theme];
-      st.glass = !!THEMES[st.theme].glass; st.liquid = !!THEMES[st.theme].liquid;
+    // alle übrigen Themes wurden in 2.20 entfernt: hell blieb nur „Flix“, alles andere wird „Flix Dunkel“.
+    // Ein Wechsel übernimmt die Vorgaben von Flix (Schrift, Rundung, Media Bar „Duo“ …) wie beim ersten Auswählen.
+    if (!THEMES[st.theme]) {
+      st.theme = 'flixdark';
+      st.colors = {};
+      presetInto(st, THEMES.flixdark);
+      st.glass = true;
+      migratedToFlix = true;
     }
-    if (!THEMES[st.theme]) st.theme = 'jellydrax';
+    if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) { if (!THEMES[k]) delete st.themeState[k]; });
+    delete st.liquid; delete st.refraction; delete st.fxAnim;
     // entfernte Media-Bar-Stile und Übergänge -> ähnliche Variante
     var styles = { center: 'cinema', compact: 'card', stage: 'split', carousel: 'banner', poster: 'card', magazine: 'split',
       billboard: 'cinema', letterbox: 'cinema', mosaic: 'card', strips: 'split', portal: 'split' };
@@ -277,6 +260,7 @@
     return st;
   }
 
+  var migratedToFlix = false;   // gesetzt von migrate(): Fenster beim Start rahmenlos schalten wie bei Flix
   var S = migrate(loadSettings());
   var saveTimer = null;
 
@@ -392,14 +376,9 @@
     r.classList.add('jdx');
     r.classList.toggle('jdx-nobackdrop', !S.backdrops);
     r.classList.toggle('jdx-glass', !!S.glassHeader);
-    r.classList.toggle('jdx-glassmode', !!(S.glass || S.liquid));
-    r.classList.toggle('jdx-glass-dark', !!(THEMES[S.theme] && THEMES[S.theme].darkGlass));
+    r.classList.toggle('jdx-glassmode', !!S.glass);
     r.setAttribute('data-jdx-texture', S.texture || 'none');
     r.style.setProperty('--jdx-texture-strength', String((S.textureStrength || 0) / 100));
-    r.classList.toggle('jdx-liquid', !!S.liquid);
-    r.classList.toggle('jdx-refraction', !!(S.liquid && S.refraction));
-    if (S.liquid) ensureLiquidFilter();
-    if (curFx() || DECO.el) ensureDeco();
     r.setAttribute('data-jdx-banner', S.detailBanner || 'color');
     r.classList.toggle('jdx-reduce-motion', !!S.reduceMotion);
     r.classList.toggle('jdx-noscrollbar', !!S.hideScrollbar);
@@ -411,12 +390,8 @@
     r.classList.toggle('jdx-islands', !!S.headerIslands);
     r.classList.toggle('jdx-ornament', !!S.headingOrnament);
     if (!S.navPills || !S.navCenter) r.classList.remove('jdx-nav-center');
-    r.classList.toggle('jdx-cyber', !!(THEMES[S.theme] && THEMES[S.theme].cyber));
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
-    var fx = (THEMES[S.theme] && THEMES[S.theme].fx) || '';
-    FX_NAMES.forEach(function (n) { r.classList.toggle('jdx-fx-' + n, n === fx); });
-    r.classList.toggle('jdx-fxanim', !!(S.fxAnim && !S.reduceMotion));
     r.style.setProperty('--jdx-home-label', /^de/i.test(navigator.language || '') ? '"Startseite"' : '"Home"');
     r.classList.toggle('jdx-epanel', !!(S.player.theme && S.player.episodePanel));
     r.classList.toggle('jdx-hide-osd-actions', !!S.player.hideTopActions);
@@ -439,46 +414,6 @@
     if (MB.el) applyMediaBarAttrs();
     sendWindowColors();
   }
-
-  // SVG-Filter für die Lichtbrechung (backdrop-filter: url(#jdx-liquid-filter), nur Chromium/WebView2)
-  // Liquid Glass: Linsen-Filter für backdrop-filter. Eine Verschiebungskarte aus zwei Verläufen
-  // (rot = waagerecht, grün = senkrecht) lässt die Mitte klar und biegt den Inhalt an den Rändern
-  // wie bei einer Glaslinse – beim Scrollen verzieht sich so alles, was unter dem Glas durchläuft.
-  // Stärke relativ zur Elementgröße: jdx-lens (Pillen, Buttons), jdx-lens-soft (große Flächen),
-  // jdx-lens-y (nur oben/unten – für die rechte Insel, die aus mehreren Teilen besteht).
-  var LENS_X = 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27100%27 height=%27100%27 viewBox=%270 0 100 100%27 preserveAspectRatio=%27none%27%3E%3Cdefs%3E%3ClinearGradient id=%27a%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%27 stop-color=%27rgb%28255,0,0%29%27/%3E%3Cstop offset=%27.025%27 stop-color=%27rgb%28214,0,0%29%27/%3E%3Cstop offset=%27.06%27 stop-color=%27rgb%28170,0,0%29%27/%3E%3Cstop offset=%27.1%27 stop-color=%27rgb%28142,0,0%29%27/%3E%3Cstop offset=%27.15%27 stop-color=%27rgb%28128,0,0%29%27/%3E%3Cstop offset=%27.85%27 stop-color=%27rgb%28128,0,0%29%27/%3E%3Cstop offset=%27.9%27 stop-color=%27rgb%28114,0,0%29%27/%3E%3Cstop offset=%27.94%27 stop-color=%27rgb%2886,0,0%29%27/%3E%3Cstop offset=%27.975%27 stop-color=%27rgb%2842,0,0%29%27/%3E%3Cstop offset=%271%27 stop-color=%27rgb%280,0,0%29%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%27100%27 height=%27100%27 fill=%27url%28%23a%29%27/%3E%3C/svg%3E';
-  var LENS_Y = 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27100%27 height=%27100%27 viewBox=%270 0 100 100%27 preserveAspectRatio=%27none%27%3E%3Cdefs%3E%3ClinearGradient id=%27a%27 x1=%270%27 y1=%270%27 x2=%270%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27rgb%280,255,0%29%27/%3E%3Cstop offset=%27.08%27 stop-color=%27rgb%280,210,0%29%27/%3E%3Cstop offset=%27.18%27 stop-color=%27rgb%280,160,0%29%27/%3E%3Cstop offset=%27.3%27 stop-color=%27rgb%280,134,0%29%27/%3E%3Cstop offset=%27.42%27 stop-color=%27rgb%280,128,0%29%27/%3E%3Cstop offset=%27.58%27 stop-color=%27rgb%280,128,0%29%27/%3E%3Cstop offset=%27.7%27 stop-color=%27rgb%280,122,0%29%27/%3E%3Cstop offset=%27.82%27 stop-color=%27rgb%280,96,0%29%27/%3E%3Cstop offset=%27.92%27 stop-color=%27rgb%280,46,0%29%27/%3E%3Cstop offset=%271%27 stop-color=%27rgb%280,0,0%29%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%27100%27 height=%27100%27 fill=%27url%28%23a%29%27/%3E%3C/svg%3E';
-  var LENS_FLAT = 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27100%27 height=%27100%27 viewBox=%270 0 100 100%27 preserveAspectRatio=%27none%27%3E%3Cdefs%3E%3ClinearGradient id=%27a%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%27 stop-color=%27rgb%28128,0,0%29%27/%3E%3Cstop offset=%271%27 stop-color=%27rgb%28128,0,0%29%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%27100%27 height=%27100%27 fill=%27url%28%23a%29%27/%3E%3C/svg%3E';
-  function lensFilter(id, mapX, scale) {
-    return '<filter id="' + id + '" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">' +
-      '<feImage href="' + mapX + '" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="mx"/>' +
-      '<feImage href="' + LENS_Y + '" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="my"/>' +
-      '<feComposite in="mx" in2="my" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + scale + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
-  }
-  function ensureLiquidFilter() {
-    if (!document.body || document.getElementById('jdx-liquid-svg')) return;
-    var wrap = document.createElement('div');
-    wrap.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" id="jdx-liquid-svg" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">' +
-      lensFilter('jdx-lens', LENS_X, 0.1) + lensFilter('jdx-lens-soft', LENS_X, 0.035) + lensFilter('jdx-lens-y', LENS_FLAT, 0.1) + '</svg>';
-    document.body.appendChild(wrap.firstChild);
-  }
-
-  // Liquid Glass: der Farbhintergrund federt beim Scrollen wie Gelee nach (Stauchen/Versatz je nach
-  // Scrolltempo, danach schwingt er zurück). Nur zwei CSS-Variablen – läuft auf der Grafikkarte.
-  var lgWarp = { last: 0, t: 0, timer: 0 };
-  window.addEventListener('scroll', function () {
-    if (!S.liquid || S.reduceMotion) return;
-    var now = performance.now(), y = window.scrollY, dt = Math.max(16, now - lgWarp.t);
-    var v = lgWarp.t && now - lgWarp.t < 200 ? (y - lgWarp.last) / dt : 0;
-    lgWarp.last = y; lgWarp.t = now;
-    var w = Math.max(-1, Math.min(1, v * 0.5));
-    var r = document.documentElement.style;
-    r.setProperty('--jdx-lg-ty', (-w * 34).toFixed(1) + 'px');
-    r.setProperty('--jdx-lg-sy', (1 + Math.abs(w) * 0.07).toFixed(3));
-    clearTimeout(lgWarp.timer);
-    lgWarp.timer = setTimeout(function () { r.setProperty('--jdx-lg-ty', '0px'); r.setProperty('--jdx-lg-sy', '1'); }, 110);
-  }, { passive: true });
 
   // Hover „Glanzpunkt“ und „3D-Neigung“: Lichtfleck bzw. Neigung folgt der Maus
   // (Position als CSS-Variable je Karte, max. 1× pro Bild)
@@ -504,33 +439,11 @@
     });
   }, { passive: true });
 
-  // ------------------------------------------------- Theme-Dekor (eigene Ebenen, nur Optik)
-  // Witcher: ziehender Nebel und Glut · Onyx & Gold: Lackglanz, Visier-Linien, Mäander-Band.
-  // Liegt hinter dem Inhalt im Hintergrund-Container.
-  var FX_NAMES = ['witcher', 'kintsugi'];
-  function curFx() { return (THEMES[S.theme] || {}).fx || ''; }
-  var DECO_HTML = {
-    witcher: '<i class="wt-fog wt-fog-a"></i><i class="wt-fog wt-fog-b"></i><i class="wt-embers"></i><i class="wt-embers wt-embers-b"></i>',
-    kintsugi: '<i class="og-gloss"></i><i class="og-vis og-vis-l"></i><i class="og-vis og-vis-r"></i><i class="og-meander"></i>'
-  };
-  var DECO = { el: null, fx: '' };
-  function ensureDeco() {
-    var fx = curFx(), html = DECO_HTML[fx];
-    var host = document.querySelector('.backgroundContainer');
-    if (!html || !host) { if (DECO.el) { DECO.el.remove(); DECO.el = null; } return; }
-    if (DECO.el && DECO.fx === fx && DECO.el.parentNode === host) return;
-    if (DECO.el) DECO.el.remove();
-    DECO.el = el('div', { id: 'jdx-deco', class: 'jdx-deco-' + fx, 'aria-hidden': 'true' });
-    DECO.el.innerHTML = html;
-    DECO.fx = fx;
-    host.insertBefore(DECO.el, host.firstChild);
-  }
-
   // Titelleiste des Windows-Fensters an das Theme anpassen (Windows 11)
   var lastWindowColors = '';
   function sendWindowColors() {
     var p = palette();
-    var msg = { jdx: 'chrome', caption: (S.glass || S.liquid) ? p.bg : p.surface, text: p.text };
+    var msg = { jdx: 'chrome', caption: S.glass ? p.bg : p.surface, text: p.text };
     var key = JSON.stringify(msg);
     if (key === lastWindowColors) return;
     lastWindowColors = key;
@@ -1545,6 +1458,10 @@
 
   function onWinState(m) {
     WIN.frameless = !!m.frameless && !!FEATURES.frameless;
+    if (migratedToFlix) {   // Flix ist als Glasfenster gestaltet (wie beim Auswählen des Themes)
+      migratedToFlix = false;
+      if (FEATURES.frameless && !WIN.frameless) winPost('set-frameless', { value: true });
+    }
     WIN.maximized = !!m.maximized;
     WIN.fullscreen = !!m.fullscreen;
     ensureWindowControls();
@@ -2508,7 +2425,7 @@
   var MB_ANIMS = [
     ['fade', 'Überblenden'], ['slide', 'Schieben (seitlich)'], ['rise', 'Hochschieben'], ['zoom', 'Zoom'],
     ['blur', 'Unschärfe'], ['wipe', 'Wischen'], ['diagonal', 'Diagonal wischen'], ['split', 'Öffnen von der Mitte'],
-    ['glitch', 'Glitch (Cyberpunk)']
+    ['glitch', 'Glitch']
   ];
   var TEXT_ANIMS = [['rise', 'Von unten einblenden'], ['fade', 'Einblenden'], ['slide', 'Von links hereingleiten'], ['scale', 'Heranzoomen'], ['blur', 'Aus Unschärfe'], ['none', 'Keine']];
   var INDICATORS = [['bars', 'Fortschrittsbalken'], ['dots', 'Punkte'], ['thumbs', 'Vorschaubilder'], ['counter', 'Zähler'], ['none', 'Keine']];
@@ -2520,7 +2437,7 @@
     ['lift', 'Anheben', 'Karte schwebt nach oben'],
     ['shine', 'Lichtreflex', 'Glanzstreifen läuft über das Bild'],
     ['glare', 'Glanzpunkt', 'Weicher Lichtfleck folgt der Maus über das Bild'],
-    ['glitch', 'Glitch', 'Kurzer RGB-Glitch mit Streifen und Scanlines wie in Cyberpunk 2077'],
+    ['glitch', 'Glitch', 'Kurzer RGB-Glitch mit Streifen und Scanlines'],
     ['inzoom', 'Bild-Zoom', 'Die Karte bleibt stehen, nur das Bild zoomt langsam hinein und wird etwas heller'],
     ['ring', 'Leuchtrand', 'Ein Rahmen in der Akzentfarbe mit weichem Schein erscheint'],
     ['tilt3d', '3D-Neigung', 'Die Karte neigt sich zur Maus – ohne sich zu heben, das Bild bleibt unverändert'],
@@ -2786,12 +2703,7 @@
     var grid = el('div', { class: 'jdx-themes' });
     Object.keys(THEMES).forEach(function (id) {
       var t = THEMES[id];
-      var prevBg = t.liquid
-        ? 'radial-gradient(circle at 20% 30%, ' + t.accent + 'cc, transparent 50%), radial-gradient(circle at 80% 20%, ' + t.accent2 + 'bb, transparent 50%), radial-gradient(circle at 60% 90%, ' + t.accent + '88, transparent 55%), ' + t.bg
-        : t.glass
-        ? 'radial-gradient(circle at 15% 20%, ' + t.accent + '99, transparent 55%), radial-gradient(circle at 85% 30%, ' + t.accent2 + '88, transparent 55%), ' + t.bg
-        : t.bgImage ? t.bgImage + ', ' + t.bg
-        : t.bg;
+      var prevBg = t.bgImage ? t.bgImage + ', ' + t.bg : t.bg;
       var prev = el('div', { class: 'jdx-theme-prev', style: { background: prevBg } }, [
         el('b', { style: { background: t.text } }), el('em', { style: { background: t.muted } }),
         el('u', { style: { background: 'linear-gradient(135deg,' + t.accent + ',' + t.accent2 + ')' } })
@@ -2811,7 +2723,7 @@
   // beim Verlassen gesichert, beim Zurückkehren wiederhergestellt. Die Vorgaben eines Themes
   // gelten nur, solange es für dieses Theme noch nichts Gemerktes gibt.
   var THEME_KEYS = (function () {
-    var top = { glassHeader: 1, refraction: 1, fxAnim: 1 }, mb = { style: 1, height: 1, indicator: 1 }, home = { blocks: 1 };
+    var top = { glassHeader: 1 }, mb = { style: 1, height: 1, indicator: 1 }, home = { blocks: 1 };
     Object.keys(THEMES).forEach(function (id) {
       var t = THEMES[id];
       if (t.preset) Object.keys(t.preset).forEach(function (k) { top[k] = 1; });
@@ -2836,13 +2748,16 @@
     Object.keys(o.home || {}).forEach(function (k) { S.home[k] = o.home[k]; });
   }
 
+  // Vorgaben eines Themes (Schrift, Rundung, Hover, Media Bar „Duo“, Glas-Blöcke …) in die Einstellungen st
+  function presetInto(st, t) {
+    if (t.preset) Object.keys(t.preset).forEach(function (k) { st[k] = t.preset[k]; });
+    if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { st.mediaBar[k] = t.mediaBar[k]; });
+    if (t.home) Object.keys(t.home).forEach(function (k) { st.home[k] = t.home[k]; });
+  }
+
   function applyThemePreset(t) {
     S.colors = {};
-    // Themes können passende Einstellungen mitbringen (z. B. Cyberpunk: eckig, Scanlines, Glitch-Hover)
-    if (t.preset) Object.keys(t.preset).forEach(function (k) { S[k] = t.preset[k]; });
-    // Media-Bar-Vorgaben des Themes (Flix: Stil „Duo“)
-    if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { S.mediaBar[k] = t.mediaBar[k]; });
-    if (t.home) Object.keys(t.home).forEach(function (k) { S.home[k] = t.home[k]; });
+    presetInto(S, t);
   }
 
   function themeApplied(t) {
@@ -2860,7 +2775,6 @@
     if (THEMES[S.theme]) S.themeState[S.theme] = themeSnapshot();
     S.theme = id;
     S.glass = !!t.glass;
-    S.liquid = !!t.liquid;
     if (S.themeState[id]) themeRestore(S.themeState[id]);
     else applyThemePreset(t);
     themeApplied(t);
@@ -2933,19 +2847,16 @@
       add(colorGrid());
       add(el('h3', { text: 'Darstellung' }));
       add(row('Hintergrund', 'Keine Bilder aus der Mediathek – nur Farbe', selectCtl('bgStyle', BG_STYLES)));
-      add(row('Animierter Theme-Hintergrund', 'Z. B. Nebel und Glut bei The Witcher 3, Lackglanz bei Onyx & Gold (ruht im Player und bei „Animationen reduzieren“)', toggleCtl('fxAnim')));
       add(row('Struktur', 'Feine Oberfläche für den Hintergrund – sehr dezent', selectCtl('texture', [['none', 'Keine (glatt)'], ['grain', 'Körnung (fein)'], ['film', 'Körnung (Film)'], ['dots', 'Punktraster'], ['lines', 'Feine Linien'], ['canvas', 'Leinen'], ['scan', 'Scanlines'], ['grid', 'Feines Raster'], ['vignette', 'Vignette (Ränder dunkler)']])));
       add(row('Stärke der Struktur', null, rangeCtl('textureStrength', 5, 100, 5, function (v) { return v + ' %'; })));
       add(row('Eckenradius', 'Karten, Schaltflächen und Dialoge', rangeCtl('radius', 0, 24, 1, px)));
       add(row('Schriftart', null, selectCtl('font', FONT_OPTS)));
       add(row('Navigation als Pillen-Leiste', 'Startseite, Favoriten und Bibliotheken als zusammenhängende Leiste mit gefüllter aktiver Seite (Jellyfin 12)', toggleCtl('navPills')));
-      add(row('Verzierung nach Überschriften', 'Feiner Punkt mit auslaufender Linie in der Akzentfarbe hinter den Rubriken der Startseite (Themes mit eigenem Schmuck behalten ihren)', toggleCtl('headingOrnament')));
+      add(row('Verzierung nach Überschriften', 'Feiner Punkt mit auslaufender Linie in der Akzentfarbe hinter den Rubriken der Startseite', toggleCtl('headingOrnament')));
       add(row('Kopfleiste als Inseln', 'Keine durchgehende Leiste: Navigation und Bedienelemente schweben als Glas-Inseln über der Seite', toggleCtl('headerIslands')));
       add(row('Navigation mittig', 'Pillen-Leiste in der Mitte der Kopfleiste (rückt nach links, wenn das Fenster dafür zu schmal ist)', toggleCtl('navCenter')));
       add(row('SyncPlay und „Auf Gerät wiedergeben“ ausblenden', 'Die beiden Symbole in der Kopfleiste. Ein laufendes Streamen auf ein anderes Gerät bleibt sichtbar.', toggleCtl('hideCastSync')));
-      add(row('Glas-Optik', 'Kopfleiste, Menüs, Dialoge, Rubriken und Karten halbtransparent mit Unschärfe – bei den Glass-Themes automatisch an', toggleCtl('glass')));
-      add(row('Liquid Glass', 'Schwebende Glas-Kopfleiste, Lichtkanten, Pillen-Buttons und bewegter Hintergrund – bei den Liquid-Themes automatisch an', toggleCtl('liquid')));
-      add(row('Lichtbrechung', 'Liquid Glass verzerrt den Hintergrund wie echtes Glas (benötigt etwas mehr Grafikleistung)', toggleCtl('refraction')));
+      add(row('Glas-Optik', 'Kopfleiste, Menüs, Dialoge, Rubriken und Karten halbtransparent mit Unschärfe – bei Flix automatisch an', toggleCtl('glass')));
       add(row('Glas-Effekt für die Kopfleiste', 'Nur die Kopfleiste halbtransparent', toggleCtl('glassHeader')));
     } else if (activeTab === 'mediabar') {
       add(row('Media Bar anzeigen', 'Große Vorschau oben auf der Startseite', toggleCtl('mediaBar.enabled')));
@@ -2993,7 +2904,7 @@
       add(row('SyncPlay und Cast oben im Player ausblenden', 'Die beiden Symbole oben rechts im Player', toggleCtl('player.hideTopActions')));
       add(row('Größe der Steuerleiste', 'Kompakt nimmt weniger vom Bild ein: kleinere Buttons, schmalere Leiste', selectCtl('player.size', [['compact', 'Kompakt'], ['normal', 'Normal']])));
       add(row('Steuerung ausblenden nach', 'Wie lange nach der letzten Mausbewegung die Bedienelemente sichtbar bleiben (Jellyfin selbst: 3 Sekunden)', selectCtl('player.hideDelay', [['2', '2 Sekunden'], ['3', '3 Sekunden (Jellyfin)'], ['5', '5 Sekunden']])));
-      add(row('Steuerleiste als Glas', 'Die Bedienelemente schweben auf einer abgerundeten Glasfläche über dem Bild (bei Liquid Glass mit Lichtbrechung)', toggleCtl('player.glass')));
+      add(row('Steuerleiste als Glas', 'Die Bedienelemente schweben auf einer abgerundeten Glasfläche über dem Bild ', toggleCtl('player.glass')));
       add(row('Medien-Buttons mittig', 'Wiedergabe, Spulen und Titelwechsel in der Mitte der Leiste; bei zu wenig Platz (schmales Fenster, viele Plugin-Buttons) automatisch wie bisher links', toggleCtl('player.centerControls')));
       add(row('Episodenliste (Plugin) anpassen', 'Das Fenster des Plugins „In-Player Episode Preview“ als Panel rechts im Player, im Design des Themes', toggleCtl('player.episodePanel')));
     } else if (activeTab === 'updates') {
@@ -3245,7 +3156,6 @@
     ensureStyles();
     ensureHeaderButton();
     silencePluginBar();
-    if (S.liquid) ensureLiquidFilter();
     refreshMediaBar(false);
     refreshGenres(false);
     refreshTop10();

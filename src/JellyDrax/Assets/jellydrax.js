@@ -555,7 +555,7 @@
   // Karten-Klassen und sehen daher wie die eigenen Rubriken aus.
 
   var GENRE_CANON = [
-    ['action', 'Action', ['action', 'actionfilm', 'actionandadventure', 'actionadventure']],
+    ['action', 'Action', ['action', 'actionfilm']],
     ['adventure', 'Abenteuer', ['adventure', 'abenteuer', 'abenteuerfilm']],
     ['animation', 'Animation', ['animation', 'animationsfilm', 'zeichentrick', 'zeichentrickfilm', 'animated', 'trickfilm']],
     ['anime', 'Anime', ['anime']],
@@ -571,9 +571,10 @@
     ['musical', 'Musical', ['musical', 'musicals']],
     ['mystery', 'Mystery', ['mystery', 'mysteryfilm']],
     ['romance', 'Liebesfilm', ['romance', 'romantik', 'romantisch', 'liebesfilm', 'liebe', 'romanze', 'romantic']],
-    ['scifi', 'Science-Fiction', ['sciencefiction', 'scifi', 'scififantasy', 'scifiandfantasy', 'sciencefictionfantasy', 'sciencefictionandfantasy', 'sf']],
+    ['scifi', 'Science-Fiction', ['sciencefiction', 'scifi', 'sf']],
     ['thriller', 'Thriller', ['thriller', 'suspense', 'spannung']],
-    ['war', 'Kriegsfilm', ['war', 'krieg', 'kriegsfilm', 'warpolitics', 'warandpolitics', 'kriegundpolitik']],
+    ['war', 'Kriegsfilm', ['war', 'krieg', 'kriegsfilm']],
+    ['politics', 'Politik', ['politics', 'politik']],
     ['western', 'Western', ['western']],
     ['tvmovie', 'TV-Film', ['tvmovie', 'tvfilm', 'fernsehfilm']],
     ['sport', 'Sport', ['sport', 'sports', 'sportfilm']],
@@ -595,11 +596,26 @@
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
   }
-  // "Action & Adventure" (TMDB-Serien) zählt zu Action, "Sci-Fi & Fantasy" zu Science-Fiction
   function canonGenre(name) {
     var n = genreNorm(name);
     var g = genreAlias[n] || genreAlias[n.replace(/film$/, '')] || genreAlias[n.replace(/s$/, '')];
     return g ? { key: g[0], label: g[1] } : { key: 'x-' + n, label: String(name).trim() };
+  }
+  // Zusammengesetzte Genres (TMDB-Serien: „Action & Adventure“, „Sci-Fi & Fantasy“, „War & Politics“)
+  // zählen für jedes ihrer Teile – nicht nur für das erste. So landet eine reine Fantasy-Serie nicht bei
+  // Science-Fiction und ein Politdrama nicht bei den Kriegsfilmen.
+  function genreParts(name) {
+    var raw = String(name || '').trim();
+    if (genreAlias[genreNorm(raw)]) return [canonGenre(raw)];
+    var parts = raw.split(/\s*(?:&|\+|\/|,|\bund\b|\band\b)\s*/i).filter(function (x) { return genreNorm(x); });
+    if (parts.length < 2) return [canonGenre(raw)];
+    var seen = {};
+    return parts.map(canonGenre).filter(function (c) { return seen[c.key] ? false : (seen[c.key] = true); });
+  }
+  function genreKeys(names) {
+    var keys = {};
+    (names || []).forEach(function (n) { genreParts(n).forEach(function (c) { keys[c.key] = true; }); });
+    return keys;
   }
 
   var GENRES = { list: null, loading: false, key: '' };
@@ -616,10 +632,11 @@
     return a.getJSON(url).then(function (r) {
       var map = {};
       (r && r.Items || []).forEach(function (g) {
-        var c = canonGenre(g.Name);
         var count = (g.MovieCount || 0) + (g.SeriesCount || 0) + (g.ChildCount || 0);
-        var e = map[c.key] || (map[c.key] = { key: c.key, label: c.label, ids: [], names: [], count: 0 });
-        e.ids.push(g.Id); e.names.push(g.Name); e.count += count;
+        genreParts(g.Name).forEach(function (c) {
+          var e = map[c.key] || (map[c.key] = { key: c.key, label: c.label, ids: [], names: [], count: 0 });
+          e.ids.push(g.Id); e.names.push(g.Name); e.count += count;
+        });
       });
       return Object.keys(map).map(function (k) { return map[k]; }).sort(function (x, y) {
         return (y.count - x.count) || (GENRE_PREFERRED.indexOf(x.key) + 1 || 99) - (GENRE_PREFERRED.indexOf(y.key) + 1 || 99) || x.label.localeCompare(y.label, 'de');
@@ -745,14 +762,24 @@
     if (!a || !uid || section._loaded) return;
     section._loaded = true;
     var q = {
-      GenreIds: g.ids.join('|'), IncludeItemTypes: genreTypes(), Recursive: true, Limit: S.genres.count,
-      Fields: 'PrimaryImageAspectRatio,ProductionYear,EndDate,Status', ImageTypeLimit: 1, EnableImageTypes: 'Primary,Backdrop,Thumb', EnableUserData: true
+      // mehr holen als gezeigt: was nach der Prüfung unten herausfällt, wird so ersetzt
+      GenreIds: g.ids.join('|'), IncludeItemTypes: genreTypes(), Recursive: true, Limit: Math.min(100, S.genres.count * 3),
+      Fields: 'PrimaryImageAspectRatio,ProductionYear,EndDate,Status,Genres,ProviderIds', ImageTypeLimit: 1, EnableImageTypes: 'Primary,Backdrop,Thumb', EnableUserData: true
     };
     if (S.genres.sort === 'latest') { q.SortBy = 'DateCreated'; q.SortOrder = 'Descending'; }
     else if (S.genres.sort === 'rating') { q.SortBy = 'CommunityRating,SortName'; q.SortOrder = 'Descending'; }
     else q.SortBy = 'Random';
     a.getItems(uid, q).then(function (r) {
-      var items = r && r.Items || [];
+      // Nur Titel, deren eigene Genre-Liste (Metadaten) das Genre der Rubrik enthält; jeder Titel nur einmal
+      // (dieselbe Serie kann in mehreren Bibliotheken liegen)
+      var seen = {};
+      var items = (r && r.Items || []).filter(function (it) {
+        if (!genreKeys(it.Genres)[g.key]) return false;
+        var pid = it.ProviderIds || {};
+        var id = it.Type + ':' + (pid.Tmdb || pid.Imdb || pid.Tvdb || (genreNorm(it.Name) + '|' + (it.ProductionYear || '')));
+        if (seen[id]) return false;
+        return (seen[id] = true);
+      }).slice(0, S.genres.count);
       var box = section.querySelector('.itemsContainer');
       box.textContent = '';
       if (!items.length) { section.remove(); return; }

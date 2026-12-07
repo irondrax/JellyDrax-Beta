@@ -127,7 +127,9 @@ public sealed class Updater
     public async Task<UpdateInfo> GetLatestAsync(string? token, CancellationToken ct)
     {
         // Vorabversionen eingeschlossen: die Beta-Veröffentlichungen sind alle Pre-releases.
-        using var req = Request($"https://api.github.com/repos/{Repository}/releases?per_page=10", "application/vnd.github+json", token);
+        // GitHub sortiert die Liste nicht nach Versionsnummer (beta.9 stand vor beta.11), daher alle holen
+        // und selbst die höchste Version wählen.
+        using var req = Request($"https://api.github.com/repos/{Repository}/releases?per_page=100", "application/vnd.github+json", token);
         using var res = await _http.SendAsync(req, ct);
         if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(token)
@@ -140,16 +142,27 @@ public sealed class Updater
         res.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
-        // neuestes veröffentlichtes Release (Entwürfe werden übersprungen)
-        var root = doc.RootElement.EnumerateArray().FirstOrDefault(r =>
-            !(r.TryGetProperty("draft", out var dr) && dr.ValueKind == JsonValueKind.True));
-        if (root.ValueKind != JsonValueKind.Object)
+        // höchste veröffentlichte Version (Entwürfe und unbekannte Formate werden übersprungen)
+        JsonElement root = default;
+        Version? latest = null;
+        string tag = "", display = "", pre = "";
+        foreach (var r in doc.RootElement.EnumerateArray())
+        {
+            if (r.TryGetProperty("draft", out var dr) && dr.ValueKind == JsonValueKind.True) continue;
+            var t = r.TryGetProperty("tag_name", out var tn) ? tn.GetString() ?? "" : "";
+            var disp = t.TrimStart('v', 'V');
+            if (!Version.TryParse(disp.Split('-')[0], out var v)) continue;
+            v = new Version(v.Major, v.Minor, Math.Max(0, v.Build));
+            var p = disp.Contains('-') ? disp[(disp.IndexOf('-') + 1)..] : "";
+            if (latest != null)
+            {
+                var c = v.CompareTo(latest);
+                if (c < 0 || (c == 0 && ComparePre(p, pre) <= 0)) continue;
+            }
+            root = r; latest = v; tag = t; display = disp; pre = p;
+        }
+        if (latest == null)
             throw new InvalidOperationException("Kein Beta-Release gefunden.");
-        var tag = root.GetProperty("tag_name").GetString() ?? "";
-        var display = tag.TrimStart('v', 'V');
-        var numeric = display.Split('-')[0];
-        if (!Version.TryParse(numeric, out var latest))
-            throw new InvalidOperationException($"Unbekanntes Versionsformat: {tag}");
 
         ReleaseAsset? setup = null, exe = null;
         foreach (var a in root.GetProperty("assets").EnumerateArray())

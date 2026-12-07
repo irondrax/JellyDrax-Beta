@@ -3056,6 +3056,7 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
   content: "";
   flex: 0 0 auto;
+  cursor: pointer;
   /* Symbol 40px hoch, Schriftzug mittig dazu (Grafik oben/unten gleich viel Rand, damit das Symbol mittig bleibt) */
   width: 216px;
   height: 51px;

@@ -3301,6 +3301,21 @@
   document.addEventListener('DOMContentLoaded', tick);
   document.addEventListener('viewshow', function () { CONT.stale = true; setTimeout(tick, 50); }, true);
   window.addEventListener('hashchange', function () { setTimeout(tick, 120); });
+  // Klick auf das Logo oben links (Pseudo-Element ::before der ersten Kopfzeilen-Leiste): Startseite neu laden
+  document.addEventListener('click', function (e) {
+    var tb = e.target;
+    if (e.button !== 0 || !tb || !tb.matches || !tb.matches('.MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)')) return;
+    var cs = getComputedStyle(tb), ps = getComputedStyle(tb, '::before');
+    if (!ps.content || ps.content === 'none' || ps.display === 'none') return;
+    var r = tb.getBoundingClientRect();
+    var w = parseFloat(ps.width) || 0, h = parseFloat(ps.height) || 0;
+    var x0 = r.left + (parseFloat(cs.paddingLeft) || 0), y0 = r.top + (r.height - h) / 2;
+    if (e.clientX < x0 || e.clientX > x0 + w || e.clientY < y0 || e.clientY > y0 + h) return;
+    e.preventDefault();
+    e.stopPropagation();
+    location.hash = '#/home';
+    location.reload();
+  }, true);
   window.addEventListener('popstate', function () { setTimeout(tick, 120); });
   window.addEventListener('scroll', updateHeroHeader, { passive: true });
   window.addEventListener('resize', function () { updatePull(); updateNavCenter(); var ht = homeTab(); if (ht) fitCards(ht); });

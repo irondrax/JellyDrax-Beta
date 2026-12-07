@@ -73,7 +73,8 @@ public sealed class AppSettings
         }
         catch
         {
-            // defekte Einstellungsdatei -> mit Standardwerten starten
+            // defekte Einstellungsdatei: zur Fehlersuche aufheben, dann mit Standardwerten starten
+            try { File.Copy(FilePath, FilePath + ".defekt", overwrite: true); } catch { /* ignorieren */ }
         }
         return new AppSettings();
     }
@@ -83,7 +84,11 @@ public sealed class AppSettings
         try
         {
             Directory.CreateDirectory(DataDir);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+            // erst vollständig in eine Nebendatei schreiben, dann tauschen: ein Absturz oder voller Datenträger
+            // mitten im Schreiben hinterlässt sonst eine halbe Datei (Server, Anmeldung und Design wären weg)
+            var temp = FilePath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions));
+            File.Move(temp, FilePath, overwrite: true);
         }
         catch
         {

@@ -38,6 +38,8 @@ public sealed class Updater
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\JellyDrax Beta";
     /// <summary>Dateiname der EXE im Release (ohne Installation) und des Installers.</summary>
     public const string ExeName = "JellyDrax-Beta.exe";
+    /// <summary>Ordner für heruntergeladene Installer; wird beim nächsten Start geleert.</summary>
+    public static string DownloadDir => Path.Combine(Path.GetTempPath(), "JellyDrax-Beta-Update");
 
     private readonly HttpClient _http;
 
@@ -233,8 +235,10 @@ public sealed class Updater
         {
             var exe = Environment.ProcessPath;
             if (exe != null && File.Exists(exe + ".old")) File.Delete(exe + ".old");
-            var dir = Path.Combine(Path.GetTempPath(), "JellyDrax-Beta-Update");
-            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            if (Directory.Exists(DownloadDir)) Directory.Delete(DownloadDir, true);
+            // Installer früherer Versionen lagen versehentlich in einem anderen Ordner
+            var legacy = Path.Combine(Path.GetTempPath(), "JellyDrax-Update");
+            if (Directory.Exists(legacy)) Directory.Delete(legacy, true);
         }
         catch
         {

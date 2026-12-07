@@ -272,13 +272,17 @@
 
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch (e) { /* ignorieren */ }
-      try {
-        if (HOST) HOST.postMessage({ jdx: 'save', settings: S });
-      } catch (e) { /* ignorieren */ }
-    }, 250);
+    saveTimer = setTimeout(flushSave, 250);
   }
+
+  function flushSave() {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch (e) { /* ignorieren */ }
+    try { if (HOST) HOST.postMessage({ jdx: 'save', settings: S }); } catch (e) { /* ignorieren */ }
+  }
+  window.addEventListener('pagehide', flushSave);
 
   function palette() {
     var base = THEMES[S.theme] || THEMES.jellydrax;
@@ -1580,6 +1584,17 @@
   }
 
   var omdbMem = {}, omdbPending = {};
+  // abgelaufene Bewertungen aus dem localStorage entfernen (sonst wächst er mit jedem Titel, bis das
+  // Speicherlimit erreicht ist und auch die Einstellungen nicht mehr gesichert werden)
+  try {
+    for (var oi = localStorage.length - 1; oi >= 0; oi--) {
+      var ok = localStorage.key(oi);
+      if (!ok || ok.indexOf('jdx-omdb-') !== 0) continue;
+      var oc = null;
+      try { oc = JSON.parse(localStorage.getItem(ok)); } catch (e) { /* defekt -> entfernen */ }
+      if (!oc || !oc.t || Date.now() - oc.t > (oc.d ? 14 : 1) * 864e5) localStorage.removeItem(ok);
+    }
+  } catch (e) { /* ohne localStorage */ }
   function omdbUrl(imdb, key) { return 'https://www.omdbapi.com/?i=' + encodeURIComponent(imdb) + '&apikey=' + encodeURIComponent(key); }
 
   function getOmdb(imdb) {
@@ -1650,7 +1665,17 @@
   }
 
   // Bewertungen auf Film- und Serienseiten
-  var detailItemCache = {}, noRatingIds = {};
+  var detailItemCache = {}, detailItemOrder = [], noRatingIds = {};
+  // Eintrag einer Detailseite: Bewertungen und Hintergrund fragen gleichzeitig – nur ein Abruf je Titel.
+  // Der Zwischenspeicher hält die letzten 60 Titel (vorher wuchs er mit jeder besuchten Seite).
+  function detailItem(a, uid, id) {
+    if (detailItemCache[id]) return detailItemCache[id];
+    var p = detailItemCache[id] = a.getItem(uid, id);
+    p.catch(function () { if (detailItemCache[id] === p) delete detailItemCache[id]; });
+    detailItemOrder.push(id);
+    while (detailItemOrder.length > 60) delete detailItemCache[detailItemOrder.shift()];
+    return p;
+  }
   function ensureDetailRatings() {
     if (!S.ratings.onDetails) { document.querySelectorAll('.jdx-detail-ratings').forEach(function (n) { n.remove(); }); return; }
     var page = Array.prototype.filter.call(document.querySelectorAll('.itemDetailPage'), function (p) { return !p.classList.contains('hide') && p.getClientRects().length; })[0];
@@ -1668,7 +1693,7 @@
     host.parentNode.insertBefore(box, host.nextSibling);
     var a = api(), uid = userId();
     if (!a || !uid) return;
-    var load = detailItemCache[id] ? Promise.resolve(detailItemCache[id]) : a.getItem(uid, id).then(function (it) { detailItemCache[id] = it; return it; });
+    var load = detailItem(a, uid, id);
     load.then(function (item) {
       if (!item || ['Movie', 'Series', 'Episode', 'Season'].indexOf(item.Type) < 0) { noRatingIds[id] = true; box.remove(); return; }
       fillRatings(box, item);
@@ -1736,7 +1761,7 @@
     var a = api(), uid = userId();
     if (!a || !uid) return;
     page.setAttribute('data-jdx-bg-id', id);
-    var load = detailItemCache[id] ? Promise.resolve(detailItemCache[id]) : a.getItem(uid, id).then(function (it) { detailItemCache[id] = it; return it; });
+    var load = detailItem(a, uid, id);
     load.then(function (item) {
       if (page.getAttribute('data-jdx-bg-id') !== id) return;
       var url = detailImageUrl(item);

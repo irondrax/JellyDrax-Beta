@@ -61,6 +61,8 @@ public sealed class MainForm : Form
         _pageTemplate = LoadResource("app.html");
         _http = new HttpClient(new HttpClientHandler
         {
+            // weitergereichte Kopfzeilen des WebViews können gzip/br erlauben -> Antwort hier entpacken
+            AutomaticDecompression = System.Net.DecompressionMethods.All,
             // gleiche Zertifikatsregeln wie im WebView (selbstsignierte nur nach Bestätigung)
             ServerCertificateCustomValidationCallback = (msg, _, _, errors) =>
                 errors == System.Net.Security.SslPolicyErrors.None
@@ -142,7 +144,10 @@ public sealed class MainForm : Form
         Updater.CleanupAfterUpdate();
         if (_settings.AutoUpdateCheck && (_settings.LastUpdateCheck is not DateTime last || DateTime.UtcNow - last > TimeSpan.FromHours(12)))
         {
-            _ = Task.Delay(TimeSpan.FromSeconds(8)).ContinueWith(_ => BeginInvoke(new Action(() => _ = CheckUpdatesAsync(silent: true))));
+            _ = Task.Delay(TimeSpan.FromSeconds(8)).ContinueWith(_ =>
+            {
+                if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(() => _ = CheckUpdatesAsync(silent: true)));
+            });
         }
 
         if (!string.IsNullOrWhiteSpace(_startServer))
@@ -398,9 +403,8 @@ public sealed class MainForm : Form
             string target;
             if (installed)
             {
-                var dir = Path.Combine(Path.GetTempPath(), "JellyDrax-Update");
-                Directory.CreateDirectory(dir);
-                target = Path.Combine(dir, asset.Name);
+                Directory.CreateDirectory(Updater.DownloadDir);
+                target = Path.Combine(Updater.DownloadDir, asset.Name);
             }
             else
             {
@@ -424,7 +428,15 @@ public sealed class MainForm : Form
                 var old = exe + ".old";
                 if (File.Exists(old)) File.Delete(old);
                 File.Move(exe, old);   // eine laufende EXE darf umbenannt werden
-                File.Move(target, exe);
+                try
+                {
+                    File.Move(target, exe);
+                }
+                catch
+                {
+                    File.Move(old, exe); // alte Version zurück, sonst fehlte die EXE ganz
+                    throw;
+                }
                 Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
             }
             Close();
@@ -1023,10 +1035,16 @@ public sealed class MainForm : Form
         if (b is { Length: 4 } && b[2] >= 640 && b[3] >= 400)
         {
             var rect = new Rectangle(b[0], b[1], b[2], b[3]);
-            if (Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(rect)))
+            // mindestens ein gut greifbarer Streifen muss auf einem Bildschirm liegen (z. B. nach Abstecken eines Monitors)
+            if (Screen.AllScreens.Any(s => { var r = Rectangle.Intersect(s.WorkingArea, rect); return r.Width >= 120 && r.Height >= 60; }))
             {
                 StartPosition = FormStartPosition.Manual;
                 Bounds = rect;
+            }
+            else
+            {
+                Size = new Size(Math.Min(b[2], 1280), Math.Min(b[3], 800));
+                StartPosition = FormStartPosition.CenterScreen;
             }
         }
         else

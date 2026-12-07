@@ -344,33 +344,34 @@ html.jdx[data-jdx-hover="inzoom"] .card .cardImageContainer { transition: transf
 html.jdx[data-jdx-hover="inzoom"] .card:hover .cardImageContainer { transform: scale(1.09); filter: brightness(1.1) saturate(1.08); }
 html.jdx[data-jdx-hover="inzoom"] .card:hover :is(.cardScalable, #jdx-x-none) { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 16px 30px -18px rgba(0, 0, 0, 0.75) !important; }
 
-/* Leuchtrand: Rahmen in der Akzentfarbe mit weichem Schein */
-/* (Id im :is() hebt die Gewichtung über die Kartenschatten der Themes) */
-html.jdx[data-jdx-hover="ring"] .card:hover :is(.cardScalable, #jdx-x-none) {
-  box-shadow: 0 0 0 2px rgb(var(--jdx-ring-rgb, var(--jdx-accent-rgb))), 0 0 14px 1px rgba(var(--jdx-ring-rgb, var(--jdx-accent-rgb)), 0.55) !important;
+/* Leuchtrand: Rahmen in der Akzentfarbe mit weichem Schein. Liegt innen auf dem Bild, damit ihn die Reihen
+   (am Rand abgeschnitten, damit nur ganze Karten zu sehen sind) bei der ersten Karte nicht kappen */
+html.jdx[data-jdx-hover="ring"] .card .cardScalable::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgb(var(--jdx-ring-rgb, var(--jdx-accent-rgb))), inset 0 0 16px 2px rgba(var(--jdx-ring-rgb, var(--jdx-accent-rgb)), 0.5);
+  opacity: 0;
+  transition: opacity calc(0.25s * var(--jdx-speed)) ease;
 }
+html.jdx[data-jdx-hover="ring"] .card:hover .cardScalable::after { opacity: 1; }
 /* Flix hat eine fast schwarze Akzentfarbe – der Rand leuchtet dort weiß */
 html.jdx.jdx-flix { --jdx-ring-rgb: 255, 255, 255; }
 html.jdx[data-jdx-hover="ring"] .card:hover .cardImageContainer { filter: brightness(1.06); }
 
-/* 3D-Neigung: Karte kippt zur Maus (Winkel per Skript), Lichtfleck folgt – keine Bewegung nach oben */
+/* 3D-Neigung: Karte kippt zur Maus (Winkel per Skript), ohne Lichtfleck und ohne Abdunkeln – keine Bewegung nach oben */
 html.jdx[data-jdx-hover="tilt3d"] .card .cardScalable { overflow: hidden; transform-origin: 50% 50%; }
 html.jdx[data-jdx-hover="tilt3d"] .card:hover .cardScalable {
   transform: perspective(800px) rotateX(var(--jdx-ty, 0deg)) rotateY(var(--jdx-tx, 0deg));
   transition: transform calc(0.12s * var(--jdx-speed)) linear, box-shadow calc(0.3s * var(--jdx-speed));
   box-shadow: 0 14px 26px -16px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
-html.jdx[data-jdx-hover="tilt3d"] .card .cardScalable::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: radial-gradient(circle at var(--jdx-mx, 50%) var(--jdx-my, 30%), rgba(255, 255, 255, 0.24) 0%, transparent 55%);
-  opacity: 0;
-  transition: opacity calc(0.3s * var(--jdx-speed)) ease;
-}
-html.jdx[data-jdx-hover="tilt3d"] .card:hover .cardScalable::after { opacity: 1; }
+/* Jellyfins Hover-Schleier weg: das Bild bleibt im Original, die Knöpfe bekommen einen eigenen Schatten */
+html.jdx[data-jdx-hover="tilt3d"] .card:hover .cardOverlayContainer { background: transparent !important; }
+html.jdx[data-jdx-hover="tilt3d"] .card:hover .cardOverlayContainer :is(.cardOverlayButton, .cardOverlayButton-br) { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8)); }
 html.jdx-reduce-motion[data-jdx-hover="tilt3d"] .card:hover .cardScalable { transform: none; }
 
 /* Fokus: die übrigen Karten der Reihe treten zurück */
@@ -3828,18 +3829,119 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiIconButton-root 
   background: linear-gradient(135deg, #2b3a4b, #0f1720);
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
 }
-/* zweite Leiste (Bibliotheken: Alle abspielen, Sortierung …) als Glas-Pille */
+/* zweite Leiste (Bibliotheken: Alle abspielen, Sortierung …) im Flix-Stil: dunkle Pille wie die Navigation,
+   „Alle abspielen“ wie in der Media Bar (weißer Kreis + Text), übrige Symbole als runde Knöpfe */
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root {
   width: fit-content;
   max-width: calc(100% - 24px);
+  min-height: 48px !important;
+  box-sizing: border-box;
   margin: 6px auto 0;
-  padding: 3px 12px !important;
+  padding: 0 6px 0 8px !important;
+  gap: 4px;
   border-radius: 999px;
-  background: var(--fx-tile);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 10px 26px -16px rgba(0, 0, 0, 0.6);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
+  background: var(--fx-pill);
+  box-shadow: inset 0 0 0 1px var(--fx-pill-line), 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: var(--fx-pill-blur);
+  backdrop-filter: var(--fx-pill-blur);
+  color: #fff;
 }
+/* breites Fenster: in die Kopfzeile, mittig zwischen Logo und den Symbolen rechts */
+@media (min-width: 1180px) {
+  html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root { position: absolute; left: 50%; top: calc((var(--jdx-fx-head-h, 72px) - 48px) / 2); transform: translateX(-50%); margin: 0; max-width: calc(100% - 640px); }
+}
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root > *, html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiStack-root { margin: 0 !important; flex: 0 0 auto !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiStack-root { gap: 4px; align-items: center; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiStack-root > :not(style) ~ :not(style) { margin-left: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiTouchRipple-root { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-root { gap: 2px; box-shadow: none !important; border-radius: 999px; background: transparent !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiStack-root > .MuiButtonGroup-root, html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiStack-root > .MuiBox-root + .MuiButtonGroup-root { padding-left: 6px; margin-left: 2px !important; box-shadow: inset 1px 0 0 var(--fx-pill-line) !important; border-radius: 0; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root :is(.MuiButton-root, .MuiIconButton-root) {
+  min-width: 0 !important;
+  height: 36px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  color: var(--fx-pill-fg) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root :is(.MuiButton-root, .MuiIconButton-root):hover { color: #fff !important; background: rgba(255, 255, 255, 0.1) !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root :is(.MuiButton-root, .MuiIconButton-root):is(.Mui-disabled, :disabled) { opacity: 0.35; background: transparent !important; }
+/* Symbol-Knöpfe: rund */
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-root .MuiButton-root:not(:has(.MuiButton-startIcon)) { width: 36px; padding: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-root .MuiButton-root svg { font-size: 21px; }
+/* Titel („Filme ▾“) */
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root { height: 40px; padding: 0 8px 0 12px !important; color: #fff !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root .MuiTypography-root { font-size: 1.15rem !important; font-weight: 600; letter-spacing: -0.005em; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root .MuiButton-endIcon { margin-left: 2px; opacity: 0.7; }
+/* Anzahl */
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiChip-root { height: 24px; margin: 0 4px 0 0; border-radius: 999px; background: rgba(255, 255, 255, 0.1) !important; color: rgba(255, 255, 255, 0.78); font-weight: 600; font-size: 0.75rem; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiChip-label { padding: 0 9px; }
+/* Alle abspielen: weißer Kreis mit Symbol, daneben der Text (wie „Abspielen“ in der Media Bar) */
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-contained .MuiButton-root:has(.MuiButton-startIcon) { padding: 0 14px 0 4px !important; color: #fff !important; font-weight: 600; text-transform: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-contained .MuiButton-root:has(.MuiButton-startIcon) .MuiButton-startIcon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; margin: 0 9px 0 0;
+  border-radius: 50%; background: #fff; color: #0b0f17;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.6);
+}
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-contained .MuiButton-root:has(.MuiButton-startIcon) .MuiButton-startIcon svg { font-size: 18px; }
+html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-contained .MuiButton-root:has(.MuiButton-startIcon):hover { background: rgba(255, 255, 255, 0.1) !important; }
+
+/* Bibliotheksseiten (Filme, Serien …): das Raster liegt auf einem Glas-Block wie die Rubriken der Startseite,
+   die Buchstabenleiste ist eine schmale Pille wie die Navigation links */
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) > .itemsContainer:is(.vertical-wrap, .vertical-list),
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) > .padded-bottom-page > .itemsContainer:is(.vertical-wrap, .vertical-list) {
+  box-sizing: border-box;
+  margin: 16px 52px 1.6em 44px !important;
+  padding: 14px 8px 6px !important;
+  border-radius: calc(var(--jdx-radius) * 1.4);
+  background: var(--jdx-block-bg);
+  box-shadow: var(--jdx-block-shadow);
+}
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) > .itemsContainer:is(.vertical-wrap, .vertical-list):empty { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) > .itemsContainer.vertical-list { padding: 8px !important; overflow: clip; }
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .vertical-list :is(.listItem, #jdx-x-none) { border: 0 !important; border-radius: var(--jdx-radius); background: transparent !important; font-family: inherit; transition: background-color 0.15s ease; }
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .vertical-list > * + * :is(.listItem, #jdx-x-none) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .vertical-list :is(.listItem, #jdx-x-none):hover { background: rgba(255, 255, 255, 0.07) !important; box-shadow: none; }
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .vertical-list .listItemImage { border-radius: calc(var(--jdx-radius) * 0.7); }
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right {
+  top: calc(56px + (100% - 56px) / 2) !important;
+  bottom: auto !important;
+  right: 12px !important;
+  transform: translateY(-50%);
+}
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right > .MuiPaper-root {
+  padding: 8px 3px;
+  border-radius: 999px;
+  background: var(--fx-pill) !important;
+  box-shadow: inset 0 0 0 1px var(--fx-pill-line), 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: var(--fx-pill-blur);
+  backdrop-filter: var(--fx-pill-blur);
+}
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root {
+  width: 24px;
+  min-width: 0;
+  height: clamp(16px, calc((100vh - 150px) / 27), 24px);
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--fx-pill-fg) !important;
+  background: transparent !important;
+}
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root:hover { color: #fff !important; background: rgba(255, 255, 255, 0.1) !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected { color: var(--fx-pill-active-fg) !important; background: var(--fx-pill-active) !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiTouchRipple-root { display: none; }
+/* „Poster-Karte“: Kachel mit derselben Tiefe wie die Blöcke */
+html.jdx.jdx-flix .libraryPage .visualCardBox {
+  background: var(--jdx-block-bg) !important;
+  box-shadow: var(--jdx-block-shadow) !important;
+}
+html.jdx.jdx-flix .libraryPage .visualCardBox .cardScalable { border-radius: var(--jdx-radius) var(--jdx-radius) 0 0 !important; }
 
 /* ---- Inhalt ---- */
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle {

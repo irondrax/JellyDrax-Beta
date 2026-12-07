@@ -2523,7 +2523,7 @@
     ['glitch', 'Glitch', 'Kurzer RGB-Glitch mit Streifen und Scanlines wie in Cyberpunk 2077'],
     ['inzoom', 'Bild-Zoom', 'Die Karte bleibt stehen, nur das Bild zoomt langsam hinein und wird etwas heller'],
     ['ring', 'Leuchtrand', 'Ein Rahmen in der Akzentfarbe mit weichem Schein erscheint'],
-    ['tilt3d', '3D-Neigung', 'Die Karte neigt sich zur Maus, mit Lichtreflex – ohne sich zu heben'],
+    ['tilt3d', '3D-Neigung', 'Die Karte neigt sich zur Maus – ohne sich zu heben, das Bild bleibt unverändert'],
     ['dim', 'Fokus', 'Die Karte unter der Maus bleibt hell, die übrigen der Reihe treten zurück'],
     ['none', 'Keine', 'Keine Hover-Animation']
   ];

@@ -970,40 +970,29 @@ html.jdx.jdx-ornament #homeTab :is(.sectionTitle-cards, .jdx-genre-section .sect
 #jdx-genres { padding-bottom: 1em; }
 .jdx-genre-section .sectionTitleContainer { display: flex; align-items: center; }
 
-/* Top 10 der Woche im Duo-Design: zwei Bild-Karten wie die Media Bar „Duo“ (Filme links, Serien rechts),
-   je mit einer Rangliste aus kleinen Glas-Zeilen. Das Bild der Karte folgt der Maus (zwei Ebenen zum Überblenden). */
+/* Top 10 der Woche im Duo-Design: zwei Glas-Blöcke nebeneinander (Filme links, Serien rechts), je mit einer
+   Rangliste. Rechts daneben das Poster des Titels unter der Maus (zwei Ebenen zum Überblenden). */
 .jdx-top-duo {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 16px;
-  margin: 0.2em 3.3vw 1.2em;
+  margin: 0 3.3vw 0.9em;
 }
 .jdx-top-card {
   position: relative;
   min-width: 0;
   overflow: hidden;
-  isolation: isolate;
-  border-radius: calc(var(--jdx-radius) * 1.35);
-  background: linear-gradient(135deg, #2c3646, #141a23);
-  box-shadow: 0 26px 50px -26px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border-radius: calc(var(--jdx-radius) * 1.4);
+  background: var(--jdx-block-bg);
+  box-shadow: var(--jdx-block-shadow);
   color: #fff;
 }
-.jdx-top-card-bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: center 28% / cover no-repeat;
-  opacity: 0;
-  transition: opacity calc(0.5s * var(--jdx-speed, 1)) ease;
-}
-.jdx-top-card-bg.is-on { opacity: 1; }
 .jdx-top-card-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(140px, 13vw, 230px);
   grid-template-rows: auto 1fr;
   gap: 12px clamp(14px, 1.3vw, 22px);
   padding: clamp(14px, 1.3vw, 22px);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 0, 0, 0.45), 0 2px 18px rgba(0, 0, 0, 0.35);
 }
 .jdx-top-card-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 0.7em; padding-left: 4px; }
 .jdx-top-card-title { margin: 0; font-size: clamp(1.15rem, 1.35vw, 1.5rem); font-weight: 700; color: #fff; }
@@ -1046,17 +1035,15 @@ html.jdx.jdx-ornament #homeTab :is(.sectionTitle-cards, .jdx-genre-section .sect
   border-radius: 12px;
   cursor: pointer;
   outline: none;
-  background: rgba(12, 16, 24, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   transition: background calc(0.2s * var(--jdx-speed, 1)) ease, transform calc(0.2s * var(--jdx-speed, 1)) ease;
 }
-.jdx-top-line:is(:hover, :focus-visible) { background: rgba(255, 255, 255, 0.2); }
+.jdx-top-line:is(:hover, :focus-visible) { background: rgba(255, 255, 255, 0.14); }
 .jdx-top-line-rank { text-align: center; font: 900 1.2rem/1 "Segoe UI Black", "Arial Black", "Segoe UI", system-ui, sans-serif; }
 .jdx-top-line:first-child .jdx-top-line-rank { font-size: 1.45rem; }
 .jdx-top-line-title { min-width: 0; font-size: 0.95rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.jdx-top-line-meta { display: flex; align-items: center; gap: 0.75em; font-size: 0.78rem; color: rgba(255, 255, 255, 0.82); white-space: nowrap; }
+.jdx-top-line-meta { display: flex; align-items: center; gap: 0.75em; font-size: 0.78rem; color: rgba(255, 255, 255, 0.7); white-space: nowrap; }
 .jdx-top-line-meta .jdx-reco-star { color: #fff; }
 .jdx-top-play {
   all: unset;
@@ -3184,7 +3171,7 @@ html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetail
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage :is(.detailRibbon, #jdx-x-none) { grid-column: 2; grid-row: 1; position: relative !important; z-index: 1; padding: var(--dx-pad) var(--dx-pad) 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > :is(.trackSelections, .recordingFields) { grid-column: 2 !important; grid-row: 2 !important; padding: 18px var(--dx-pad) 0 !important; position: relative; z-index: 1; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > .detailSectionContent { grid-column: 2 !important; grid-row: 3 !important; padding: 18px var(--dx-pad) 0 !important; position: relative; z-index: 1; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > .itemDetailsGroup { grid-column: 2 !important; grid-row: 4 !important; padding: 0.9em var(--dx-pad) var(--dx-pad) !important; position: relative; z-index: 1; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > .itemDetailsGroup { grid-column: 2 !important; grid-row: 4 !important; margin: 0.9em var(--dx-pad) 0 !important; padding: 0 0 var(--dx-pad) !important; position: relative; z-index: 1; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage :is(.detailPagePrimaryContent, .detailSection) > :is(.verticalSection:not(.hide), .collectionItems) { grid-column: 1 / -1 !important; margin: 0.9em 0 0 !important; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .collectionItems > .verticalSection:not(.hide) { margin: 0 0 0.9em !important; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage:is(.jdx-detail-wide, .jdx-detail-noposter) .detailImageContainer.hide-mobile { display: none; }
@@ -3295,8 +3282,7 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPageSecondary
    die Rubriken folgen darunter als eigene Blöcke. */
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  column-gap: calc(var(--dx-pad) * 1.4);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   margin: var(--dx-top) var(--dx-side) 0;
   padding: 0;
@@ -3304,7 +3290,7 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryCo
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection::before {
   content: "";
   grid-column: 1 / -1;
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   align-self: stretch;
   border-radius: var(--dx-r);
   background: var(--jdx-block-bg);
@@ -3312,14 +3298,20 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryCo
 }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > * { position: relative; z-index: 1; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > :is(.trackSelections, .recordingFields) { grid-column: 1 / -1; grid-row: 1; padding: var(--dx-pad) var(--dx-pad) 0; }
-html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > .detailSectionContent { grid-column: 1; grid-row: 2; padding: calc(var(--dx-pad) * 0.8) 0 calc(var(--dx-pad) * 0.8) var(--dx-pad); }
-html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > .itemDetailsGroup { grid-column: 2; grid-row: 2; padding: calc(var(--dx-pad) * 0.8) var(--dx-pad) calc(var(--dx-pad) * 0.8) 0; }
+/* Handlung über die volle Breite, Regie, Autoren, Studios … darunter in Spalten */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > .detailSectionContent { grid-column: 1; grid-row: 2; padding: calc(var(--dx-pad) * 0.8) var(--dx-pad) calc(var(--dx-pad) * 0.7); }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > .itemDetailsGroup { grid-column: 1; grid-row: 3; margin: 0 var(--dx-pad); padding: 0 0 calc(var(--dx-pad) * 0.8); }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > :not(.trackSelections):not(.recordingFields):not(.detailSectionContent):not(.itemDetailsGroup) { grid-column: 1 / -1; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .overview { margin: 0; font-size: 1.02rem; line-height: 1.6; color: rgba(255, 255, 255, 0.92); }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .overview p { margin: 0 0 0.6em; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .itemGenres:empty, html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .tagline.hide { display: none; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection :is(.itemTags, .itemExternalLinks) { margin-top: 0.8em; font-size: 0.9rem; color: rgba(255, 255, 255, 0.75); }
-html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem { display: flex; gap: 12px; margin: 0 0 0.55em; font-size: 0.95rem; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.35em 2.2em; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup:has(.detailsGroupItem:not(.hide):not(.jdx-dg-genres)) { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: calc(var(--dx-pad) * 0.7) !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem { display: flex; gap: 12px; margin: 0; font-size: 0.95rem; text-align: left; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem > :not(.label) { flex: 1; min-width: 0; text-align: left; }
+/* Jellyfin legt jede Angabe in eine eigene Hülle, auch leere – die würden sonst Plätze im Gitter belegen */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup > :not(.detailsGroupItem):not(:has(.detailsGroupItem:not(.hide):not(.jdx-dg-genres))) { display: none; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem .label { flex: 0 0 6.2em; color: rgba(255, 255, 255, 0.6); }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .itemDetailsGroup .detailsGroupItem a { color: #fff; font-weight: 500; }
 /* Genres stehen schon als Chips in der Infoleiste */
@@ -3350,8 +3342,6 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .verticalSection .ca
 @media (max-width: 900px) {
   html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage { --dx-pw: 0px !important; --dx-gap: 0px !important; --dx-h: clamp(300px, 50vh, 420px); }
   html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailImageContainer.hide-mobile { display: none !important; }
-  html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection { grid-template-columns: minmax(0, 1fr); }
-  html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent > .detailSection > .itemDetailsGroup { grid-column: 1; margin-top: 1em; }
 }
 
 /* ---- Inhalt ---- */

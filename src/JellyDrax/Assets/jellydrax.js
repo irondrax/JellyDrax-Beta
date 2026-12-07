@@ -877,9 +877,8 @@
     });
   }
 
-  // Top 10 im Duo-Design: zwei Bild-Karten nebeneinander (Filme links, Serien rechts), je mit einer
-  // vertikalen Rangliste. Das Bild der Karte zeigt den Titel unter der Maus, sonst Platz 1.
-  function topBg(it) { return imageUrl(it, 'Backdrop', { maxWidth: 1280 }) || cardImage(it, 'backdrop'); }
+  // Top 10 im Duo-Design: zwei Glas-Blöcke nebeneinander (Filme links, Serien rechts), je mit einer
+  // vertikalen Rangliste. Rechts daneben das Poster des Titels unter der Maus, sonst von Platz 1.
 
   // Zwei Ebenen zum weichen Überblenden eines Bildes (neues Bild erst nach dem Laden einblenden)
   function crossfade(cls, host, onEmpty) {
@@ -907,11 +906,10 @@
   function topCard(items, type) {
     var wk = isoWeek(new Date());
     var card = el('div', { class: 'jdx-top-card', 'data-type': type });
-    var showBg = crossfade('jdx-top-card-bg', card, function (empty) { card.classList.toggle('is-empty', empty); });
     var poster = el('div', { class: 'jdx-top-poster', 'aria-hidden': 'true' });
     var showPoster = crossfade('jdx-top-poster-img', poster, function (empty) { poster.classList.toggle('is-empty', empty); });
-    var pics = items.map(function (it) { return { bg: topBg(it), poster: cardImage(it, 'portrait') }; });
-    var show = function (i) { var p = pics[i] || {}; showBg(p.bg || null); showPoster(p.poster || null); };
+    var pics = items.map(function (it) { return cardImage(it, 'portrait'); });
+    var show = function (i) { showPoster(pics[i] || null); };
     var list = el('ol', { class: 'jdx-top-rank-list' });
     items.forEach(function (it, i) {
       var meta = [];
@@ -927,7 +925,7 @@
         meta.length ? el('span', { class: 'jdx-top-line-meta' }, meta) : null,
         play
       ]);
-      [pics[i].bg, pics[i].poster].forEach(function (u) { if (u) { var pre = new Image(); pre.src = u; } });
+      if (pics[i]) { var pre = new Image(); pre.src = pics[i]; }
       li.addEventListener('mouseenter', function () { show(i); });
       li.addEventListener('focus', function () { show(i); });
       li.addEventListener('click', function () { showDetails(it); });

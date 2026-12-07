@@ -3367,9 +3367,8 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
 .jdx-reco-shade {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.94) 0%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.7) 38%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0) 78%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 45%);
+  /* kein Verlauf über dem Bild: das Bild bleibt unverändert, die Schrift trägt einen eigenen Schatten */
+  background: none;
 }
 .jdx-reco-body,
 .jdx-mb[data-style="duo"] .jdx-slide-body {
@@ -3423,11 +3422,10 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
 .jdx-reco-star .material-icons { font-size: 1.15em; color: #ff9f1c; }
 
 /* Media Bar rechts: Titel oben, Abspielen unten (wie die Empfehlung) */
-.jdx-mb[data-style="duo"] .jdx-slide-shade {
-  background:
-    linear-gradient(90deg, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.88) 0%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.5) 34%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0) 66%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 42%);
-}
+.jdx-mb[data-style="duo"] .jdx-slide-shade { background: none; box-shadow: none; }
+/* Duo zeigt die Bilder ohne Abdunklung; lesbar bleibt die Schrift durch einen eng anliegenden Schatten */
+.jdx-mb[data-style="duo"] :is(.jdx-slide-body, .jdx-reco-body) { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 0, 0, 0.45), 0 2px 18px rgba(0, 0, 0, 0.35); }
+.jdx-mb[data-style="duo"] .jdx-title-logo { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.45)); }
 .jdx-mb[data-style="duo"] .jdx-title-logo { max-width: min(380px, 100%); max-height: 104px; object-position: left top; }
 .jdx-mb[data-style="duo"] :is(.jdx-overview, .jdx-tagline) { display: none; }
 .jdx-mb[data-style="duo"] .jdx-meta { font-size: 0.9rem; }
@@ -3503,11 +3501,7 @@ html.jdx.jdx-fx-kintsugi.jdx-player .videoOsdBottom .mdl-slider-background-lower
 
 /* Tipp-Karte „Poster“: das Poster füllt die Karte, Titel und Buttons unten auf einem Verlauf */
 .jdx-reco[data-reco="cover"] .jdx-reco-img { background-position: center top; }
-.jdx-reco[data-reco="cover"] .jdx-reco-shade {
-  background:
-    linear-gradient(0deg, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.96) 0%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0.84) 28%, rgba(var(--jdx-duo-tint, var(--jdx-bg-rgb)), 0) 60%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0) 22%);
-}
+.jdx-reco[data-reco="cover"] .jdx-reco-shade { background: none; }
 .jdx-mb[data-style="duo"] .jdx-reco[data-reco="cover"] .jdx-reco-body {
   left: 1em;
   right: 1em;

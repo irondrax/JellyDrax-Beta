@@ -1201,14 +1201,23 @@
     decorateLibraryIcons(tab);
   }
 
-  // Symbol für Bibliotheken wie „Anime & Cartoons“: Jellyfin nimmt sonst das Serien-Symbol (tv)
+  // Symbol für Bibliotheken wie „Anime & Cartoons“: Jellyfin nimmt sonst das Serien-Symbol (tv).
+  // Das eigene Symbol (Cartoon-Katze) zeichnet das CSS; hier wird nur markiert – auf den Bibliotheks-Buttons
+  // der Startseite und in der Navigation (Leiste bei „Flix“).
+  var ANIME_RE = /anime|cartoon|zeichentrick/i;
   function decorateLibraryIcons(tab) {
     tab.querySelectorAll('.homeLibraryButton').forEach(function (b) {
       var ic = b.querySelector('.homeLibraryIcon'), tx = b.querySelector('.homeLibraryText');
       if (!ic || !tx) return;
-      var anime = /anime|cartoon|zeichentrick/i.test(tx.textContent);
-      if (anime && !ic.classList.contains('jdx-anime')) { ic.classList.add('jdx-anime'); ic.textContent = 'emoji_emotions'; }
-      else if (!anime && ic.classList.contains('jdx-anime')) { ic.classList.remove('jdx-anime'); ic.textContent = ''; }
+      var anime = ANIME_RE.test(tx.textContent);
+      if (ic.classList.contains('jdx-anime') !== anime) ic.classList.toggle('jdx-anime', anime);
+      if (ic.textContent) ic.textContent = '';
+    });
+  }
+  function decorateNavIcons() {
+    document.querySelectorAll('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-root').forEach(function (b) {
+      var anime = ANIME_RE.test(b.textContent || '') && /collectionType=tvshows|topParentId=/.test(b.getAttribute('href') || '');
+      if ((b.getAttribute('data-jdx-icon') === 'anime') !== anime) { if (anime) b.setAttribute('data-jdx-icon', 'anime'); else b.removeAttribute('data-jdx-icon'); }
     });
   }
 
@@ -1234,16 +1243,14 @@
       var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       if (inner !== sc) avail -= parseFloat(ci.paddingLeft) + parseFloat(ci.paddingRight);
       if (avail < 60) return;
-      // Abstand zwischen zwei Karten (Ränder der Karte) aus der Messung: dann endet die letzte ganze
-      // Karte genau am Rand, und die nächste ragt nicht mehr herein
-      var cards = sc.querySelectorAll('.card');
-      var gap = 0;
-      if (cards.length > 1) {
-        var r0 = cards[0].getBoundingClientRect(), r1 = cards[1].getBoundingClientRect();
-        gap = Math.max(0, r1.left - r0.left - r0.width);
-      }
-      var n = Math.max(1, Math.floor((avail + gap) / (target + gap)));
-      var w = Math.floor(((avail + gap) / n - gap) * 100) / 100 - 0.02;
+      // Anzahl wie Jellyfins Kartengröße (gerundet). Der Abstand zwischen den Karten steckt in der Karte
+      // (rechter Rand der cardBox). Die Breite wird leicht aufgerundet: Die nächste Karte beginnt dann
+      // sicher hinter dem Rand (auch bei Windows-Skalierung) und ragt nicht herein; abgeschnitten wird
+      // höchstens der leere Abstand rechts der letzten Karte.
+      var n = Math.max(1, Math.round(avail / target));
+      // „Meine Medien“ bricht um: dort muss die Reihe genau passen (abrunden), sonst rutscht eine Karte nach unten
+      var wraps = ci.flexWrap === 'wrap';
+      var w = wraps ? Math.floor(avail / n * 100) / 100 - 0.01 : Math.ceil((avail + 1) / n * 100) / 100;
       var wpx = w.toFixed(2) + 'px';
       if (sc.style.getPropertyValue('--jdx-cw') !== wpx) sc.style.setProperty('--jdx-cw', wpx);
       sc.classList.add('jdx-fit');
@@ -3217,6 +3224,7 @@
     refreshContinue();
     ensureDetailRatings();
     updateNavState();
+    decorateNavIcons();
     updateNavCenter();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     if (!updateAsked && FEATURES.updates) { updateAsked = true; hostPost({ jdx: 'update-get' }); }

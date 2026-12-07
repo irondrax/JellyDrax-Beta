@@ -1198,6 +1198,18 @@
       sec.classList.toggle('jdx-merged-away', contOn() && !!CONT.el && (kind === 'resume' || kind === 'nextup'));
     });
     fitCards(tab);
+    decorateLibraryIcons(tab);
+  }
+
+  // Symbol für Bibliotheken wie „Anime & Cartoons“: Jellyfin nimmt sonst das Serien-Symbol (tv)
+  function decorateLibraryIcons(tab) {
+    tab.querySelectorAll('.homeLibraryButton').forEach(function (b) {
+      var ic = b.querySelector('.homeLibraryIcon'), tx = b.querySelector('.homeLibraryText');
+      if (!ic || !tx) return;
+      var anime = /anime|cartoon|zeichentrick/i.test(tx.textContent);
+      if (anime && !ic.classList.contains('jdx-anime')) { ic.classList.add('jdx-anime'); ic.textContent = 'emoji_emotions'; }
+      else if (!anime && ic.classList.contains('jdx-anime')) { ic.classList.remove('jdx-anime'); ic.textContent = ''; }
+    });
   }
 
   // Glas-Blöcke: Karten so breit machen, dass eine ganze Zahl Karten in die Reihe passt –
@@ -1222,9 +1234,18 @@
       var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       if (inner !== sc) avail -= parseFloat(ci.paddingLeft) + parseFloat(ci.paddingRight);
       if (avail < 60) return;
-      var n = Math.max(1, Math.round(avail / target));
-      var w = (Math.floor(avail / n * 100) / 100 - 0.05).toFixed(2) + 'px';
-      if (sc.style.getPropertyValue('--jdx-cw') !== w) sc.style.setProperty('--jdx-cw', w);
+      // Abstand zwischen zwei Karten (Ränder der Karte) aus der Messung: dann endet die letzte ganze
+      // Karte genau am Rand, und die nächste ragt nicht mehr herein
+      var cards = sc.querySelectorAll('.card');
+      var gap = 0;
+      if (cards.length > 1) {
+        var r0 = cards[0].getBoundingClientRect(), r1 = cards[1].getBoundingClientRect();
+        gap = Math.max(0, r1.left - r0.left - r0.width);
+      }
+      var n = Math.max(1, Math.floor((avail + gap) / (target + gap)));
+      var w = Math.floor(((avail + gap) / n - gap) * 100) / 100 - 0.02;
+      var wpx = w.toFixed(2) + 'px';
+      if (sc.style.getPropertyValue('--jdx-cw') !== wpx) sc.style.setProperty('--jdx-cw', wpx);
       sc.classList.add('jdx-fit');
     });
   }

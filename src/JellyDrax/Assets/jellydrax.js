@@ -115,7 +115,7 @@
     },
     home: {
       blocks: false,
-      continue: { merge: true, style: 'tabs', shape: 'backdrop', tab: 'resume' },
+      continue: { merge: true, style: 'stacked', shape: 'backdrop', tab: 'resume' },
       sections: {
         continue: { size: 'medium', titles: true },
         latest: { size: 'medium', titles: true },
@@ -1053,9 +1053,9 @@
 
   var CONT = { loading: false, key: '', data: null, el: null, at: 0, stale: false };
   var CONT_STYLES = [
+    ['stacked', 'Zwei Reihen', 'Ein Block mit beiden Reihen untereinander'],
     ['tabs', 'Umschalter', 'Ein Block mit Umschalter „Weiterschauen | Als Nächstes“ und einer Reihe'],
-    ['mixed', 'Gemischt', 'Eine Reihe: angefangene Titel zuerst, dann die nächsten Folgen'],
-    ['stacked', 'Zwei Reihen', 'Ein Block mit beiden Reihen untereinander']
+    ['mixed', 'Gemischt', 'Eine Reihe: angefangene Titel zuerst, dann die nächsten Folgen']
   ];
 
   function contOn() { return !!S.home.continue.merge; }
@@ -1082,7 +1082,7 @@
 
   function buildContinue() {
     var c = S.home.continue, d = CONT.data;
-    var style = c.style || 'tabs';
+    var style = c.style || 'stacked';
     var sec = el('div', { id: 'jdx-continue', class: 'verticalSection jdx-genre-section jdx-cont', 'data-cont': style, 'data-jdx-kind': 'continue' });
     var resume = d.resume, next = style === 'mixed' ? d.next : d.nextAll;
     if (style === 'mixed') {

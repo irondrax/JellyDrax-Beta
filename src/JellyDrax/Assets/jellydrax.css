@@ -1120,7 +1120,7 @@ html.jdx.jdx-ornament #homeTab :is(.sectionTitle-cards, .jdx-genre-section .sect
    Block „Weiterschauen + Als Nächstes“, Top-10-Stile
    ===================================================================== */
 
-html.jdx { --jdx-block-bg: rgba(var(--jdx-text-rgb), 0.05); --jdx-block-shadow: inset 0 0 0 1px rgba(var(--jdx-text-rgb), 0.08), 0 18px 40px -30px rgba(0, 0, 0, 0.7); }
+html.jdx { --jdx-block-bg: linear-gradient(180deg, rgba(var(--jdx-text-rgb), 0.075) 0%, rgba(var(--jdx-text-rgb), 0.035) 100%); --jdx-block-shadow: inset 0 1px 0 rgba(var(--jdx-text-rgb), 0.12), inset 0 0 0 1px rgba(var(--jdx-text-rgb), 0.08), 0 2px 4px rgba(0, 0, 0, 0.25), 0 26px 50px -24px rgba(0, 0, 0, 0.8); }
 
 /* Jellyfins eigene Rubriken, solange der gemeinsame Block sie ersetzt */
 #homeTab .verticalSection.jdx-merged-away { display: none !important; }
@@ -2451,8 +2451,8 @@ html.jdx-reduce-motion body::before { animation: none !important; }
 }
 .jdx-mb[data-style="duo"] :is(.jdx-reco, .jdx-mb-stage) {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: var(--jdx-duo-p, 0px);
+  bottom: var(--jdx-duo-p, 0px);
   overflow: hidden;
   border-radius: var(--jdx-duo-r);
   background: var(--jdx-surface);
@@ -2465,9 +2465,19 @@ html.jdx-reduce-motion body::before { animation: none !important; }
   --jdx-reco-w: min(48%, calc(var(--jdx-reco-pw) + var(--jdx-reco-pad) * 3 + 230px * var(--jdx-reco-f)));
 }
 .jdx-mb[data-style="duo"][data-reco="thumb"] { --jdx-reco-w: calc(34% * var(--jdx-reco-f)); }
-.jdx-mb[data-style="duo"] .jdx-reco { display: block; left: 0; width: var(--jdx-reco-w); cursor: pointer; }
+.jdx-mb[data-style="duo"] .jdx-reco { display: block; left: var(--jdx-duo-p, 0px); width: var(--jdx-reco-w); cursor: pointer; }
 .jdx-mb[data-style="duo"] .jdx-reco.is-empty { background: rgba(var(--jdx-text-rgb), 0.06); box-shadow: inset 0 0 0 1px rgba(var(--jdx-text-rgb), 0.08); cursor: default; }
-.jdx-mb[data-style="duo"] .jdx-mb-stage { left: calc(var(--jdx-reco-w) + var(--jdx-duo-gap)); right: 0; }
+.jdx-mb[data-style="duo"] .jdx-mb-stage { left: calc(var(--jdx-duo-p, 0px) + var(--jdx-reco-w) + var(--jdx-duo-gap)); right: var(--jdx-duo-p, 0px); }
+
+/* Glas-Blöcke an: Tipp und Media Bar liegen gemeinsam in einem Block wie die übrigen Rubriken */
+html.jdx.jdx-blocks .jdx-mb[data-style="duo"] {
+  --jdx-duo-p: clamp(8px, 0.7vw, 12px);
+  --jdx-duo-r: max(8px, calc(var(--jdx-radius) * 1.4 - var(--jdx-duo-p)));
+  height: calc(var(--jdx-duo-h) + var(--jdx-duo-p) * 2);
+  border-radius: calc(var(--jdx-radius) * 1.4);
+  background: var(--jdx-block-bg);
+  box-shadow: var(--jdx-block-shadow);
+}
 
 /* Empfehlung */
 .jdx-reco-img {
@@ -2537,7 +2547,8 @@ html.jdx-reduce-motion body::before { animation: none !important; }
 
 /* Media Bar rechts: Titel oben, Abspielen unten (wie die Empfehlung) */
 .jdx-mb[data-style="duo"] .jdx-slide-shade { background: none; box-shadow: none; }
-/* Duo zeigt die Bilder ohne Abdunklung; lesbar bleibt die Schrift durch einen eng anliegenden Schatten */
+/* Duo zeigt die Bilder ohne Abdunklung; lesbar bleibt die Schrift durch einen eng anliegenden Schatten
+   (Flix: zusätzlich ein weicher Schatten links oben und unten, Knöpfe auf dunklem Glas) */
 .jdx-mb[data-style="duo"] :is(.jdx-slide-body, .jdx-reco-body) { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 0, 0, 0.45), 0 2px 18px rgba(0, 0, 0, 0.35); }
 .jdx-mb[data-style="duo"] .jdx-title-logo { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.45)); }
 .jdx-mb[data-style="duo"] .jdx-title-logo { max-width: min(380px, 100%); max-height: 104px; object-position: left top; }
@@ -2594,24 +2605,24 @@ html.jdx-reduce-motion body::before { animation: none !important; }
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 .jdx-mb[data-style="duo"] .jdx-mb-nav:hover { background: rgba(255, 255, 255, 0.3); }
-.jdx-mb[data-style="duo"] .jdx-mb-prev { left: calc(var(--jdx-reco-w) + var(--jdx-duo-gap) + var(--jdx-nav-gap)); right: auto; }
-.jdx-mb[data-style="duo"] .jdx-mb-next { right: var(--jdx-nav-gap); }
+.jdx-mb[data-style="duo"] .jdx-mb-prev { left: calc(var(--jdx-duo-p, 0px) + var(--jdx-reco-w) + var(--jdx-duo-gap) + var(--jdx-nav-gap)); right: auto; }
+.jdx-mb[data-style="duo"] .jdx-mb-next { right: calc(var(--jdx-duo-p, 0px) + var(--jdx-nav-gap)); }
 .jdx-mb[data-style="duo"] .jdx-slide-body { left: calc(var(--jdx-nav-gap) * 2 + var(--jdx-nav-s)); }
-.jdx-mb[data-style="duo"] .jdx-mb-mute { top: 1.2em; bottom: auto; right: 1.2em; }
+.jdx-mb[data-style="duo"] .jdx-mb-mute { top: calc(var(--jdx-duo-p, 0px) + 1.2em); bottom: auto; right: calc(var(--jdx-duo-p, 0px) + 1.2em); }
 .jdx-mb[data-style="duo"] .jdx-mb-ind {
   top: auto;
-  bottom: calc(1.6em + 13px);
+  bottom: calc(var(--jdx-duo-p, 0px) + 1.6em + 13px);
   left: auto;
-  right: calc(var(--jdx-nav-gap) * 2 + var(--jdx-nav-s));
+  right: calc(var(--jdx-duo-p, 0px) + var(--jdx-nav-gap) * 2 + var(--jdx-nav-s));
   transform: none;
   max-width: 34%;
 }
 .jdx-mb[data-style="duo"][data-ind="bars"] .jdx-mb-ind { width: 30%; }
 .jdx-mb[data-style="duo"][data-ind="dots"] .jdx-ind-dot { width: 7px; height: 7px; }
 .jdx-mb[data-style="duo"][data-ind="dots"] .jdx-ind-dot.is-active { width: 22px; background: #fff; }
-.jdx-mb[data-style="duo"][data-ind="thumbs"] .jdx-mb-ind { bottom: calc(1.6em - 4px); }
+.jdx-mb[data-style="duo"][data-ind="thumbs"] .jdx-mb-ind { bottom: calc(var(--jdx-duo-p, 0px) + 1.6em - 4px); }
 .jdx-mb[data-style="duo"][data-ind="thumbs"] .jdx-ind-thumb { width: 58px; }
-.jdx-mb[data-style="duo"][data-ind="counter"] .jdx-mb-ind { bottom: calc(1.6em + 4px); }
+.jdx-mb[data-style="duo"][data-ind="counter"] .jdx-mb-ind { bottom: calc(var(--jdx-duo-p, 0px) + 1.6em + 4px); }
 
 /* Tipp-Karte „Poster“: das Poster füllt die Karte, Titel und Buttons unten auf einem Verlauf */
 .jdx-reco[data-reco="cover"] .jdx-reco-img { background-position: center top; }
@@ -2698,8 +2709,8 @@ html.jdx-reduce-motion body::before { animation: none !important; }
 /* schmales Fenster: nur die Media Bar */
 @media (max-width: 900px) {
   .jdx-mb[data-style="duo"] .jdx-reco { display: none; }
-  .jdx-mb[data-style="duo"] .jdx-mb-stage { left: 0; }
-  .jdx-mb[data-style="duo"] .jdx-mb-prev { left: var(--jdx-nav-gap); }
+  .jdx-mb[data-style="duo"] .jdx-mb-stage { left: var(--jdx-duo-p, 0px); }
+  .jdx-mb[data-style="duo"] .jdx-mb-prev { left: calc(var(--jdx-duo-p, 0px) + var(--jdx-nav-gap)); }
 }
 
 /* =====================================================================
@@ -3420,9 +3431,38 @@ html.jdx.jdx-flix :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) .mat
 html.jdx.jdx-flix .jdx-reco { --jdx-duo-tint: var(--fx-tint-reco); }
 html.jdx.jdx-flix .jdx-mb[data-style="duo"] .jdx-mb-stage { --jdx-duo-tint: var(--fx-tint-stage); }
 html.jdx.jdx-flix .jdx-mb[data-style="duo"] :is(.jdx-reco, .jdx-mb-stage) { box-shadow: 0 30px 50px -30px rgba(5, 12, 25, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
-html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding-left: 0; }
-html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary:hover { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
-html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary .material-icons { background: var(--fx-ink); color: var(--fx-on-ink); }
+/* Bedienelemente auf dunklem Glas: auch auf sehr hellen Bildern gut zu sehen */
+html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary,
+html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn:not(.jdx-btn-primary),
+html.jdx.jdx-flix .jdx-mb[data-style="duo"] :is(.jdx-mb-nav, .jdx-mb-mute) {
+  background: rgba(12, 16, 24, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  color: #fff;
+}
+html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary { padding: 0.3em 1.1em 0.3em 0.3em; text-shadow: none; }
+html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn:hover,
+html.jdx.jdx-flix .jdx-mb[data-style="duo"] :is(.jdx-mb-nav, .jdx-mb-mute):hover { background: rgba(12, 16, 24, 0.72); }
+html.jdx.jdx-flix .jdx-mb :is(.jdx-reco, .jdx-mb-stage) .jdx-btn-primary .material-icons { background: #fff; color: #0f1720; }
+html.jdx.jdx-flix .jdx-mb[data-style="duo"] .jdx-mb-ind:not(:empty) {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: rgba(12, 16, 24, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+html.jdx.jdx-flix .jdx-mb[data-style="duo"][data-ind="thumbs"] .jdx-mb-ind { padding: 5px; border-radius: 12px; }
+/* weicher Schatten unten links hinter den Knöpfen, oben links hinter dem Titel */
+html.jdx.jdx-flix .jdx-mb[data-style="duo"] :is(.jdx-slide-shade, .jdx-reco-shade) {
+  background:
+    radial-gradient(ellipse 70% 70% at 0% 100%, rgba(5, 10, 20, 0.5), rgba(5, 10, 20, 0.3) 40%, transparent 80%),
+    radial-gradient(ellipse 65% 85% at 0% 0%, rgba(5, 10, 20, 0.48), rgba(5, 10, 20, 0.3) 40%, transparent 80%);
+}
+html.jdx.jdx-flix .jdx-mb[data-style="duo"] :is(.jdx-meta, .jdx-reco-meta) { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.6); }
+/* Tipp: Titel und Angaben stehen unten, dort etwas kräftiger */
+html.jdx.jdx-flix .jdx-mb[data-style="duo"] .jdx-reco-shade { background: linear-gradient(0deg, rgba(5, 10, 20, 0.55) 0%, rgba(5, 10, 20, 0.22) 38%, transparent 60%), radial-gradient(ellipse 90% 30% at 0% 0%, rgba(5, 10, 20, 0.3), transparent 70%); }
 html.jdx.jdx-flix .jdx-mb :is(.jdx-ind-bar i, .jdx-ind-line i) { background: #fff; }
 html.jdx.jdx-flix .jdx-mb .jdx-ind-counter b { color: #fff; }
 html.jdx.jdx-flix .jdx-mb .jdx-rating { background: rgba(10, 16, 24, 0.45); border-color: rgba(255, 255, 255, 0.18); }
@@ -3490,16 +3530,18 @@ html.jdx-frameless.jdx-flix .MuiAppBar-root .jdx-winctl .jdx-win-close:hover { b
 /* Tiefe: oben heller als unten, Lichtkante oben, Schattenkante unten, gestaffelter Schlagschatten –
    der Block liegt sichtbar über der Glasscheibe */
 html.jdx.jdx-flix {
-  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.07) 100%);
+  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 100%);
   --jdx-block-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(20, 30, 45, 0.16),
-    0 1px 2px rgba(20, 30, 45, 0.14), 0 8px 16px -6px rgba(20, 30, 45, 0.2), 0 26px 50px -18px rgba(20, 30, 45, 0.38);
+    inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 -2px 0 rgba(20, 30, 45, 0.18),
+    inset 0 -40px 40px -40px rgba(20, 30, 45, 0.22),
+    0 2px 3px rgba(20, 30, 45, 0.2), 0 12px 22px -8px rgba(20, 30, 45, 0.32), 0 38px 68px -22px rgba(20, 30, 45, 0.6);
 }
 html.jdx.jdx-flix.jdx-flix-dark {
-  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.035) 100%);
+  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%);
   --jdx-block-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 0 0 1px rgba(255, 255, 255, 0.055), inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-    0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 18px -8px rgba(0, 0, 0, 0.45), 0 30px 56px -20px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -2px 0 rgba(0, 0, 0, 0.5),
+    inset 0 -40px 40px -40px rgba(0, 0, 0, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 26px -10px rgba(0, 0, 0, 0.62), 0 42px 74px -22px rgba(0, 0, 0, 0.9);
 }
 html.jdx.jdx-flix .jdx-seg { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 html.jdx.jdx-flix .jdx-seg button { color: rgba(255, 255, 255, 0.78); }

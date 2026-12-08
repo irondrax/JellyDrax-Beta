@@ -24,7 +24,8 @@
   // ------------------------------------------------------------- Themes
 
   var THEMES = {
-    // Seit 2.20 gibt es nur noch die beiden Flix-Designs.
+    // Seit 2.20 gibt es nur noch Flix-Designs: Flix (hell), Flix Dunkel und die dunklen Varianten
+    // Mitternacht, Glut, Bordeaux und AMOLED (gleiches Layout, nur andere Farben, siehe CSS data-jdx-theme).
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', flix: true,
@@ -38,7 +39,31 @@
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       // neutral grau: Farbflächen gedämpft und entsättigt, Grund ein mittleres Anthrazit statt Blauschwarz
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(118,110,150,0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(92,124,126,0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(136,104,124,0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(140,118,96,0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(112,106,140,0.22), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(88,118,120,0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(128,98,116,0.18), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(130,110,90,0.16), transparent 70%), linear-gradient(165deg, #232427 0%, #141517 100%)',
-      bg: '#141517', surface: '#1e1f22', surface2: '#292a2e', text: '#f4f5f6', muted: '#acafb4', accent: '#f4f5f6', accent2: '#cfd1d5' }
+      bg: '#141517', surface: '#1e1f22', surface2: '#292a2e', text: '#f4f5f6', muted: '#acafb4', accent: '#f4f5f6', accent2: '#cfd1d5' },
+    // Nachtblau: Farbflächen in Indigo, Violett und kühlem Cyan
+    flixmidnight: { name: 'Mitternacht', flix: true, flixDark: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(circle at 6% 34%, rgba(88, 92, 190, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(130, 86, 170, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(60, 140, 170, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(70, 110, 210, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(88, 92, 190, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(60, 140, 170, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(130, 86, 170, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(70, 110, 210, 0.16), transparent 70%), linear-gradient(165deg, #141a2e 0%, #0a0e1a 100%)',
+      bg: '#0c1120', surface: '#151b2d', surface2: '#1e2539', text: '#f2f4fa', muted: '#a7aec2', accent: '#f2f4fa', accent2: '#c9d0e6' },
+    // warm wie Kerzenlicht: Espresso-Grund, Farbflächen in Bernstein, Kupfer und Rosé
+    flixember: { name: 'Glut', flix: true, flixDark: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(circle at 6% 34%, rgba(200, 130, 60, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(170, 90, 60, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(180, 110, 120, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(210, 160, 90, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(200, 130, 60, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(180, 110, 120, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(170, 90, 60, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(210, 160, 90, 0.16), transparent 70%), linear-gradient(165deg, #1f1712 0%, #100b08 100%)',
+      bg: '#120d0a', surface: '#1e1712', surface2: '#2a211a', text: '#f7f1ea', muted: '#bfb2a4', accent: '#f7f1ea', accent2: '#e2d3c2' },
+    // wie ein Kinosaal: Weinrot bis Schwarz, Farbflächen in Burgund, Pflaume und gedämpftem Orange
+    flixbordeaux: { name: 'Bordeaux', flix: true, flixDark: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(circle at 6% 34%, rgba(150, 40, 64, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(110, 50, 110, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(190, 100, 60, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(170, 60, 90, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(150, 40, 64, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(190, 100, 60, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(110, 50, 110, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(170, 60, 90, 0.16), transparent 70%), linear-gradient(165deg, #1c0d12 0%, #0c0508 100%)',
+      bg: '#12080b', surface: '#1f1015', surface2: '#2b1820', text: '#f8eff1', muted: '#c2a9b0', accent: '#f8eff1', accent2: '#e5cfd5' },
+    // echtes Schwarz (spart Strom auf OLED-Bildschirmen), nur ein kaum sichtbarer Schimmer oben links
+    flixamoled: { name: 'AMOLED', flix: true, flixDark: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(60% 50% at 8% 0%, rgba(255, 255, 255, 0.035), transparent 70%), linear-gradient(#000, #000)',
+      bg: '#000000', surface: '#0b0b0c', surface2: '#161618', text: '#f4f4f5', muted: '#a1a1a6', accent: '#f4f4f5', accent2: '#d4d4d8' }
   };
 
   var FONTS = {
@@ -387,6 +412,7 @@
     r.classList.toggle('jdx-ornament', !!S.headingOrnament);
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
+    r.setAttribute('data-jdx-theme', S.theme || '');
     r.classList.toggle('jdx-epanel', !!(S.player.theme && S.player.episodePanel));
     r.classList.toggle('jdx-hide-osd-actions', !!S.player.hideTopActions);
     r.classList.toggle('jdx-own-ratings', !!(S.ratings.onDetails && S.ratings.hideJellyfinRatings));

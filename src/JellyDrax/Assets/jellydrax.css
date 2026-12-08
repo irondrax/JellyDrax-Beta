@@ -3396,6 +3396,81 @@ html.jdx.jdx-flix.jdx-flix-dark {
     0 0 0 1px rgba(0, 0, 0, 0.3),
     0 3px 6px rgba(0, 0, 0, 0.6), 0 18px 32px -10px rgba(0, 0, 0, 0.78), 0 50px 88px -24px rgba(0, 0, 0, 1);
 }
+/* ---- Dunkle Varianten (Mitternacht, Glut, Bordeaux, AMOLED): Layout von Flix Dunkel, nur andere Farben.
+   Glasscheibe, Menüs, Media-Bar-Tönung, Glas und Blöcke leicht in der Farbe des Designs ---- */
+html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixmidnight"] {
+  --fx-pane-bg: linear-gradient(160deg, rgba(30, 38, 66, 0.62) 0%, rgba(16, 21, 38, 0.7) 50%, rgba(24, 30, 54, 0.66) 100%);
+  --fx-pane-shadow: 0 40px 90px -40px rgba(2, 4, 14, 0.95);
+  --fx-head-bg: rgba(20, 26, 46, 0.55);
+  --fx-popup: rgba(22, 28, 48, 0.88);
+  --fx-tint-reco: 20, 26, 52;
+  --fx-tint-stage: 26, 32, 62;
+  --jdx-glass-bg: rgba(200, 212, 255, 0.09);
+  --jdx-glass-bg-strong: rgba(200, 212, 255, 0.13);
+  --jdx-glass-border: rgba(200, 212, 255, 0.16);
+  --jdx-block-bg: linear-gradient(180deg, rgba(200, 212, 255, 0.15) 0%, rgba(200, 212, 255, 0.03) 100%);
+  --jdx-block-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(200, 212, 255, 0.1), inset 0 -2px 0 rgba(2, 4, 14, 0.6),
+    inset 0 -52px 50px -42px rgba(2, 4, 14, 0.45),
+    0 0 0 1px rgba(2, 4, 14, 0.32),
+    0 3px 6px rgba(2, 4, 14, 0.6), 0 18px 32px -10px rgba(2, 4, 14, 0.78), 0 50px 88px -24px rgba(2, 4, 14, 1);
+}
+html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixember"] {
+  --fx-pane-bg: linear-gradient(160deg, rgba(54, 40, 30, 0.62) 0%, rgba(32, 24, 18, 0.7) 50%, rgba(44, 33, 25, 0.66) 100%);
+  --fx-pane-shadow: 0 40px 90px -40px rgba(10, 5, 2, 0.95);
+  --fx-head-bg: rgba(40, 30, 23, 0.55);
+  --fx-popup: rgba(40, 30, 23, 0.9);
+  --fx-tint-reco: 44, 30, 20;
+  --fx-tint-stage: 52, 36, 24;
+  --jdx-glass-bg: rgba(255, 226, 196, 0.09);
+  --jdx-glass-bg-strong: rgba(255, 226, 196, 0.13);
+  --jdx-glass-border: rgba(255, 226, 196, 0.16);
+  --jdx-block-bg: linear-gradient(180deg, rgba(255, 226, 196, 0.15) 0%, rgba(255, 226, 196, 0.03) 100%);
+  --jdx-block-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 226, 196, 0.1), inset 0 -2px 0 rgba(10, 5, 2, 0.6),
+    inset 0 -52px 50px -42px rgba(10, 5, 2, 0.45),
+    0 0 0 1px rgba(10, 5, 2, 0.32),
+    0 3px 6px rgba(10, 5, 2, 0.6), 0 18px 32px -10px rgba(10, 5, 2, 0.78), 0 50px 88px -24px rgba(10, 5, 2, 1);
+}
+html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixbordeaux"] {
+  --fx-pane-bg: linear-gradient(160deg, rgba(56, 26, 36, 0.62) 0%, rgba(32, 14, 20, 0.7) 50%, rgba(46, 20, 30, 0.66) 100%);
+  --fx-pane-shadow: 0 40px 90px -40px rgba(10, 2, 5, 0.95);
+  --fx-head-bg: rgba(40, 18, 26, 0.55);
+  --fx-popup: rgba(42, 20, 28, 0.9);
+  --fx-tint-reco: 48, 18, 30;
+  --fx-tint-stage: 56, 22, 34;
+  --jdx-glass-bg: rgba(255, 210, 222, 0.09);
+  --jdx-glass-bg-strong: rgba(255, 210, 222, 0.13);
+  --jdx-glass-border: rgba(255, 210, 222, 0.16);
+  --jdx-block-bg: linear-gradient(180deg, rgba(255, 210, 222, 0.15) 0%, rgba(255, 210, 222, 0.03) 100%);
+  --jdx-block-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 210, 222, 0.1), inset 0 -2px 0 rgba(10, 2, 5, 0.6),
+    inset 0 -52px 50px -42px rgba(10, 2, 5, 0.45),
+    0 0 0 1px rgba(10, 2, 5, 0.32),
+    0 3px 6px rgba(10, 2, 5, 0.6), 0 18px 32px -10px rgba(10, 2, 5, 0.78), 0 50px 88px -24px rgba(10, 2, 5, 1);
+}
+/* AMOLED: echtes Schwarz. Keine Unschärfe (auf Schwarz wirkungslos, spart Rechenzeit); Blöcke sehr dunkelgrau,
+   ihre Tiefe kommt aus Lichtkante und Kontur – Schlagschatten sind auf Schwarz unsichtbar */
+html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixamoled"] {
+  --fx-pane-bg: #000;
+  --fx-pane-blur: none;
+  --fx-pane-rim: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --fx-pane-shadow: none;
+  --fx-head-bg: rgba(0, 0, 0, 0.7);
+  --fx-popup: rgba(12, 12, 13, 0.96);
+  --fx-tile: rgba(255, 255, 255, 0.08);
+  --fx-tile-hover: rgba(255, 255, 255, 0.15);
+  --fx-tint-reco: 10, 10, 11;
+  --fx-tint-stage: 14, 14, 16;
+  --jdx-glass-bg: rgba(255, 255, 255, 0.06);
+  --jdx-glass-bg-strong: rgba(255, 255, 255, 0.09);
+  --jdx-glass-border: rgba(255, 255, 255, 0.11);
+  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.02) 100%);
+  --jdx-block-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -2px 0 rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 18px 32px -10px rgba(0, 0, 0, 1);
+}
 html.jdx.jdx-flix .jdx-seg { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 html.jdx.jdx-flix .jdx-seg button { color: rgba(255, 255, 255, 0.78); }
 html.jdx.jdx-flix .jdx-seg button.is-active { color: var(--fx-on-ink); background: var(--fx-ink); }

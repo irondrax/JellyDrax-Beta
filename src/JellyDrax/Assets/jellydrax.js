@@ -98,7 +98,6 @@
     pageAnim: 'rise',
     backdrops: false,
     ignoreServerCss: true,
-    hidePluginBar: true,
     hideScrollbar: true,
     genres: {
       enabled: true,
@@ -253,7 +252,7 @@
     delete st.liquid; delete st.refraction; delete st.fxAnim;
     // 2.20.0-beta.15: Optionen ohne Wirkung im Flix-Design entfernt (Pillen-Leiste, Navigation mittig,
     // Kopfleiste als Inseln, Glas-Optik, Glas-Kopfleiste, eigene Farben) – auch aus den pro Theme gemerkten Werten
-    var gone = ['navPills', 'navCenter', 'headerIslands', 'glass', 'glassHeader', 'colors'];
+    var gone = ['navPills', 'navCenter', 'headerIslands', 'glass', 'glassHeader', 'colors', 'hidePluginBar'];
     gone.forEach(function (k) { delete st[k]; });
     if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
       var ts = st.themeState[k];
@@ -262,9 +261,15 @@
     delete st.detailBanner;   // 2.20: die Detailseite zeigt immer das Hintergrundbild (Layouts Duo, Kino, Panel)
     if (['duo', 'kino', 'panel'].indexOf(st.detailLayout) < 0) st.detailLayout = 'duo';
     // entfernte Media-Bar-Stile und Übergänge -> ähnliche Variante
-    var styles = { center: 'cinema', compact: 'card', stage: 'split', carousel: 'banner', poster: 'card', magazine: 'split',
-      billboard: 'cinema', letterbox: 'cinema', mosaic: 'card', strips: 'split', portal: 'split' };
+    // (ab 2.20.0-beta.18 auch Banner, Geteilt und Spotlight), auch in den pro Theme gemerkten Werten
+    var styles = { center: 'cinema', compact: 'card', stage: 'card', carousel: 'card', poster: 'card', magazine: 'card',
+      billboard: 'cinema', letterbox: 'cinema', mosaic: 'card', strips: 'card', portal: 'card',
+      banner: 'card', split: 'card', spotlight: 'cinema' };
     if (styles[st.mediaBar.style]) st.mediaBar.style = styles[st.mediaBar.style];
+    if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
+      var mb = st.themeState[k] && st.themeState[k].mediaBar;
+      if (mb && styles[mb.style]) mb.style = styles[mb.style];
+    });
     var anims = { dip: 'fade', focus: 'zoom', cube: 'slide', flip: 'rise', circle: 'wipe', kenburns: 'fade', blinds: 'fade', depth: 'fade' };
     if (anims[st.mediaBar.animation]) {
       if (st.mediaBar.animation === 'kenburns') st.mediaBar.kenburns = true;
@@ -425,7 +430,7 @@
     r.classList.toggle('jdx-own-ratings', !!(S.ratings.onDetails && S.ratings.hideJellyfinRatings));
     r.style.setProperty('--jdx-rating-scale', String(S.ratings.size || 1));
     r.setAttribute('data-jdx-rating-style', S.ratings.style || 'badges');
-    r.classList.toggle('jdx-hide-plugin-bar', !!S.hidePluginBar);
+    r.classList.add('jdx-hide-plugin-bar');   // Media Bar eines Server-Plugins immer ausblenden
     r.classList.toggle('jdx-hide-first-title', !!S.hideFirstTitle);
     r.classList.toggle('jdx-center-libs', !!S.centerLibraries);
     r.classList.toggle('jdx-blocks', !!S.home.blocks);
@@ -456,8 +461,8 @@
       var r = box.getBoundingClientRect();
       var fx = Math.max(-1, Math.min(1, (ev.clientX - r.left) / r.width * 2 - 1));
       var fy = Math.max(-1, Math.min(1, (ev.clientY - r.top) / r.height * 2 - 1));
-      box.style.setProperty('--jdx-tx', (fx * 9).toFixed(2) + 'deg');
-      box.style.setProperty('--jdx-ty', (-fy * 9).toFixed(2) + 'deg');
+      box.style.setProperty('--jdx-tx', (fx * 13).toFixed(2) + 'deg');
+      box.style.setProperty('--jdx-ty', (-fy * 13).toFixed(2) + 'deg');
     });
   }, { passive: true });
 
@@ -474,7 +479,6 @@
 
   // Media Bar eines Server-Plugins: ausgeblendet, aber deren Trailer laufen sonst unsichtbar weiter
   function silencePluginBar() {
-    if (!S.hidePluginBar) return;
     var c = document.getElementById('slides-container');
     if (!c) return;
     c.querySelectorAll('video').forEach(function (v) { v.muted = true; if (!v.paused) v.pause(); });
@@ -1835,7 +1839,7 @@
   }
 
   // Diese Stile reichen bis unter die (dann transparente) Kopfleiste
-  var PULL_STYLES = ['cinema', 'spotlight', 'minimal'];
+  var PULL_STYLES = ['cinema', 'minimal'];
   function updatePull() {
     if (!MB.el) return;
     MB.el.style.marginTop = '';
@@ -1978,11 +1982,6 @@
     MB.el.addEventListener('click', function (e) {
       if (e.target.closest('button')) return;
       if (e.target.closest('.jdx-reco')) { if (MB.reco) showDetails(MB.reco); return; }
-      var side = e.target.closest('.jdx-slide');
-      if (side && side.getAttribute('data-pos') && side.getAttribute('data-pos') !== '0') {
-        go(parseInt(side.getAttribute('data-i'), 10), parseInt(side.getAttribute('data-pos'), 10));
-        return;
-      }
       var item = MB.items[MB.idx];
       if (item) showDetails(item);
     });
@@ -2042,12 +2041,6 @@
     lazyImages(cur);
     lazyImages(all[(i + 1) % n]);
     lazyImages(all[(i - 1 + n) % n]);
-    // Position relativ zum aktiven Titel (für den Karussell-Stil)
-    all.forEach(function (s, j) {
-      var d = ((j - i) % n + n) % n;
-      if (d > n / 2) d -= n;
-      s.setAttribute('data-pos', String(Math.max(-2, Math.min(2, d))));
-    });
     // Animation neu starten
     cur.classList.remove('is-active');
     void cur.offsetWidth;
@@ -2485,9 +2478,6 @@
   var MB_STYLES = [
     ['cinema', 'Kino', 'Volle Breite, Text links, reicht bis unter die Kopfleiste'],
     ['card', 'Karte', 'Abgerundete Karte, Text unten links, Pfeile als Pillen unten rechts'],
-    ['banner', 'Banner', 'Banner mit seitlich angeschnittenen Nachbarn, Anzeige darunter'],
-    ['split', 'Geteilt', 'Text auf Farbfläche links, Bild rechts'],
-    ['spotlight', 'Spotlight', 'Volle Breite, Text rechts'],
     ['diagonal', 'Diagonal', 'Farbfläche mit schrägem Bildanschnitt'],
     ['minimal', 'Minimal', 'Deckend, nur Bild, Titel und Buttons – mittig unten'],
     ['duo', 'Duo', 'Links eine feste Empfehlung als Poster, rechts die Media Bar – zwei abgerundete Karten nebeneinander']
@@ -2653,23 +2643,6 @@
       bar({ left: '9%', top: '52%', width: '30%', height: '8px', background: '#fff' }); bar({ left: '9%', top: '66%', width: '38%', height: '5px', opacity: '.6' });
       bar({ left: '9%', top: '77%', width: '12%', height: '7px', borderRadius: '5px' }, 's-btn');
       bar({ left: '70%', top: '77%', width: '9%', height: '8px', borderRadius: '5px', opacity: '.55' }); bar({ left: '82%', top: '77%', width: '9%', height: '8px', borderRadius: '5px', opacity: '.55' });
-    } else if (style === 'banner') {
-      s.style.background = '#0d0b14';
-      bar({ left: '-6%', top: '14%', width: '12%', height: '58%', background: 'linear-gradient(135deg,#3a2f5c,#8a6a4a)', borderRadius: '6px', opacity: '.55' });
-      bar({ right: '-6%', top: '14%', width: '12%', height: '58%', background: 'linear-gradient(135deg,#3a2f5c,#8a6a4a)', borderRadius: '6px', opacity: '.55' });
-      bar({ left: '9%', top: '10%', width: '82%', height: '64%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '7px' });
-      bar({ left: '14%', top: '44%', width: '26%', height: '7px', background: '#fff' }); bar({ left: '14%', top: '56%', width: '34%', height: '5px', opacity: '.6' });
-      bar({ left: '14%', top: '65%', width: '11%', height: '6px', borderRadius: '5px' }, 's-btn');
-      bar({ left: '41%', top: '83%', width: '8%', height: '5px', borderRadius: '5px', opacity: '.9' }); bar({ left: '52%', top: '83%', width: '4%', height: '5px', borderRadius: '5px', opacity: '.4' }); bar({ left: '58%', top: '83%', width: '4%', height: '5px', borderRadius: '5px', opacity: '.4' });
-    } else if (style === 'split') {
-      s.style.background = '#17141f';
-      bar({ left: '40%', top: '0', width: '60%', height: '100%', background: 'linear-gradient(90deg,transparent,#4b3a7a 35%,#1f5a7a)', borderRadius: '0' });
-      bar({ left: '8%', top: '36%', width: '28%', height: '9px' }); bar({ left: '8%', top: '54%', width: '24%', height: '5px', opacity: '.6' });
-      bar({ left: '8%', top: '70%', width: '14%', height: '8px', borderRadius: '6px' }, 's-btn');
-    } else if (style === 'spotlight') {
-      s.style.background = 'linear-gradient(270deg, #0d0b14 0%, rgba(13,11,20,.4) 55%, transparent), linear-gradient(135deg,#4b3a7a,#1f5a7a)';
-      bar({ right: '8%', top: '40%', width: '38%', height: '9px' }); bar({ right: '8%', top: '58%', width: '30%', height: '5px', opacity: '.6' });
-      bar({ right: '8%', top: '72%', width: '16%', height: '8px', borderRadius: '6px' }, 's-btn');
     } else if (style === 'diagonal') {
       s.style.background = '#17141f';
       bar({ left: '36%', top: '0', width: '64%', height: '100%', background: 'linear-gradient(135deg,#4b3a7a,#1f5a7a)', borderRadius: '0', clipPath: 'polygon(22% 0,100% 0,100% 100%,0 100%)' });
@@ -2899,7 +2872,7 @@
       add(row('Höhe', null, selectCtl('mediaBar.height', HEIGHTS)));
       add(row('Indikator', null, selectCtl('mediaBar.indicator', INDICATORS)));
       add(el('h3', { text: 'Animation' }));
-      add(row('Übergang', 'Wie die Bilder wechseln (bei „Banner“ gleiten die Banner immer seitlich)', selectCtl('mediaBar.animation', MB_ANIMS)));
+      add(row('Übergang', 'Wie die Bilder wechseln', selectCtl('mediaBar.animation', MB_ANIMS)));
       add(row('Kamerafahrt (Ken Burns)', 'Langsamer Zoom und Schwenk über das Bild – lässt sich mit jedem Übergang kombinieren', toggleCtl('mediaBar.kenburns')));
       add(row('Übergangsdauer', 'Wie lange ein Wechsel dauert (größer = langsamer)', rangeCtl('mediaBar.transition', 0.3, 3, 0.1, function (v) { return v.toFixed(1) + ' s'; })));
       add(row('Text-Animation', 'Wie Titel, Infos und Buttons erscheinen', selectCtl('mediaBar.text', TEXT_ANIMS)));
@@ -2977,7 +2950,6 @@
     } else if (activeTab === 'home') {
       add(el('h3', { text: 'Darstellung' }));
       add(row('Rubriken als Glas-Blöcke', 'Jede Rubrik steht auf einer eigenen abgerundeten Glasfläche statt durchgehend auf dem Hintergrund', toggleCtl('home.blocks')));
-      add(row('Media Bar eines Server-Plugins ausblenden', 'Verhindert doppelte Media Bars', toggleCtl('hidePluginBar')));
       add(row('Scrollleiste ausblenden', 'Scrollen per Mausrad und Touchpad bleibt möglich', toggleCtl('hideScrollbar')));
       add(el('h3', { text: 'Meine Medien' }));
       add(row('Rubriken-Reihe zentrieren', 'Die Bibliotheks-Buttons unter der Media Bar mittig ausrichten', toggleCtl('centerLibraries')));

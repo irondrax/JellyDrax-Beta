@@ -3164,27 +3164,46 @@ html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPa
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::before { grid-row: 1 / 3; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::after { grid-row: 3 / 5; margin-top: 0.9em; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailImageContainer.hide-mobile { grid-column: 1; grid-row: 1; }
-/* Steuer-Block: Name (nur Episoden) → Knöpfe → Infozeile → Bewertungen → Genres */
+/* Steuer-Block: links Name (nur Episoden) und Knöpfe, rechts bündig Infozeile, darunter Bewertungen und Genres.
+   Zeilenabstände als Rand statt row-gap, damit eine leere Zeile (Name ausgeblendet) keinen Platz belegt. */
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage :is(.detailRibbon, #jdx-x-none) {
   grid-column: 1;
   grid-row: 1;
   position: relative !important;
   z-index: 1;
-  flex-direction: row;
-  flex-wrap: wrap;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name name  name"
+    "btn  info  info"
+    "btn  info2 info2"
+    "btn  rate  genre";
   align-items: center;
-  gap: 14px 22px;
+  gap: 0 18px;
   padding: var(--dx-pad) var(--dx-pad) calc(var(--dx-pad) * 0.8) !important;
   text-shadow: none;
 }
-/* Name und Knöpfe je eine eigene Zeile, Infos, Bewertungen und Genres darunter nebeneinander */
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .infoWrapper { display: contents; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .nameContainer { order: 0; flex: 0 0 100%; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .mainDetailButtons { order: 1; flex: 0 0 100%; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .itemMiscInfo { order: 2; margin: 0 !important; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .jdx-detail-ratings { order: 3; margin: 0 !important; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .jdx-detail-genres { order: 4; margin: 0; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .itemMiscInfo-secondary { order: 2; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .nameContainer { grid-area: name; margin-bottom: 14px; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .mainDetailButtons { grid-area: btn; align-self: center; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .itemMiscInfo-primary { grid-area: info; justify-self: end; justify-content: flex-end; margin: 0 0 10px !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .itemMiscInfo-secondary { grid-area: info2; justify-self: end; justify-content: flex-end; margin: 0 0 10px !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .jdx-detail-ratings { grid-area: rate; justify-self: end; justify-content: flex-end; margin: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .jdx-detail-genres { grid-area: genre; justify-self: end; justify-content: flex-end; margin: 0; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .itemMiscInfo > :last-child { margin-right: 0 !important; }
+/* ohne Bewertungen rücken die Genres ganz nach rechts (Spalte bleibt sonst leer) */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon:not(:has(.jdx-detail-ratings)) .jdx-detail-genres { grid-column: 2 / 4; }
+/* sehr schmales Fenster: alles untereinander, linksbündig */
+@media (max-width: 760px) {
+  html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage :is(.detailRibbon, #jdx-x-none) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "btn" "info" "info2" "rate" "genre";
+  }
+  html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .mainDetailButtons { margin-bottom: 14px !important; }
+  html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon :is(.itemMiscInfo-primary, .itemMiscInfo-secondary, .jdx-detail-ratings, .jdx-detail-genres) { justify-self: start; justify-content: flex-start; }
+  html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .jdx-detail-ratings { margin: 0 0 10px !important; }
+  html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon:not(:has(.jdx-detail-ratings)) .jdx-detail-genres { grid-column: auto; }
+}
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon :is(h1.itemName, h1.parentName) { font-size: clamp(1.35rem, 1.8vw, 1.9rem); }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .mainDetailButtons .detailButton.btnPlay::after { text-shadow: none; }
 /* Spurauswahl (Version, Video, Audio, Untertitel) unten im Steuer-Block, durch eine Linie abgetrennt */

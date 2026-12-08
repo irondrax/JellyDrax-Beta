@@ -754,8 +754,8 @@ html.jdx.jdx-ornament #homeTab :is(.sectionTitle-cards, .jdx-genre-section .sect
 .jdx-top-duo {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0 3.3vw 0.9em;
+  gap: var(--jdx-block-gap);
+  margin: 0 3.3vw var(--jdx-block-gap);
 }
 .jdx-top-card {
   position: relative;
@@ -899,6 +899,8 @@ html.jdx.jdx-ornament #homeTab :is(.sectionTitle-cards, .jdx-genre-section .sect
    Block „Weiterschauen + Als Nächstes“, Top-10-Stile
    ===================================================================== */
 
+/* Abstand zwischen zwei Glas-Blöcken: groß genug, dass der Schlagschatten sichtbar bleibt */
+html.jdx { --jdx-block-gap: 1.4em; }
 html.jdx { --jdx-block-bg: linear-gradient(180deg, rgba(var(--jdx-text-rgb), 0.075) 0%, rgba(var(--jdx-text-rgb), 0.035) 100%); --jdx-block-shadow: inset 0 1px 0 rgba(var(--jdx-text-rgb), 0.12), inset 0 0 0 1px rgba(var(--jdx-text-rgb), 0.08), 0 2px 4px rgba(0, 0, 0, 0.25), 0 26px 50px -24px rgba(0, 0, 0, 0.8); }
 
 /* Jellyfins eigene Rubriken, solange der gemeinsame Block sie ersetzt */
@@ -918,7 +920,7 @@ html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind]:not(.hide):not(.jdx
 #homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) {
   --jdx-bpad: clamp(6px, 0.55vw, 10px);
   box-sizing: border-box;
-  margin: 0 3.3vw 0.9em;
+  margin: 0 3.3vw var(--jdx-block-gap);
   padding: 0.35em 0 0.1em;
   border-radius: calc(var(--jdx-radius) * 1.4);
   background: var(--jdx-block-bg);
@@ -958,14 +960,14 @@ html.jdx #homeTab .verticalSection *::-webkit-scrollbar { display: none; }
 
 /* Kleine Bibliotheks-Buttons („Meine Medien (klein)“): gleicher Abstand wie die Glas-Blöcke */
 #homeTab .verticalSection:has(> .homeLibraryButtonContainer) {
-  margin: 0 3.3vw 0.9em !important;
+  margin: 0 3.3vw var(--jdx-block-gap) !important;
   padding: 0 !important;
   box-sizing: border-box;
 }
 /* Buttons ohne eigenen Rand oben/unten: sonst kämen zum Blockabstand noch 0.5em darüber und darunter dazu */
 #homeTab .verticalSection:has(> .homeLibraryButtonContainer) > .homeLibraryButtonContainer { margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; row-gap: 0.9em; }
 #homeTab .verticalSection:has(> .homeLibraryButtonContainer) .homeLibraryButton { margin-top: 0 !important; margin-bottom: 0 !important; }
-#homeTab .verticalSection:has(> .homeLibraryButtonContainer).verticalSection-extrabottompadding { margin-bottom: 0.9em !important; }
+#homeTab .verticalSection:has(> .homeLibraryButtonContainer).verticalSection-extrabottompadding { margin-bottom: var(--jdx-block-gap) !important; }
 
 /* Eigenes Symbol für „Anime & Cartoons“ (Anime-Figur, Umriss) statt Jellyfins Serien-Symbol */
 html.jdx { --jdx-ico-anime: url("data:image/png;base64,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"); }
@@ -1629,7 +1631,7 @@ html.jdx-own-ratings .itemDetailPage .itemMiscInfo .mediaInfoCriticRating { disp
 .jdx-mb[data-style="card"] {
   --jdx-card-ind: 2.2em;
   height: calc(var(--jdx-mb-h) * 0.9);
-  margin: 0.6em 3.3vw 0.9em;
+  margin: 0.6em 3.3vw var(--jdx-block-gap);
   background: transparent;
   box-shadow: none;
   border-radius: 0;
@@ -2915,7 +2917,7 @@ html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPa
   box-shadow: var(--jdx-block-shadow);
 }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::before { grid-row: 1 / 3; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::after { grid-row: 3 / 5; margin-top: 0.9em; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::after { grid-row: 3 / 5; margin-top: var(--jdx-block-gap); }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailImageContainer.hide-mobile { grid-column: 1; grid-row: 1; }
 /* Steuer-Block: links Name (nur Episoden) und Knöpfe, rechts bündig Infozeile, darunter Bewertungen und Genres.
    Zeilenabstände als Rand statt row-gap, damit eine leere Zeile (Name ausgeblendet) keinen Platz belegt. */
@@ -2970,7 +2972,7 @@ html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPa
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 /* Handlung-Block */
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection > .detailSectionContent { grid-column: 1 !important; grid-row: 3 !important; margin-top: 0.9em; padding: var(--dx-pad) var(--dx-pad) calc(var(--dx-pad) * 0.7) !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection > .detailSectionContent { grid-column: 1 !important; grid-row: 3 !important; margin-top: var(--jdx-block-gap); padding: var(--dx-pad) var(--dx-pad) calc(var(--dx-pad) * 0.7) !important; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection > .itemDetailsGroup { grid-column: 1 !important; grid-row: 4 !important; margin: 0 var(--dx-pad) !important; padding: 0 0 calc(var(--dx-pad) * 0.8) !important; }
 /* ohne Angaben (Regie, Studios …) endet der Block direkt unter der Handlung */
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection > .itemDetailsGroup:not(:has(.detailsGroupItem:not(.hide):not(.jdx-dg-genres))) { padding: 0 !important; }
@@ -2979,8 +2981,8 @@ html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPa
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer:not(:has(.detailSectionContent :is(.overview, .tagline):not(.hide):not(:empty), .itemDetailsGroup .detailsGroupItem:not(.hide):not(.jdx-dg-genres)))::after { display: none; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer:not(:has(.detailSectionContent :is(.overview, .tagline):not(.hide):not(:empty), .itemDetailsGroup .detailsGroupItem:not(.hide):not(.jdx-dg-genres))) .detailSection > :is(.detailSectionContent, .itemDetailsGroup) { margin: 0 !important; padding: 0 !important; }
 /* weitere Rubriken (Staffeln, Besetzung …) als eigene Blöcke darunter */
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage :is(.detailPagePrimaryContent, .detailSection) > :is(.verticalSection:not(.hide), .collectionItems) { grid-column: 1 / -1 !important; margin: 0.9em 0 0 !important; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .collectionItems > .verticalSection:not(.hide) { margin: 0 0 0.9em !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage :is(.detailPagePrimaryContent, .detailSection) > :is(.verticalSection:not(.hide), .collectionItems) { grid-column: 1 / -1 !important; margin: var(--jdx-block-gap) 0 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .collectionItems > .verticalSection:not(.hide) { margin: 0 0 var(--jdx-block-gap) !important; }
 /* Name nur, wo das Poster ihn nicht schon zeigt: ausgeblendet bei Filmen, Serien und Sammlungen mit Poster
    (und solange der Typ noch lädt, damit er nicht kurz aufblitzt); Episoden und Staffeln zeigen ihn */
 @media (min-width: 901px) {
@@ -3033,8 +3035,8 @@ html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetail
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > :is(.trackSelections, .recordingFields) { grid-column: 2 !important; grid-row: 2 !important; padding: 18px var(--dx-pad) 0 !important; position: relative; z-index: 1; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > .detailSectionContent { grid-column: 2 !important; grid-row: 3 !important; padding: 18px var(--dx-pad) 0 !important; position: relative; z-index: 1; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .detailSection > .itemDetailsGroup { grid-column: 2 !important; grid-row: 4 !important; margin: 0.9em var(--dx-pad) 0 !important; padding: 0 0 var(--dx-pad) !important; position: relative; z-index: 1; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage :is(.detailPagePrimaryContent, .detailSection) > :is(.verticalSection:not(.hide), .collectionItems) { grid-column: 1 / -1 !important; margin: 0.9em 0 0 !important; }
-html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .collectionItems > .verticalSection:not(.hide) { margin: 0 0 0.9em !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage :is(.detailPagePrimaryContent, .detailSection) > :is(.verticalSection:not(.hide), .collectionItems) { grid-column: 1 / -1 !important; margin: var(--jdx-block-gap) 0 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage .collectionItems > .verticalSection:not(.hide) { margin: 0 0 var(--jdx-block-gap) !important; }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="panel"] .itemDetailPage:is(.jdx-detail-wide, .jdx-detail-noposter) .detailImageContainer.hide-mobile { display: none; }
 
 /* ---- gemeinsam: Infoleiste ---- */
@@ -3137,7 +3139,7 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailImageContaine
 
 /* ---- gemeinsam: Inhalt als Glas-Blöcke (Abstände wie die Rubriken der Startseite) ---- */
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPagePrimaryContent { margin: 0 !important; padding: 0 !important; }
-html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPageSecondaryContainer { padding: 0.9em 0 6em !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailPageSecondaryContainer { padding: var(--jdx-block-gap) 0 6em !important; }
 /* Handlung und Details auf einem Block. Jellyfin legt „Als Nächstes“, „Staffeln“ usw. mit in diesen
    Bereich: Die Blockfläche ist daher ein eigenes Gitter-Element (::before) nur hinter den ersten beiden Zeilen,
    die Rubriken folgen darunter als eigene Blöcke. */
@@ -3181,9 +3183,9 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .trackSelections:not
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .trackSelections .selectContainer { margin: 0 !important; min-width: 12em; flex: 0 1 18em; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .trackSelections .detailTrackSelect { border-radius: 999px; border: 0; background: var(--fx-pill) !important; box-shadow: inset 0 0 0 1px var(--fx-pill-line); color: #fff; padding-left: 14px; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage :is(.detailPagePrimaryContent, .detailPageSecondaryContainer) > .verticalSection:not(.hide) {
-  margin: 0 var(--dx-side) 0.9em !important;
+  margin: 0 var(--dx-side) var(--jdx-block-gap) !important;
 }
-html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage :is(.detailSection, .detailSection > .collectionItems) > .verticalSection:not(.hide) { margin: 0.9em 0 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage :is(.detailSection, .detailSection > .collectionItems) > .verticalSection:not(.hide) { margin: var(--jdx-block-gap) 0 0 !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage :is(.detailPagePrimaryContent, .detailPageSecondaryContainer, .detailSection, .collectionItems) > .verticalSection:not(.hide) {
   padding: 0.7em var(--dx-bpad) 0.2em !important;
   border-radius: var(--dx-r);
@@ -3379,18 +3381,20 @@ html.jdx-frameless.jdx-flix .MuiAppBar-root .jdx-winctl .jdx-win-close:hover { b
 /* Tiefe: oben heller als unten, Lichtkante oben, Schattenkante unten, gestaffelter Schlagschatten –
    der Block liegt sichtbar über der Glasscheibe */
 html.jdx.jdx-flix {
-  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 100%);
+  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.27) 0%, rgba(255, 255, 255, 0.06) 100%);
   --jdx-block-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 -2px 0 rgba(20, 30, 45, 0.18),
-    inset 0 -40px 40px -40px rgba(20, 30, 45, 0.22),
-    0 2px 3px rgba(20, 30, 45, 0.2), 0 12px 22px -8px rgba(20, 30, 45, 0.32), 0 38px 68px -22px rgba(20, 30, 45, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(20, 30, 45, 0.26),
+    inset 0 -52px 50px -42px rgba(20, 30, 45, 0.32),
+    0 0 0 1px rgba(20, 30, 45, 0.07),
+    0 2px 4px rgba(20, 30, 45, 0.28), 0 16px 28px -10px rgba(20, 30, 45, 0.45), 0 46px 80px -24px rgba(20, 30, 45, 0.78);
 }
 html.jdx.jdx-flix.jdx-flix-dark {
-  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%);
+  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.135) 0%, rgba(255, 255, 255, 0.025) 100%);
   --jdx-block-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -2px 0 rgba(0, 0, 0, 0.5),
-    inset 0 -40px 40px -40px rgba(0, 0, 0, 0.35),
-    0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 26px -10px rgba(0, 0, 0, 0.62), 0 42px 74px -22px rgba(0, 0, 0, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 -2px 0 rgba(0, 0, 0, 0.6),
+    inset 0 -52px 50px -42px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 3px 6px rgba(0, 0, 0, 0.6), 0 18px 32px -10px rgba(0, 0, 0, 0.78), 0 50px 88px -24px rgba(0, 0, 0, 1);
 }
 html.jdx.jdx-flix .jdx-seg { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 html.jdx.jdx-flix .jdx-seg button { color: rgba(255, 255, 255, 0.78); }

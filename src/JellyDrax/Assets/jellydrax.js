@@ -27,29 +27,19 @@
     // Seit 2.20 gibt es nur noch die beiden Flix-Designs.
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
-    flix: { name: 'Flix', glass: true, flix: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
+    flix: { name: 'Flix', flix: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       // etwas gedämpft (blendet weniger), bleibt aber ein helles Design
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(238,202,172,0.45) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(156,206,204,0.43) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(184,172,228,0.43) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(232,186,206,0.4) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 10% 16%, rgba(232,186,156,0.36), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(146,196,204,0.36), transparent 70%), radial-gradient(48% 58% at 80% 90%, rgba(170,162,216,0.36), transparent 70%), radial-gradient(42% 52% at 18% 94%, rgba(128,158,206,0.32), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(214,176,196,0.18), transparent 70%), linear-gradient(165deg, #74879a 0%, #4f6478 100%)',
       bg: '#5a6e82', surface: '#64788c', surface2: '#738699', text: '#ffffff', muted: '#e6ecf2', accent: '#0f1720', accent2: '#2b3a4b' },
-    flixdark: { name: 'Flix Dunkel', glass: true, flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', navPills: true, navCenter: true, headerIslands: false, headingOrnament: false }, home: { blocks: true },
+    flixdark: { name: 'Flix Dunkel', flix: true, flixDark: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       // neutral grau: Farbflächen gedämpft und entsättigt, Grund ein mittleres Anthrazit statt Blauschwarz
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(118,110,150,0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(92,124,126,0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(136,104,124,0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(140,118,96,0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(112,106,140,0.22), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(88,118,120,0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(128,98,116,0.18), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(130,110,90,0.16), transparent 70%), linear-gradient(165deg, #232427 0%, #141517 100%)',
       bg: '#141517', surface: '#1e1f22', surface2: '#292a2e', text: '#f4f5f6', muted: '#acafb4', accent: '#f4f5f6', accent2: '#cfd1d5' }
   };
-
-  var COLOR_KEYS = [
-    ['accent', 'Akzentfarbe'],
-    ['accent2', 'Zweite Akzentfarbe'],
-    ['bg', 'Hintergrund'],
-    ['surface', 'Flächen'],
-    ['surface2', 'Bedienelemente'],
-    ['text', 'Text'],
-    ['muted', 'Text (gedämpft)']
-  ];
 
   var FONTS = {
     segoe: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
@@ -62,21 +52,15 @@
 
   var DEFAULTS = {
     theme: '',   // leer: beim Laden Flix Dunkel mit seinen Vorgaben (siehe migrate)
-    colors: {},
     themeState: {},
-    glass: false,
     detailLayout: 'duo',   // Film- und Serienseiten: duo | kino | panel
     bgStyle: 'glow',
-    navPills: true,
-    navCenter: true,
-    headerIslands: true,
     headingOrnament: true,
     hideCastSync: true,
     texture: 'grain',
     textureStrength: 35,
     radius: 12,
     font: 'segoe',
-    glassHeader: true,
     hover: 'tilt3d',
     speed: 1,
     pageAnim: 'rise',
@@ -230,13 +214,19 @@
     // Ein Wechsel übernimmt die Vorgaben von Flix (Schrift, Rundung, Media Bar „Duo“ …) wie beim ersten Auswählen.
     if (!THEMES[st.theme]) {
       st.theme = 'flixdark';
-      st.colors = {};
       presetInto(st, THEMES.flixdark);
-      st.glass = true;
       migratedToFlix = true;
     }
     if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) { if (!THEMES[k]) delete st.themeState[k]; });
     delete st.liquid; delete st.refraction; delete st.fxAnim;
+    // 2.20.0-beta.15: Optionen ohne Wirkung im Flix-Design entfernt (Pillen-Leiste, Navigation mittig,
+    // Kopfleiste als Inseln, Glas-Optik, Glas-Kopfleiste, eigene Farben) – auch aus den pro Theme gemerkten Werten
+    var gone = ['navPills', 'navCenter', 'headerIslands', 'glass', 'glassHeader', 'colors'];
+    gone.forEach(function (k) { delete st[k]; });
+    if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
+      var ts = st.themeState[k];
+      if (ts && typeof ts === 'object') gone.forEach(function (g) { delete ts[g]; });
+    });
     delete st.detailBanner;   // 2.20: die Detailseite zeigt immer das Hintergrundbild (Layouts Duo, Kino, Panel)
     if (['duo', 'kino', 'panel'].indexOf(st.detailLayout) < 0) st.detailLayout = 'duo';
     // entfernte Media-Bar-Stile und Übergänge -> ähnliche Variante
@@ -288,7 +278,6 @@
     var base = THEMES[S.theme] || THEMES.jellydrax;
     var p = {};
     Object.keys(base).forEach(function (k) { p[k] = base[k]; });
-    Object.keys(S.colors || {}).forEach(function (k) { if (S.colors[k]) p[k] = S.colors[k]; });
     return p;
   }
 
@@ -385,8 +374,7 @@
     var r = document.documentElement;
     r.classList.add('jdx');
     r.classList.toggle('jdx-nobackdrop', !S.backdrops);
-    r.classList.toggle('jdx-glass', !!S.glassHeader);
-    r.classList.toggle('jdx-glassmode', !!S.glass);
+    r.classList.add('jdx-glassmode');
     r.setAttribute('data-jdx-texture', S.texture || 'none');
     r.style.setProperty('--jdx-texture-strength', String((S.textureStrength || 0) / 100));
     r.setAttribute('data-jdx-detail', S.detailLayout || 'duo');
@@ -395,14 +383,10 @@
     r.classList.toggle('jdx-player', !!S.player.theme);
     r.classList.toggle('jdx-player-compact', S.player.size === 'compact');
     r.classList.toggle('jdx-player-glass', !!S.player.glass);
-    r.classList.toggle('jdx-navpills', !!S.navPills);
     r.classList.toggle('jdx-hide-castsync', !!S.hideCastSync);
-    r.classList.toggle('jdx-islands', !!S.headerIslands);
     r.classList.toggle('jdx-ornament', !!S.headingOrnament);
-    if (!S.navPills || !S.navCenter) r.classList.remove('jdx-nav-center');
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
-    r.style.setProperty('--jdx-home-label', /^de/i.test(navigator.language || '') ? '"Startseite"' : '"Home"');
     r.classList.toggle('jdx-epanel', !!(S.player.theme && S.player.episodePanel));
     r.classList.toggle('jdx-hide-osd-actions', !!S.player.hideTopActions);
     r.classList.toggle('jdx-own-ratings', !!(S.ratings.onDetails && S.ratings.hideJellyfinRatings));
@@ -448,7 +432,7 @@
   var lastWindowColors = '';
   function sendWindowColors() {
     var p = palette();
-    var msg = { jdx: 'chrome', caption: S.glass ? p.bg : p.surface, text: p.text };
+    var msg = { jdx: 'chrome', caption: p.bg, text: p.text };
     var key = JSON.stringify(msg);
     if (key === lastWindowColors) return;
     lastWindowColors = key;
@@ -1283,46 +1267,6 @@
   });
   window.addEventListener('hashchange', hideRailTip);
 
-  // Breite des Inhalts ohne aufgezwungene Mindestbreite: vom linken Rand des ersten bis zum rechten des letzten Kindes
-  function naturalWidth(box) {
-    var kids = Array.prototype.filter.call(box.children, function (c) { return c.getClientRects().length; });
-    if (!kids.length) return 0;
-    return kids[kids.length - 1].getBoundingClientRect().right - kids[0].getBoundingClientRect().left;
-  }
-
-  // Navigation mittig in der Kopfleiste – nur, wenn sie dort weder Zurück-Button noch die Symbole rechts berührt
-  function updateNavCenter() {
-    var r = document.documentElement;
-    var stack = S.navPills && S.navCenter && document.querySelector('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root');
-    // Bibliotheks-Leiste (zweite Werkzeugleiste, z. B. „Alle abspielen“) bildet mit der Navigation eine Insel:
-    // beide bekommen die Breite der breiteren von beiden
-    var lib = document.querySelector('.MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root');
-    var hasLib = !!(lib && lib.getClientRects().length && stack && S.headerIslands);
-    if (r.classList.contains('jdx-libbar') !== hasLib) r.classList.toggle('jdx-libbar', hasLib);
-    if (hasLib) {
-      var nw = naturalWidth(stack) + 8, lw = naturalWidth(lib) + 20;
-      var w = Math.ceil(Math.max(nw, lw)) + 'px';
-      if (r.style.getPropertyValue('--jdx-pair-w') !== w) r.style.setProperty('--jdx-pair-w', w);
-    }
-    if (!stack || !stack.getClientRects().length) { r.classList.remove('jdx-nav-center'); return; }
-    var bar = stack.parentElement, tb = bar.getBoundingClientRect(), w = stack.getBoundingClientRect().width;
-    var left = tb.left + (tb.width - w) / 2, right = left + w, gap = 16, fits = true, after = false;
-    // Flix: Navigation steht als Leiste links, nicht in der Kopfleiste
-    if (r.classList.contains('jdx-flix')) fits = false;
-    for (var i = 0; i < bar.children.length && fits; i++) {
-      var c = bar.children[i];
-      if (c === stack) { after = true; continue; }
-      // rechts liegt eine wachsende Box: maßgeblich sind ihre sichtbaren Buttons
-      var parts = after && c.children.length ? c.children : [c];
-      for (var j = 0; j < parts.length; j++) {
-        var b = parts[j].getBoundingClientRect();
-        if (!b.width) continue;
-        if (after ? b.left < right + gap : b.right > left - gap) { fits = false; break; }
-      }
-    }
-    if (r.classList.contains('jdx-nav-center') !== fits) r.classList.toggle('jdx-nav-center', fits);
-  }
-
   function schedulePlayerLayout() { if (!playerFrame) playerFrame = requestAnimationFrame(updatePlayerLayout); }
   window.addEventListener('resize', schedulePlayerLayout);
 
@@ -1370,7 +1314,7 @@
   var winObserver = null, winObserved = null;
   function keepWinCtlLast(target) {
     var mine = target && target.querySelector(':scope > .jdx-winctl');
-    if (mine && mine !== target.lastElementChild) { target.appendChild(mine); updateNavCenter(); }
+    if (mine && mine !== target.lastElementChild) target.appendChild(mine);
   }
 
   function ensureWindowControls() {
@@ -2606,7 +2550,7 @@
     return el('div', { class: 'jdx-range' }, [input, out]);
   }
 
-  function tiles(path, options, sketch) {
+  function tiles(path, options, sketch, onChange) {
     var wrap = el('div', { class: 'jdx-tiles' });
     options.forEach(function (o) {
       var t = el('button', { class: 'jdx-tile' + (getPath(path) === o[0] ? ' is-active' : ''), type: 'button' }, [
@@ -2617,6 +2561,7 @@
         wrap.querySelectorAll('.jdx-tile').forEach(function (x) { x.classList.remove('is-active'); });
         t.classList.add('is-active');
         changed(path);
+        if (onChange) onChange();
       });
       wrap.appendChild(t);
     });
@@ -2625,7 +2570,7 @@
 
   // kleine schematische Vorschau der Media-Bar-Stile
   var DETAIL_LAYOUTS = [
-    ['duo', 'Duo', 'Links das Poster, rechts das Hintergrundbild mit Logo, Infos und Knöpfen – wie die Media Bar „Duo“'],
+    ['duo', 'Duo', 'Links das Poster, rechts das Hintergrundbild; darunter ein Block mit Knöpfen, Infos, Bewertungen und Spurauswahl'],
     ['kino', 'Kino', 'Das Hintergrundbild groß über die volle Breite, Logo, Infos und Knöpfe links unten'],
     ['panel', 'Panel', 'Poster und ein Glas-Block mit Titel, Infos, Knöpfen und Handlung vor dem unscharfen Hintergrundbild']
   ];
@@ -2651,12 +2596,14 @@
       bar({ left: '36%', top: '60%', width: '44%', height: '4px', opacity: '.45' });
       bar({ left: '5%', top: '76%', width: '90%', height: '17%', background: 'rgba(255,255,255,.1)', borderRadius: '6px' });
     } else {
-      bar({ left: '5%', top: '8%', width: '24%', height: '62%', background: poster, borderRadius: '6px' });
-      bar({ left: '32%', top: '8%', width: '63%', height: '62%', background: img, borderRadius: '7px' });
-      bar({ left: '36%', top: '18%', width: '24%', height: '9px', background: '#fff' });
-      bar({ left: '36%', top: '40%', width: '30%', height: '5px', opacity: '.7' });
-      bar({ left: '36%', top: '52%', width: '12%', height: '7px', borderRadius: '5px' }, 's-btn');
-      bar({ left: '5%', top: '76%', width: '90%', height: '17%', background: 'rgba(255,255,255,.1)', borderRadius: '6px' });
+      // Poster und Bild ohne Titel, darunter der Steuer-Block (Knöpfe links, Infos rechts) und die Handlung
+      bar({ left: '5%', top: '7%', width: '24%', height: '50%', background: poster, borderRadius: '6px' });
+      bar({ left: '32%', top: '7%', width: '63%', height: '50%', background: img, borderRadius: '7px' });
+      bar({ left: '5%', top: '62%', width: '90%', height: '19%', background: 'rgba(255,255,255,.13)', borderRadius: '6px' });
+      bar({ left: '9%', top: '68%', width: '14%', height: '7px', borderRadius: '5px' }, 's-btn');
+      bar({ left: '62%', top: '66%', width: '29%', height: '4px', opacity: '.7' });
+      bar({ left: '70%', top: '74%', width: '21%', height: '4px', opacity: '.45' });
+      bar({ left: '5%', top: '85%', width: '90%', height: '9%', background: 'rgba(255,255,255,.1)', borderRadius: '6px' });
     }
     return s;
   }
@@ -2811,7 +2758,7 @@
   // beim Verlassen gesichert, beim Zurückkehren wiederhergestellt. Die Vorgaben eines Themes
   // gelten nur, solange es für dieses Theme noch nichts Gemerktes gibt.
   var THEME_KEYS = (function () {
-    var top = { glassHeader: 1 }, mb = { style: 1, height: 1, indicator: 1 }, home = { blocks: 1 };
+    var top = {}, mb = { style: 1, height: 1, indicator: 1 }, home = { blocks: 1 };
     Object.keys(THEMES).forEach(function (id) {
       var t = THEMES[id];
       if (t.preset) Object.keys(t.preset).forEach(function (k) { top[k] = 1; });
@@ -2822,7 +2769,7 @@
   })();
 
   function themeSnapshot() {
-    var o = { colors: clone(S.colors || {}), mediaBar: {}, home: {} };
+    var o = { mediaBar: {}, home: {} };
     THEME_KEYS.top.forEach(function (k) { if (S[k] !== undefined) o[k] = S[k]; });
     THEME_KEYS.mediaBar.forEach(function (k) { if (S.mediaBar[k] !== undefined) o.mediaBar[k] = S.mediaBar[k]; });
     THEME_KEYS.home.forEach(function (k) { if (S.home[k] !== undefined) o.home[k] = S.home[k]; });
@@ -2830,7 +2777,6 @@
   }
 
   function themeRestore(o) {
-    S.colors = clone(o.colors || {});
     THEME_KEYS.top.forEach(function (k) { if (o[k] !== undefined) S[k] = o[k]; });
     Object.keys(o.mediaBar || {}).forEach(function (k) { S.mediaBar[k] = o.mediaBar[k]; });
     Object.keys(o.home || {}).forEach(function (k) { S.home[k] = o.home[k]; });
@@ -2844,7 +2790,6 @@
   }
 
   function applyThemePreset(t) {
-    S.colors = {};
     presetInto(S, t);
   }
 
@@ -2862,7 +2807,6 @@
     if (!S.themeState || typeof S.themeState !== 'object') S.themeState = {};
     if (THEMES[S.theme]) S.themeState[S.theme] = themeSnapshot();
     S.theme = id;
-    S.glass = !!t.glass;
     if (S.themeState[id]) themeRestore(S.themeState[id]);
     else applyThemePreset(t);
     themeApplied(t);
@@ -2875,29 +2819,6 @@
     if (S.themeState) delete S.themeState[S.theme];
     applyThemePreset(t);
     themeApplied(t);
-  }
-
-  function colorGrid() {
-    var grid = el('div', { class: 'jdx-colors' });
-    var p = palette();
-    COLOR_KEYS.forEach(function (c) {
-      var key = c[0];
-      var input = el('input', { type: 'color', value: p[key] });
-      var code = el('small', { text: p[key] + (S.colors[key] ? ' · eigen' : '') });
-      var reset = el('button', { type: 'button', title: 'Auf Theme-Farbe zurücksetzen', text: '↺' });
-      input.addEventListener('input', function () {
-        S.colors[key] = input.value;
-        code.textContent = input.value + ' · eigen';
-        changed('colors');
-      });
-      reset.addEventListener('click', function () {
-        delete S.colors[key];
-        changed('colors');
-        renderTab();
-      });
-      grid.appendChild(el('div', { class: 'jdx-color' }, [input, el('div', null, [el('strong', { text: c[1] }), code]), reset]));
-    });
-    return grid;
   }
 
   function hoverPreview() {
@@ -2927,30 +2848,22 @@
     if (activeTab === 'design') {
       add(el('h3', { text: 'Theme' })); add(themeGrid());
       add(el('div', { class: 'jdx-buttons' }, [
-        el('small', { class: 'jdx-buttons-hint', text: 'Deine Anpassungen (Farben, Schrift, Rundung, Media-Bar-Stil …) werden pro Theme gemerkt und beim Zurückwechseln wiederhergestellt.' }),
+        el('small', { class: 'jdx-buttons-hint', text: 'Deine Anpassungen (Schrift, Rundung, Media-Bar-Stil …) werden pro Theme gemerkt und beim Zurückwechseln wiederhergestellt.' }),
         el('button', { class: 'jdx-b', type: 'button', text: 'Auf Vorgaben dieses Themes zurücksetzen', onclick: resetThemeDesign })]));
-      add(el('h3', { text: 'Eigene Farben' }));
-      add(el('div', { class: 'jdx-row' }, [el('label', null, ['Farben anpassen', el('small', { text: 'Überschreibt einzelne Farben des gewählten Themes. ↺ setzt eine Farbe zurück.' })]),
-        el('button', { class: 'jdx-b', type: 'button', text: 'Alle zurücksetzen', onclick: function () { S.colors = {}; changed('colors'); renderTab(); } })]));
-      add(colorGrid());
       add(el('h3', { text: 'Darstellung' }));
       add(row('Hintergrund', 'Keine Bilder aus der Mediathek – nur Farbe', selectCtl('bgStyle', BG_STYLES)));
       add(row('Struktur', 'Feine Oberfläche für den Hintergrund – sehr dezent', selectCtl('texture', [['none', 'Keine (glatt)'], ['grain', 'Körnung (fein)'], ['film', 'Körnung (Film)'], ['dots', 'Punktraster'], ['lines', 'Feine Linien'], ['canvas', 'Leinen'], ['scan', 'Scanlines'], ['grid', 'Feines Raster'], ['vignette', 'Vignette (Ränder dunkler)']])));
       add(row('Stärke der Struktur', null, rangeCtl('textureStrength', 5, 100, 5, function (v) { return v + ' %'; })));
       add(row('Eckenradius', 'Karten, Schaltflächen und Dialoge', rangeCtl('radius', 0, 24, 1, px)));
       add(row('Schriftart', null, selectCtl('font', FONT_OPTS)));
-      add(row('Navigation als Pillen-Leiste', 'Startseite, Favoriten und Bibliotheken als zusammenhängende Leiste mit gefüllter aktiver Seite (Jellyfin 12)', toggleCtl('navPills')));
       add(row('Verzierung nach Überschriften', 'Feiner Punkt mit auslaufender Linie in der Akzentfarbe hinter den Rubriken der Startseite', toggleCtl('headingOrnament')));
-      add(row('Kopfleiste als Inseln', 'Keine durchgehende Leiste: Navigation und Bedienelemente schweben als Glas-Inseln über der Seite', toggleCtl('headerIslands')));
-      add(row('Navigation mittig', 'Pillen-Leiste in der Mitte der Kopfleiste (rückt nach links, wenn das Fenster dafür zu schmal ist)', toggleCtl('navCenter')));
       add(row('SyncPlay und „Auf Gerät wiedergeben“ ausblenden', 'Die beiden Symbole in der Kopfleiste. Ein laufendes Streamen auf ein anderes Gerät bleibt sichtbar.', toggleCtl('hideCastSync')));
-      add(row('Glas-Optik', 'Kopfleiste, Menüs, Dialoge, Rubriken und Karten halbtransparent mit Unschärfe – bei Flix automatisch an', toggleCtl('glass')));
-      add(row('Glas-Effekt für die Kopfleiste', 'Nur die Kopfleiste halbtransparent', toggleCtl('glassHeader')));
       add(el('h3', { text: 'Film- und Serienseiten' })); add(tiles('detailLayout', DETAIL_LAYOUTS, detailSketch));
+      add(row('Hintergrundbild des Titels', 'Das Hintergrundbild unscharf hinter der ganzen Seite. Aus: der Hintergrund des Themes', toggleCtl('backdrops')));
     } else if (activeTab === 'mediabar') {
       add(row('Media Bar anzeigen', 'Große Vorschau oben auf der Startseite', toggleCtl('mediaBar.enabled')));
-      add(el('h3', { text: 'Stil' })); add(tiles('mediaBar.style', MB_STYLES, styleSketch));
-      add(row('Höhe', 'Gilt nicht für „Kompakt“', selectCtl('mediaBar.height', HEIGHTS)));
+      add(el('h3', { text: 'Stil' })); add(tiles('mediaBar.style', MB_STYLES, styleSketch, renderTab));
+      add(row('Höhe', null, selectCtl('mediaBar.height', HEIGHTS)));
       add(row('Indikator', null, selectCtl('mediaBar.indicator', INDICATORS)));
       add(el('h3', { text: 'Animation' }));
       add(row('Übergang', 'Wie die Bilder wechseln (bei „Banner“ gleiten die Banner immer seitlich)', selectCtl('mediaBar.animation', MB_ANIMS)));
@@ -2977,8 +2890,9 @@
       add(row('Medientypen', null, types));
       add(row('Anzahl Titel', null, rangeCtl('mediaBar.count', 3, 20, 1, String)));
       add(row('Logo statt Titeltext', 'Falls ein Logo vorhanden ist', toggleCtl('mediaBar.showLogo')));
-      add(row('Beschreibung', null, toggleCtl('mediaBar.showOverview')));
-      add(row('Infos (Bewertung, Jahr, Laufzeit, Genres)', null, toggleCtl('mediaBar.showMeta')));
+      // „Duo“ zeigt weder Beschreibung noch Genres (zu wenig Platz neben der Tipp-Karte)
+      if (!isDuo()) add(row('Beschreibung', null, toggleCtl('mediaBar.showOverview')));
+      add(row(isDuo() ? 'Infos (Bewertung, Jahr, Laufzeit)' : 'Infos (Bewertung, Jahr, Laufzeit, Genres)', null, toggleCtl('mediaBar.showMeta')));
       add(el('h3', { text: 'Empfehlung (Stil „Duo“)' }));
       add(row('Empfehlung links', 'Ein fester Titel neben der Media Bar, der nicht wechselt', selectCtl('mediaBar.reco', RECO_SOURCES)));
       add(el('h3', { text: 'Art der Tipp-Karte' })); add(tiles('mediaBar.recoStyle', RECO_STYLES, recoSketch));
@@ -3030,7 +2944,6 @@
     } else if (activeTab === 'home') {
       add(el('h3', { text: 'Darstellung' }));
       add(row('Rubriken als Glas-Blöcke', 'Jede Rubrik steht auf einer eigenen abgerundeten Glasfläche statt durchgehend auf dem Hintergrund', toggleCtl('home.blocks')));
-      add(row('Hintergrundbilder aus der Mediathek', 'Standard: aus – der Hintergrund bleibt einfarbig', toggleCtl('backdrops')));
       add(row('Media Bar eines Server-Plugins ausblenden', 'Verhindert doppelte Media Bars', toggleCtl('hidePluginBar')));
       add(row('Scrollleiste ausblenden', 'Scrollen per Mausrad und Touchpad bleibt möglich', toggleCtl('hideScrollbar')));
       add(el('h3', { text: 'Meine Medien' }));
@@ -3251,7 +3164,6 @@
     decorateDetailPage();
     updateNavState();
     decorateNavIcons();
-    updateNavCenter();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     if (!updateAsked && FEATURES.updates) { updateAsked = true; hostPost({ jdx: 'update-get' }); }
     if (FEATURES.frameless) {
@@ -3289,7 +3201,7 @@
   }, true);
   window.addEventListener('popstate', function () { setTimeout(tick, 120); });
   window.addEventListener('scroll', updateHeroHeader, { passive: true });
-  window.addEventListener('resize', function () { updatePull(); updateNavCenter(); var ht = homeTab(); if (ht) fitCards(ht); });
+  window.addEventListener('resize', function () { updatePull(); var ht = homeTab(); if (ht) fitCards(ht); });
   document.addEventListener('visibilitychange', syncPause);
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === ',') { e.preventDefault(); window.JellyDrax.toggleSettings(); }

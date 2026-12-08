@@ -3396,7 +3396,7 @@ html.jdx.jdx-flix.jdx-flix-dark {
     0 0 0 1px rgba(0, 0, 0, 0.3),
     0 3px 6px rgba(0, 0, 0, 0.6), 0 18px 32px -10px rgba(0, 0, 0, 0.78), 0 50px 88px -24px rgba(0, 0, 0, 1);
 }
-/* ---- Dunkle Varianten (Mitternacht, Glut, Bordeaux, AMOLED): Layout von Flix Dunkel, nur andere Farben.
+/* ---- Dunkle Varianten (Mitternacht, Glut, Bordeaux, Neon, AMOLED): Layout von Flix Dunkel, nur andere Farben.
    Glasscheibe, Menüs, Media-Bar-Tönung, Glas und Blöcke leicht in der Farbe des Designs ---- */
 html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixmidnight"] {
   --fx-pane-bg: linear-gradient(160deg, rgba(30, 38, 66, 0.62) 0%, rgba(16, 21, 38, 0.7) 50%, rgba(24, 30, 54, 0.66) 100%);
@@ -3448,6 +3448,27 @@ html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixbordeaux"] {
     inset 0 -52px 50px -42px rgba(10, 2, 5, 0.45),
     0 0 0 1px rgba(10, 2, 5, 0.32),
     0 3px 6px rgba(10, 2, 5, 0.6), 0 18px 32px -10px rgba(10, 2, 5, 0.78), 0 50px 88px -24px rgba(10, 2, 5, 1);
+}
+/* Neon: kräftige Farbflächen, transparentere Glasscheibe mit weniger Unschärfe, Blöcke als klares Glas –
+   die Farben schimmern durch Scheibe und Blöcke */
+html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixneon"] {
+  --fx-pane-bg: linear-gradient(160deg, rgba(26, 18, 46, 0.34) 0%, rgba(12, 9, 24, 0.42) 50%, rgba(22, 14, 40, 0.38) 100%);
+  --fx-pane-blur: blur(30px) saturate(1.4);
+  --fx-pane-rim: inset 0 1px 0 rgba(240, 225, 255, 0.22), inset 0 0 0 1px rgba(240, 225, 255, 0.1), inset 0 -24px 60px -40px rgba(240, 225, 255, 0.12);
+  --fx-pane-shadow: 0 40px 90px -40px rgba(4, 2, 12, 0.95);
+  --fx-head-bg: rgba(20, 14, 38, 0.5);
+  --fx-popup: rgba(24, 16, 44, 0.88);
+  --fx-tint-reco: 34, 18, 60;
+  --fx-tint-stage: 40, 22, 70;
+  --jdx-glass-bg: rgba(255, 255, 255, 0.08);
+  --jdx-glass-bg-strong: rgba(255, 255, 255, 0.12);
+  --jdx-glass-border: rgba(255, 255, 255, 0.16);
+  --jdx-block-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 100%);
+  --jdx-block-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -2px 0 rgba(8, 4, 20, 0.45),
+    inset 0 -52px 50px -42px rgba(8, 4, 20, 0.3),
+    0 0 0 1px rgba(8, 4, 20, 0.22),
+    0 3px 6px rgba(8, 4, 20, 0.45), 0 18px 32px -10px rgba(8, 4, 20, 0.6), 0 50px 88px -24px rgba(8, 4, 20, 0.85);
 }
 /* AMOLED: echtes Schwarz. Keine Unschärfe (auf Schwarz wirkungslos, spart Rechenzeit); Blöcke sehr dunkelgrau,
    ihre Tiefe kommt aus Lichtkante und Kontur – Schlagschatten sind auf Schwarz unsichtbar */

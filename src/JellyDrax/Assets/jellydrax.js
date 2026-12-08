@@ -25,7 +25,7 @@
 
   var THEMES = {
     // Seit 2.20 gibt es nur noch Flix-Designs: Flix (hell), Flix Dunkel und die dunklen Varianten
-    // Mitternacht, Glut, Bordeaux und AMOLED (gleiches Layout, nur andere Farben, siehe CSS data-jdx-theme).
+    // Mitternacht, Glut, Bordeaux, Neon und AMOLED (gleiches Layout, nur andere Farben, siehe CSS data-jdx-theme).
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', flix: true,
@@ -58,6 +58,13 @@
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(150, 40, 64, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(110, 50, 110, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(190, 100, 60, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(170, 60, 90, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(150, 40, 64, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(190, 100, 60, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(110, 50, 110, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(170, 60, 90, 0.16), transparent 70%), linear-gradient(165deg, #1c0d12 0%, #0c0508 100%)',
       bg: '#12080b', surface: '#1f1015', surface2: '#2b1820', text: '#f8eff1', muted: '#c2a9b0', accent: '#f8eff1', accent2: '#e5cfd5' },
+    // leuchtend wie Leuchtreklame: kräftige Farbflächen in Magenta, Cyan und Violett hinter einer
+    // transparenteren Glasscheibe; die Blöcke sind klares Glas, durch das die Farben schimmern
+    flixneon: { name: 'Neon', flix: true, flixDark: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(circle at 6% 34%, rgba(236, 50, 190, 0.55) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(30, 210, 240, 0.5) 0 10vmax, transparent calc(10vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(130, 70, 240, 0.5) 0 12vmax, transparent calc(12vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(255, 80, 150, 0.4) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(48% 58% at 12% 16%, rgba(236, 50, 190, 0.42), transparent 70%), radial-gradient(44% 54% at 90% 10%, rgba(130, 70, 240, 0.4), transparent 70%), radial-gradient(52% 62% at 82% 92%, rgba(30, 210, 240, 0.36), transparent 70%), radial-gradient(46% 56% at 16% 94%, rgba(255, 80, 150, 0.3), transparent 70%), radial-gradient(34% 42% at 52% 48%, rgba(130, 70, 240, 0.22), transparent 70%), linear-gradient(165deg, #120c24 0%, #07050f 100%)',
+      bg: '#0b0816', surface: '#151026', surface2: '#1f1834', text: '#f6f2ff', muted: '#b3a9cc', accent: '#f6f2ff', accent2: '#d8cdf5' },
     // echtes Schwarz (spart Strom auf OLED-Bildschirmen), nur ein kaum sichtbarer Schimmer oben links
     flixamoled: { name: 'AMOLED', flix: true, flixDark: true,
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },

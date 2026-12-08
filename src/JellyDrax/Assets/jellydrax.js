@@ -1761,6 +1761,9 @@
     var a = api(), uid = userId();
     if (!a || !uid) return;
     page.setAttribute('data-jdx-bg-id', id);
+    // Typ des vorigen Titels sofort verwerfen (Jellyfin verwendet die Seite wieder); bis der neue geladen ist,
+    // gilt „unbekannt“ – Duo blendet den Namen dann aus, statt ihn kurz aufblitzen zu lassen
+    page.removeAttribute('data-jdx-type');
     var load = detailItem(a, uid, id);
     load.then(function (item) {
       if (page.getAttribute('data-jdx-bg-id') !== id) return;

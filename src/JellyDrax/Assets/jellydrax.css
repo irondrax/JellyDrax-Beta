@@ -3100,8 +3100,8 @@ html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jd
   box-shadow: 0 30px 50px -30px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage.jdx-detail-nobg .itemBackdrop { background: var(--jdx-block-bg) !important; box-shadow: var(--jdx-block-shadow); }
-/* Logo oben links in der Karte (im Fluss, gleicht seine Höhe per Rand aus) */
-html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .detailLogo {
+/* Kino: Logo oben links in der Karte (im Fluss, gleicht seine Höhe per Rand aus) */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage .detailLogo {
   position: relative !important;
   top: auto !important;
   right: auto !important;
@@ -3128,13 +3128,91 @@ html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jd
 }
 html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage .detailImageContainer.hide-mobile,
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage:is(.jdx-detail-wide, .jdx-detail-noposter) .detailImageContainer.hide-mobile { display: none; }
-html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .detailRibbon {
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage .detailRibbon {
   position: absolute !important;
   left: calc(var(--dx-side) + var(--dx-pw) + var(--dx-gap) + var(--dx-pad));
   right: calc(var(--dx-side) + var(--dx-pad));
   bottom: calc(100% + var(--dx-pad) * 0.8);
   z-index: 3;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 0, 0, 0.45), 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- Duo: rechts nur das Bild (der Name steht schon auf dem Poster). Darunter zwei Blöcke über die volle
+   Breite: Steuer-Block (Knöpfe, Infos, Bewertungen, Genres, Spurauswahl) und Handlung-Block. Aufbau wie bei
+   Panel: ein Gitter auf dem Primär-Container, Jellyfins Hüllen per display: contents aufgelöst, die
+   Blockflächen sind ::before (Zeilen 1–2) und ::after (Zeilen 3–4). ---- */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailLogo { display: none !important; }
+/* weder Poster noch Hintergrundbild (z. B. Sammlung ohne Bilder): keine leere Bildfläche */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage.jdx-detail-nobg.jdx-detail-noposter .itemBackdrop { display: none !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  padding: var(--dx-top) var(--dx-side) 0 !important;
+}
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage :is(.detailPagePrimaryContent, .detailPagePrimaryContent > .detailSection) { display: contents !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContent > .detailSection::before { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::before,
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::after {
+  content: "";
+  grid-column: 1;
+  align-self: stretch;
+  border-radius: var(--dx-r);
+  background: var(--jdx-block-bg);
+  box-shadow: var(--jdx-block-shadow);
+}
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::before { grid-row: 1 / 3; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer::after { grid-row: 3 / 5; margin-top: 0.9em; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailImageContainer.hide-mobile { grid-column: 1; grid-row: 1; }
+/* Steuer-Block: Name (nur Episoden) → Knöpfe → Infozeile → Bewertungen → Genres */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage :is(.detailRibbon, #jdx-x-none) {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative !important;
+  z-index: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  padding: var(--dx-pad) var(--dx-pad) calc(var(--dx-pad) * 0.8) !important;
+  text-shadow: none;
+}
+/* Name und Knöpfe je eine eigene Zeile, Infos, Bewertungen und Genres darunter nebeneinander */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .infoWrapper { display: contents; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .nameContainer { order: 0; flex: 0 0 100%; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .mainDetailButtons { order: 1; flex: 0 0 100%; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .itemMiscInfo { order: 2; margin: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .jdx-detail-ratings { order: 3; margin: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .jdx-detail-genres { order: 4; margin: 0; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon .itemMiscInfo-secondary { order: 2; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailRibbon :is(h1.itemName, h1.parentName) { font-size: clamp(1.35rem, 1.8vw, 1.9rem); }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .mainDetailButtons .detailButton.btnPlay::after { text-shadow: none; }
+/* Spurauswahl (Version, Video, Audio, Untertitel) unten im Steuer-Block, durch eine Linie abgetrennt */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection > :is(.trackSelections, .recordingFields) {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  position: relative;
+  z-index: 1;
+  margin: 0 var(--dx-pad) !important;
+  padding: calc(var(--dx-pad) * 0.7) 0 var(--dx-pad) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+/* Handlung-Block */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection > .detailSectionContent { grid-column: 1 !important; grid-row: 3 !important; margin-top: 0.9em; padding: var(--dx-pad) var(--dx-pad) calc(var(--dx-pad) * 0.7) !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection > .itemDetailsGroup { grid-column: 1 !important; grid-row: 4 !important; margin: 0 var(--dx-pad) !important; padding: 0 0 calc(var(--dx-pad) * 0.8) !important; }
+/* ohne Angaben (Regie, Studios …) endet der Block direkt unter der Handlung */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection > .itemDetailsGroup:not(:has(.detailsGroupItem:not(.hide):not(.jdx-dg-genres))) { padding: 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailSection:not(:has(> .itemDetailsGroup .detailsGroupItem:not(.hide):not(.jdx-dg-genres))) > .detailSectionContent { padding-bottom: var(--dx-pad) !important; }
+/* ohne Handlung und ohne Angaben kein leerer Block */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer:not(:has(.detailSectionContent :is(.overview, .tagline):not(.hide):not(:empty), .itemDetailsGroup .detailsGroupItem:not(.hide):not(.jdx-dg-genres)))::after { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .detailPagePrimaryContainer:not(:has(.detailSectionContent :is(.overview, .tagline):not(.hide):not(:empty), .itemDetailsGroup .detailsGroupItem:not(.hide):not(.jdx-dg-genres))) .detailSection > :is(.detailSectionContent, .itemDetailsGroup) { margin: 0 !important; padding: 0 !important; }
+/* weitere Rubriken (Staffeln, Besetzung …) als eigene Blöcke darunter */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage :is(.detailPagePrimaryContent, .detailSection) > :is(.verticalSection:not(.hide), .collectionItems) { grid-column: 1 / -1 !important; margin: 0.9em 0 0 !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage .collectionItems > .verticalSection:not(.hide) { margin: 0 0 0.9em !important; }
+/* Name nur, wo das Poster ihn nicht schon zeigt: ausgeblendet bei Filmen, Serien und Sammlungen mit Poster
+   (und solange der Typ noch lädt, damit er nicht kurz aufblitzt); Episoden und Staffeln zeigen ihn */
+@media (min-width: 901px) {
+  html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="duo"] .itemDetailPage:not(.jdx-detail-noposter):not(.jdx-detail-wide):is(:not([data-jdx-type]), [data-jdx-type="Movie"], [data-jdx-type="Series"], [data-jdx-type="BoxSet"]) .detailRibbon .nameContainer { display: none; }
 }
 
 /* ---- Panel: Poster und Glas-Block vor dem unscharfen Hintergrundbild ---- */
@@ -3206,7 +3284,7 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon :is(.i
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .nameContainer a { color: inherit; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon h1.itemName, html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon h1.parentName { font-size: clamp(1.7rem, 2.6vw, 2.6rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon h3.itemName { font-size: 1.15rem; font-weight: 600; opacity: 0.92; }
-html.jdx.jdx-flix:not(.transparentDocument):not([data-jdx-detail="panel"]) .itemDetailPage.jdx-detail-titlelogo:not(#jdx-x-none) .detailRibbon .nameContainer { display: none; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage.jdx-detail-titlelogo:not(#jdx-x-none) .detailRibbon .nameContainer { display: none; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .itemMiscInfo { justify-content: flex-start; align-items: center; gap: 0 2px; margin: 0.25em 0 0; color: rgba(255, 255, 255, 0.9); font-size: 0.98em; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .itemMiscInfo-secondary:empty { display: none; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailRibbon .jdx-detail-ratings { margin: 0.5em 0 0; }
@@ -3243,12 +3321,12 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .
   transition: background-color 0.18s ease, transform 0.18s ease;
 }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton:hover { background: var(--fx-tile-hover) !important; }
-/* Duo und Kino: Knöpfe liegen auf dem Bild – dunkler Glasgrund, damit sie auch auf hellen Bildern sichtbar bleiben */
-html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .mainDetailButtons .detailButton:not(.btnPlay) {
+/* Kino: Knöpfe liegen auf dem Bild – dunkler Glasgrund, damit sie auch auf hellen Bildern sichtbar bleiben */
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage .mainDetailButtons .detailButton:not(.btnPlay) {
   background: rgba(12, 16, 24, 0.42) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
 }
-html.jdx.jdx-flix:not(.transparentDocument):is([data-jdx-detail="duo"], [data-jdx-detail="kino"]) .itemDetailPage .mainDetailButtons .detailButton:not(.btnPlay):hover { background: rgba(255, 255, 255, 0.24) !important; }
+html.jdx.jdx-flix:not(.transparentDocument)[data-jdx-detail="kino"] .itemDetailPage .mainDetailButtons .detailButton:not(.btnPlay):hover { background: rgba(255, 255, 255, 0.24) !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton-icon { font-size: 22px !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton .detailButton-text { display: none; }
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton.btnPlay {

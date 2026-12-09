@@ -69,6 +69,11 @@
   .frameless:not(.maximized) .resize-top { display: block; }
   p.detail { color: var(--muted); margin: 0 0 20px; word-break: break-all; }
   code { color: var(--text); }
+  /* Lade-Seite: erst nach kurzer Zeit einblenden, damit sie bei einem schnellen Server nicht aufblitzt */
+  body.loading .card { opacity: 0; animation: fadein .35s ease .6s forwards; }
+  @keyframes fadein { to { opacity: 1; } }
+  .loading-title { display: flex; align-items: center; gap: 4px; }
+  .loading-title .spinner { width: 18px; height: 18px; margin-right: 8px; vertical-align: 0; }
 </style>
 </head>
 <body>
@@ -104,6 +109,15 @@
     </div>
     <p class="hint">Ohne Port wird zuerst <code>:8096</code> versucht. Pfade hinter einem Reverse Proxy
       (z. B. <code>https://host/jellyfin</code>) werden unterstützt.</p>
+  </section>
+
+  <!-- Verbinden mit dem gespeicherten Server (Fensterknöpfe stehen sofort bereit) -->
+  <section id="loading" class="hidden">
+    <h2 class="title loading-title"><span class="spinner"></span>Verbinde mit dem Server …</h2>
+    <p class="detail" id="loadServer"></p>
+    <div class="row">
+      <button id="loadChange">Anderen Server wählen</button>
+    </div>
   </section>
 
   <!-- Fehler -->
@@ -206,7 +220,12 @@
     });
   }
 
-  if (S.mode === "error") {
+  if (S.mode === "loading") {
+    document.body.classList.add("loading");
+    $("loading").classList.remove("hidden");
+    $("loadServer").textContent = S.server || "";
+    $("loadChange").onclick = function () { post({ type: "changeServer" }); };
+  } else if (S.mode === "error") {
     $("error").classList.remove("hidden");
     $("errMsg").textContent = S.message || "";
     $("errDetail").textContent = (S.server || "") + (S.status ? "  ·  " + S.status : "");

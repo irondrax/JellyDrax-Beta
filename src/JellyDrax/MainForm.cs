@@ -29,6 +29,9 @@ public sealed class MainForm : Form
     private bool _pendingLocalPage;
     private bool _onLocalPage;
     private CancellationTokenSource? _probeCts;
+    private string? _serverTarget;              // nach der Lade-Seite dorthin navigieren
+    private ulong _serverNavId;                 // Server-Navigation, deren Dokument noch nicht da ist (0 = keine)
+    private CancellationTokenSource? _reachCts; // Erreichbarkeitsprüfung parallel zur Server-Navigation
     private CoreWebView2Environment? _env;
     private string? _clientScriptId;
     private readonly string _clientJs = LoadResource("jellydrax.js");
@@ -128,6 +131,7 @@ public sealed class MainForm : Form
         _core.NewWindowRequested += OnNewWindowRequested;
         _core.NavigationStarting += OnNavigationStarting;
         _core.NavigationCompleted += OnNavigationCompleted;
+        _core.ContentLoading += OnContentLoading;
         _core.WebMessageReceived += OnWebMessageReceived;
         _core.DocumentTitleChanged += (_, _) => UpdateTitle();
         _core.ServerCertificateErrorDetected += OnServerCertificateError;
@@ -168,21 +172,85 @@ public sealed class MainForm : Form
             ShowConnectPage();
             return;
         }
+        // Zuerst eine lokale Lade-Seite mit Fensterknöpfen zeigen: Sie bleibt sichtbar und bedienbar,
+        // bis der Server antwortet. Ohne sie wäre das rahmenlose Fenster bis dahin leer und ließe sich
+        // weder verschieben noch schließen (bei einem ausgeschalteten Server bis zu ~20 s).
+        ShowPage(new
+        {
+            mode = "loading",
+            frameless = _settings.Frameless,
+            maximized = WindowState == FormWindowState.Maximized,
+            server = _settings.ServerUrl,
+        });
+        _serverTarget = _settings.ServerUrl.TrimEnd('/');
+    }
+
+    private void StartServerNavigation(string baseUrl)
+    {
+        if (_core == null) return;
         // Das Web-Interface wird vom Server selbst ausgeliefert: dadurch greifen
         // dessen Plugins (z. B. JavaScript Injector, Intro Skipper, Custom Tabs)
         // und das unter "Branding" hinterlegte CSS ohne Umwege.
-        _core.Navigate(_settings.ServerUrl.TrimEnd('/') + "/web/");
+        _core.Navigate(baseUrl + "/web/");
+        _reachCts?.Cancel();
+        var cts = _reachCts = new CancellationTokenSource(TimeSpan.FromSeconds(7));
+        _ = CheckReachableAsync(baseUrl, cts);
+    }
+
+    /// <summary>
+    /// Ist der Rechner des Servers aus, meldet WebView2 den Fehler erst nach dem TCP-Timeout (~20 s).
+    /// Kommt hier binnen 7 s gar keine HTTP-Antwort, wird die Fehlerseite schon vorher gezeigt.
+    /// Jede Antwort (auch 503 beim Neustart) und jeder andere Fehler bleibt Sache von WebView2.
+    /// </summary>
+    private async Task CheckReachableAsync(string baseUrl, CancellationTokenSource cts)
+    {
+        try
+        {
+            using var response = await _http.GetAsync(baseUrl + "/System/Info/Public",
+                HttpCompletionOption.ResponseHeadersRead, cts.Token);
+            return;
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // Zeitüberschreitung – oder abgelöst (dann ist cts nicht mehr _reachCts)
+        }
+        catch (Exception)
+        {
+            return;
+        }
+        if (cts != _reachCts || _serverNavId == 0 || _core == null || IsDisposed) return;
+        _serverNavId = 0;
+        ShowErrorPage(CoreWebView2WebErrorStatus.ServerUnreachable, null);
     }
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
         _onLocalPage = _pendingLocalPage;
         _pendingLocalPage = false;
+        if (!_onLocalPage) _serverNavId = e.NavigationId;
+    }
+
+    private void OnContentLoading(object? sender, CoreWebView2ContentLoadingEventArgs e)
+    {
+        // Das Dokument des Servers kommt an: Erreichbarkeitsprüfung wird nicht mehr gebraucht
+        if (e.NavigationId != _serverNavId) return;
+        _serverNavId = 0;
+        _reachCts?.Cancel();
     }
 
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
         UpdateTitle();
+        if (e.NavigationId == _serverNavId) _serverNavId = 0;
+
+        // Lade-Seite steht (inkl. Fensterknöpfen) -> jetzt zum Server
+        if (_onLocalPage && e.IsSuccess && _serverTarget != null)
+        {
+            var target = _serverTarget;
+            _serverTarget = null;
+            StartServerNavigation(target);
+            return;
+        }
         if (e.IsSuccess || _onLocalPage) return;
 
         var status = e.WebErrorStatus;
@@ -199,6 +267,11 @@ public sealed class MainForm : Form
         if (isCertError && Uri.TryCreate(_core?.Source, UriKind.Absolute, out var failed))
             certHost = failed.Host;
 
+        ShowErrorPage(status, certHost);
+    }
+
+    private void ShowErrorPage(CoreWebView2WebErrorStatus status, string? certHost)
+    {
         ShowPage(new
         {
             mode = "error",
@@ -548,6 +621,11 @@ public sealed class MainForm : Form
         if (_core == null) return;
         // System.Text.Json maskiert <, > und & -> sicher innerhalb von <script>
         var html = _pageTemplate.Replace("/*__STATE__*/", "window.__STATE__ = " + JsonSerializer.Serialize(state) + ";");
+        // eine noch ausstehende Server-Navigation (Lade-Seite) und deren Prüfung verwerfen
+        _serverTarget = null;
+        _serverNavId = 0;
+        _reachCts?.Cancel();
+        _reachCts = null;
         _pendingLocalPage = true;
         _core.NavigateToString(html);
     }
@@ -613,8 +691,9 @@ public sealed class MainForm : Form
             return;
         }
 
-        // Sonst nur Nachrichten der eigenen lokalen Seite verarbeiten
-        if (!_onLocalPage || e.Source.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return;
+        // Sonst nur Nachrichten der eigenen lokalen Seite verarbeiten. Sie bleibt auch noch bedienbar,
+        // während schon zum Server navigiert wird (Lade-Seite) – Server-Seiten kommen immer über http(s).
+        if (e.Source.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return;
 
         try
         {

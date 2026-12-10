@@ -65,12 +65,12 @@
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(236, 50, 190, 0.55) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(30, 210, 240, 0.5) 0 10vmax, transparent calc(10vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(130, 70, 240, 0.5) 0 12vmax, transparent calc(12vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(255, 80, 150, 0.4) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(48% 58% at 12% 16%, rgba(236, 50, 190, 0.42), transparent 70%), radial-gradient(44% 54% at 90% 10%, rgba(130, 70, 240, 0.4), transparent 70%), radial-gradient(52% 62% at 82% 92%, rgba(30, 210, 240, 0.36), transparent 70%), radial-gradient(46% 56% at 16% 94%, rgba(255, 80, 150, 0.3), transparent 70%), radial-gradient(34% 42% at 52% 48%, rgba(130, 70, 240, 0.22), transparent 70%), linear-gradient(165deg, #120c24 0%, #07050f 100%)',
       bg: '#0b0816', surface: '#151026', surface2: '#1f1834', text: '#f6f2ff', muted: '#b3a9cc', accent: '#f6f2ff', accent2: '#d8cdf5' },
-    // neutrales Grau ohne Farbflächen: diagonale Scanlines hinter einer transparenten grauen Glasscheibe,
+    // neutrales Grau ohne Farbflächen: glatter grauer Verlauf hinter einer transparenten grauen Glasscheibe,
     // deckende dunkelgraue Blöcke
     flixgraphite: { name: 'Graphit', flix: true, flixDark: true,
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
-      bgImage: 'repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0 1.5px, transparent 1.5px 6px), linear-gradient(165deg, #2b2c2f 0%, #17181a 100%)',
+      bgImage: 'linear-gradient(165deg, #2b2c2f 0%, #17181a 100%)',
       bg: '#17181a', surface: '#212225', surface2: '#2c2d31', text: '#f3f4f5', muted: '#a9acb1', accent: '#f3f4f5', accent2: '#cfd1d5' },
     // echtes Schwarz (spart Strom auf OLED-Bildschirmen), nur ein kaum sichtbarer Schimmer oben links
     flixamoled: { name: 'AMOLED', flix: true, flixDark: true,

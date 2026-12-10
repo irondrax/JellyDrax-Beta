@@ -3247,18 +3247,19 @@ html.jdx.jdx-flix:not(.transparentDocument)::after {
   z-index: 998;
   pointer-events: none;
   background: var(--jdx-bg-image), var(--jdx-bg);
-  /* Aussparung aus sich nicht überlappenden Teilen: Mitte, Streifen oben/unten, vier Viertelkreise */
+  /* Aussparung als Vereinigung sich überlappender Teile (zwei Bänder, vier ganze Kreise), die vom vollen
+     Rahmen abgezogen wird. Überlappen statt Aneinanderstoßen: bei Zoom oder Windows-Skalierung entstehen
+     an Stoßkanten sonst Haarlinien (z. B. 30 px über dem unteren Rand der Scheibe) */
   -webkit-mask:
+    linear-gradient(#000 0 0),
+    linear-gradient(#000 0 0) calc(var(--i) + var(--r)) var(--i) / calc(100% - 2 * var(--i) - 2 * var(--r)) calc(100% - 2 * var(--i)) no-repeat,
     linear-gradient(#000 0 0) var(--i) calc(var(--i) + var(--r)) / calc(100% - 2 * var(--i)) calc(100% - 2 * var(--i) - 2 * var(--r)) no-repeat,
-    linear-gradient(#000 0 0) calc(var(--i) + var(--r)) var(--i) / calc(100% - 2 * var(--i) - 2 * var(--r)) var(--r) no-repeat,
-    linear-gradient(#000 0 0) left calc(var(--i) + var(--r)) bottom var(--i) / calc(100% - 2 * var(--i) - 2 * var(--r)) var(--r) no-repeat,
-    radial-gradient(circle at 100% 100%, #000 calc(var(--r) - 0.6px), transparent var(--r)) var(--i) var(--i) / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 0 100%, #000 calc(var(--r) - 0.6px), transparent var(--r)) calc(100% - var(--i)) var(--i) / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 0, #000 calc(var(--r) - 0.6px), transparent var(--r)) left var(--i) bottom var(--i) / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 0 0, #000 calc(var(--r) - 0.6px), transparent var(--r)) right var(--i) bottom var(--i) / var(--r) var(--r) no-repeat,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+    radial-gradient(circle, #000 calc(var(--r) - 0.6px), transparent var(--r)) left var(--i) top var(--i) / calc(2 * var(--r)) calc(2 * var(--r)) no-repeat,
+    radial-gradient(circle, #000 calc(var(--r) - 0.6px), transparent var(--r)) right var(--i) top var(--i) / calc(2 * var(--r)) calc(2 * var(--r)) no-repeat,
+    radial-gradient(circle, #000 calc(var(--r) - 0.6px), transparent var(--r)) left var(--i) bottom var(--i) / calc(2 * var(--r)) calc(2 * var(--r)) no-repeat,
+    radial-gradient(circle, #000 calc(var(--r) - 0.6px), transparent var(--r)) right var(--i) bottom var(--i) / calc(2 * var(--r)) calc(2 * var(--r)) no-repeat;
+  -webkit-mask-composite: source-out, source-over, source-over, source-over, source-over, source-over, source-over;
+  mask-composite: subtract, add, add, add, add, add, add;
 }
 /* Wiedergabeleiste (Musik) bleibt über dem Rahmen */
 html.jdx.jdx-flix .nowPlayingBar { z-index: 1000; }

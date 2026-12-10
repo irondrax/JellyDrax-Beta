@@ -3519,3 +3519,138 @@ html.jdx.jdx-noscrollbar body.dashboardDocument,
 html.jdx.jdx-noscrollbar body.dashboardDocument * { scrollbar-width: none; }
 html.jdx.jdx-noscrollbar body.dashboardDocument::-webkit-scrollbar,
 html.jdx.jdx-noscrollbar body.dashboardDocument *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+/* =====================================================================
+   Videoplayer im Flix-Design (ab 2.20.0-beta.21): Steuerleiste als schwebender, abgerundeter Block,
+   Kopf als Glas-Inseln (Zurück, Titel, Fenster-Buttons), Pop-ups (Einstellungen, Qualität, Tonspur,
+   Untertitel, Wiedergabeinformationen, Nächste Folge, Überspringen) als Flix-Blöcke.
+   Nur Optik – Aufbau und Funktionen des Players bleiben unverändert.
+   ===================================================================== */
+html.jdx.jdx-flix.jdx-player {
+  --fx-osd-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 55%), var(--fx-popup);
+  --fx-osd-rim: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.09), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 22px 48px -18px rgba(0, 0, 0, 0.85);
+  --fx-osd-blur: blur(26px) saturate(1.4);
+}
+/* Verläufe über dem Video nur noch leicht – die Blöcke geben den Kontrast */
+html.jdx.jdx-flix.jdx-player:not(.jdx-player-glass) .videoOsdBottom { background: linear-gradient(0deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 100%) !important; }
+html.jdx.jdx-flix.jdx-player:not(.jdx-player-glass) .videoOsdBottom::before { display: none; }
+html.jdx.jdx-flix.jdx-player .skinHeader-withBackground.osdHeader { background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 100%) !important; }
+
+/* Steuerleiste */
+html.jdx.jdx-flix.jdx-player:not(.jdx-player-glass) .videoOsdBottom .osdControls {
+  margin: 0 1.6vw;
+  padding: 0.6em 1.3em 0.5em !important;
+  border-radius: 26px;
+  background: var(--fx-osd-bg);
+  box-shadow: var(--fx-osd-rim);
+  -webkit-backdrop-filter: var(--fx-osd-blur);
+  backdrop-filter: var(--fx-osd-blur);
+}
+html.jdx.jdx-flix.jdx-player:not(.jdx-player-glass) .videoOsdBottom :is(.osdTextContainer, .osdTimeText) { text-shadow: none; }
+html.jdx.jdx-flix.jdx-player:not(.jdx-player-glass) .videoOsdBottom .buttons .paper-icon-button-light:not(.btnPause) { filter: none; }
+html.jdx.jdx-flix.jdx-player:not(.jdx-player-glass) .videoOsdBottom .mdl-slider-background-flex { box-shadow: none; }
+html.jdx.jdx-flix.jdx-player .videoOsdBottom .buttons .paper-icon-button-light:not(.btnPause):hover { background: rgba(255, 255, 255, 0.14) !important; }
+
+/* Kopf: Zurück als Glas-Kreis, Titel als Pille, Fenster-Buttons als Pille */
+html.jdx.jdx-flix.jdx-player .osdHeader .MuiToolbar-root > .MuiIconButton-root:first-child,
+html.jdx.jdx-flix.jdx-player .osdHeader .MuiToolbar-root > .MuiTypography-root:not(:empty),
+html.jdx.jdx-flix.jdx-player .osdHeader .jdx-winctl {
+  background: var(--fx-osd-bg) !important;
+  box-shadow: var(--fx-osd-rim);
+  -webkit-backdrop-filter: var(--fx-osd-blur);
+  backdrop-filter: var(--fx-osd-blur);
+  filter: none !important;
+  text-shadow: none !important;
+}
+html.jdx.jdx-flix.jdx-player .osdHeader .MuiToolbar-root > .MuiIconButton-root:first-child { width: 42px; height: 42px; padding: 0; margin-left: 4px; }
+html.jdx.jdx-flix.jdx-player .osdHeader .MuiToolbar-root > .MuiIconButton-root:first-child:hover { background: var(--fx-osd-bg) !important; filter: brightness(1.25) !important; }
+html.jdx.jdx-flix.jdx-player .osdHeader .MuiToolbar-root > .MuiTypography-root:not(:empty) { margin-left: 10px; padding: 0 18px; line-height: 42px; border-radius: 999px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.jdx.jdx-flix.jdx-player .osdHeader .jdx-winctl { height: 42px; padding: 0 4px; border-radius: 999px; }
+html.jdx.jdx-flix.jdx-player .osdHeader .jdx-winctl button { width: 34px; height: 34px; filter: none !important; }
+
+/* Pop-ups im Player: Menüs (Einstellungen, Qualität, Tonspur, Untertitel …) */
+html.jdx.jdx-flix.jdx-player.transparentDocument .actionSheet:not(.previewPopup) {
+  padding: 6px 0;
+  border: 0 !important;
+  border-radius: 22px !important;
+  background: var(--fx-osd-bg) !important;
+  box-shadow: var(--fx-osd-rim) !important;
+  -webkit-backdrop-filter: var(--fx-osd-blur);
+  backdrop-filter: var(--fx-osd-blur);
+  color: #fff;
+}
+html.jdx.jdx-flix.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetTitle { padding: 0.3em 1em 0.1em; font-size: 1rem; font-weight: 700; }
+html.jdx.jdx-flix.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetMenuItem {
+  box-sizing: border-box;
+  width: calc(100% - 12px);
+  margin: 1px 6px;
+  padding: 0.5em 0.9em;
+  border-radius: 14px;
+  color: #fff;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+html.jdx.jdx-flix.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetMenuItem:is(:hover, :focus-visible) { background: rgba(255, 255, 255, 0.13) !important; }
+html.jdx.jdx-flix.jdx-player.transparentDocument .actionSheet:not(.previewPopup) :is(.actionSheetItemText, .actionsheetMenuItemIcon) { color: #fff; }
+html.jdx.jdx-flix.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetItemAsideText { color: rgba(255, 255, 255, 0.6); }
+html.jdx.jdx-flix.jdx-player.transparentDocument .dialogBackdropOpened { opacity: 0.35 !important; }
+
+/* Wiedergabeinformationen */
+html.jdx.jdx-flix.jdx-player .playerStats {
+  top: 5.2em;
+  left: 1.6vw;
+  padding: 0.5em 0.6em 0.7em 1em;
+  border-radius: 22px;
+  color: #fff;
+  background: var(--fx-osd-bg) !important;
+  box-shadow: var(--fx-osd-rim);
+  -webkit-backdrop-filter: var(--fx-osd-blur);
+  backdrop-filter: var(--fx-osd-blur);
+  font-size: 0.9em;
+}
+html.jdx.jdx-flix.jdx-player .playerStats-closeButton { border-radius: 50%; color: #fff; }
+html.jdx.jdx-flix.jdx-player .playerStats-closeButton:hover { background: rgba(255, 255, 255, 0.14); }
+html.jdx.jdx-flix.jdx-player .playerStats-stat-header { padding-top: 0.6em; border-bottom: 1px solid rgba(255, 255, 255, 0.12); font-weight: 700; }
+html.jdx.jdx-flix.jdx-player .playerStats-stat-label { color: rgba(255, 255, 255, 0.62); }
+
+/* Zeit-Blase und Kapitelbild über dem Fortschritt */
+html.jdx.jdx-flix.jdx-player .videoOsdBottom .sliderBubble { border: 0; border-radius: 14px; background: var(--fx-osd-bg); box-shadow: var(--fx-osd-rim); }
+html.jdx.jdx-flix.jdx-player .videoOsdBottom .chapterThumbContainer { border-radius: 14px; box-shadow: var(--fx-osd-rim); }
+
+/* Überspringen (Intro, Abspann …) und Nächste Folge */
+html.jdx.jdx-flix.jdx-player .skip-button {
+  margin-right: 2.4vw;
+  padding: 0.7em 1.5em;
+  border: 0;
+  border-radius: 999px !important;
+  color: #fff !important;
+  font-weight: 600;
+  background: var(--fx-osd-bg) !important;
+  box-shadow: var(--fx-osd-rim);
+  -webkit-backdrop-filter: var(--fx-osd-blur);
+  backdrop-filter: var(--fx-osd-blur);
+}
+html.jdx.jdx-flix.jdx-player .skip-button:hover { background: #fff !important; color: #0b0f17 !important; }
+html.jdx.jdx-flix.jdx-player .upNextDialog {
+  padding: 1em 1.2em;
+  border-radius: 24px;
+  color: #fff;
+  background: var(--fx-osd-bg);
+  box-shadow: var(--fx-osd-rim);
+  -webkit-backdrop-filter: var(--fx-osd-blur);
+  backdrop-filter: var(--fx-osd-blur);
+}
+html.jdx.jdx-flix.jdx-player .upNextDialog .upNextDialog-poster,
+html.jdx.jdx-flix.jdx-player .upNextDialog .upNextDialog-poster * { border-radius: 14px; }
+html.jdx.jdx-flix.jdx-player .upNextDialog-button { border-radius: 999px !important; padding: 0.5em 1.3em; color: #fff !important; background: rgba(255, 255, 255, 0.13) !important; box-shadow: none !important; font-weight: 600; }
+html.jdx.jdx-flix.jdx-player .upNextDialog-button.btnStartNow { color: #0b0f17 !important; background: #fff !important; }
+html.jdx.jdx-flix.jdx-player .upNextDialog-countdownText { color: rgba(255, 255, 255, 0.7); }
+
+/* Episodenliste (Plugin) im selben Block-Stil */
+html.jdx.jdx-flix.jdx-epanel #previewPopup .previewPopup.actionSheet {
+  border: 0;
+  border-radius: 24px;
+  background: var(--fx-osd-bg, var(--fx-popup));
+  box-shadow: var(--fx-osd-rim, 0 24px 60px -20px rgba(0, 0, 0, 0.8));
+}
+html.jdx.jdx-flix.jdx-epanel #previewPopup .selectedListItem { background: rgba(255, 255, 255, 0.14) !important; box-shadow: inset 3px 0 0 #fff; }

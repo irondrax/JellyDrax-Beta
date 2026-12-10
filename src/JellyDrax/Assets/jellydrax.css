@@ -3120,16 +3120,19 @@ html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle {
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle a,
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle .material-icons { color: #fff; }
 
+/* Meine Medien (klein): kleine Blöcke mit derselben Tiefe wie die Rubriken (Verlauf, Lichtkante, Schatten) */
 html.jdx.jdx-flix .homeLibraryButton {
   min-height: 72px;
   border-radius: var(--jdx-radius) !important;
   color: #fff !important;
-  background: var(--fx-tile) !important;
+  background: var(--jdx-block-bg) !important;
   border: 0 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 26px -18px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: var(--jdx-block-shadow) !important;
   font-weight: 500;
+  transition: transform var(--jdx-t) var(--jdx-ease), filter var(--jdx-t) !important;
 }
-html.jdx.jdx-flix .homeLibraryButton:hover { background: var(--fx-tile-hover) !important; }
+html.jdx.jdx-flix .homeLibraryButton:hover { background: var(--jdx-block-bg) !important; filter: brightness(1.14); transform: translateY(-3px); }
+html.jdx-reduce-motion.jdx-flix .homeLibraryButton:hover { transform: none; }
 html.jdx.jdx-flix .homeLibraryIcon { color: #fff; }
 
 html.jdx.jdx-flix .card .cardBox:not(.visualCardBox) .cardScalable {

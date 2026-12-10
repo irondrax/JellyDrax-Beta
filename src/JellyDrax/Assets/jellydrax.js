@@ -446,6 +446,7 @@
   }
 
   function applyAll() {
+    fitGen++;   // Einstellungen geändert: Kartenbreiten neu berechnen (fitCards)
     ensureStyles();
     styleVars.textContent = buildVars();
     styleCustom.textContent = S.customCss || '';
@@ -1096,9 +1097,8 @@
     var tab = homeTab(), uid = userId();
     if (!contOn() || !uid || !api()) { if (CONT.el) CONT.el.remove(); CONT.el = null; CONT.key = ''; return; }
     if (!tab) return;
-    var visible = tab.offsetParent !== null;
     // neu laden: anderer Benutzer, oder die Startseite wird wieder angezeigt (z. B. nach der Wiedergabe)
-    if ((uid !== CONT.key.split('#')[0] || (CONT.stale && visible && Date.now() - CONT.at > 4000)) && !CONT.loading) {
+    if ((uid !== CONT.key.split('#')[0] || (CONT.stale && Date.now() - CONT.at > 4000 && tabShown(tab))) && !CONT.loading) {
       CONT.loading = true; CONT.stale = false;
       loadContinue().then(function (d) { CONT.data = d; }).catch(function (e) { console.warn('[JellyDrax] Weiterschauen', e); CONT.data = null; })
         .then(function () { CONT.loading = false; CONT.at = Date.now(); CONT.key = uid + '#'; if (CONT.el) CONT.el.remove(); CONT.el = null; });
@@ -1179,34 +1179,83 @@
     portrait: { small: [108, 8.6, 172], medium: [130, 11.6, 230], large: [160, 14.2, 280] },
     backdrop: { small: [180, 14.5, 290], medium: [230, 18.7, 370], large: [280, 25, 480] }
   };
+  // Gemessen wird nicht im Takt (tick), sondern im ResizeObserver: Der meldet eine Reihe direkt nach dem Layout
+  // des Browsers (neue Reihe, geänderte Breite), dort kostet das Auslesen der Maße nichts. Im Takt wäre jedes
+  // Auslesen ein erzwungenes Layout, gerade während Jellyfin eine Seite aufbaut. Ändern sich bei gleicher Breite
+  // Art, Größe, Kartenform, Fensterbreite oder die Einstellungen, wird die Reihe neu angemeldet.
+  var fitGen = 0;
+  var fitObserved = [];
+  var fitRO = window.ResizeObserver ? new ResizeObserver(function (entries) {
+    var todo = [];
+    entries.forEach(function (en) {
+      var sc = en.target, w = en.contentRect.width;
+      if (sc.__jdxFitW === w) return;          // nur die Höhe hat sich geändert (z. B. durch die neue Kartenbreite)
+      sc.__jdxFitW = w;
+      if (!sc.__jdxFit || w < 60) return;
+      var wpx = fitMeasure(sc, sc.__jdxFit);
+      if (wpx) todo.push([sc, wpx, sc.__jdxFitWant]);
+    });
+    // Schreiben erst im nächsten Frame: Die neue Kartenbreite ändert die Höhe der Reihe; direkt im Callback
+    // gäbe das eine ResizeObserver-Schleife
+    if (todo.length) requestAnimationFrame(function () {
+      todo.forEach(function (t) { if (t[0].__jdxFit && t[0].isConnected) fitApply(t[0], t[1], t[2]); });
+    });
+  }) : null;
   function fitCards(tab) {
+    // Reihen, die Jellyfin entfernt hat, nicht weiter beobachten
+    if (fitObserved.length) fitObserved = fitObserved.filter(function (sc) { if (sc.isConnected) return true; fitRO.unobserve(sc); sc.__jdxFitObs = false; return false; });
     var detail = tab.classList.contains('itemDetailPage');
     var on = detail ? !!(THEMES[S.theme] && THEMES[S.theme].flix) : !!S.home.blocks;
     tab.querySelectorAll('.verticalSection .emby-scroller').forEach(function (sc) {
       var sec = sc.closest('.verticalSection');
       var card = sc.querySelector('.card');
       var use = on && sec && (detail || sec.hasAttribute('data-jdx-kind')) && !!card;
-      if (!use) { if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
-      var shape = /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop';
-      var t = FIT_TARGET[shape][sec.getAttribute('data-jdx-size') || 'medium'] || FIT_TARGET[shape].medium;
-      var target = Math.min(t[2], Math.max(t[0], window.innerWidth * t[1] / 100));
-      var inner = sc.querySelector('.itemsContainer') || sc;
-      var cs = getComputedStyle(sc), ci = getComputedStyle(inner);
-      var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      if (inner !== sc) avail -= parseFloat(ci.paddingLeft) + parseFloat(ci.paddingRight);
-      if (avail < 60) return;
-      // Anzahl wie Jellyfins Kartengröße (gerundet). Der Abstand zwischen den Karten steckt in der Karte
-      // (rechter Rand der cardBox). Die Breite wird leicht aufgerundet: Die nächste Karte beginnt dann
-      // sicher hinter dem Rand (auch bei Windows-Skalierung) und ragt nicht herein; abgeschnitten wird
-      // höchstens der leere Abstand rechts der letzten Karte.
-      var n = Math.max(1, Math.round(avail / target));
-      // „Meine Medien“ bricht um: dort muss die Reihe genau passen (abrunden), sonst rutscht eine Karte nach unten
-      var wraps = ci.flexWrap === 'wrap';
-      var w = wraps ? Math.floor(avail / n * 100) / 100 - 0.01 : Math.ceil((avail + 1) / n * 100) / 100;
-      var wpx = w.toFixed(2) + 'px';
-      if (sc.style.getPropertyValue('--jdx-cw') !== wpx) sc.style.setProperty('--jdx-cw', wpx);
-      sc.classList.add('jdx-fit');
+      if (!use) { sc.__jdxFit = null; sc.__jdxFitKey = ''; if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
+      var fit = { shape: /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop', size: sec.getAttribute('data-jdx-size') || 'medium' };
+      var key = fit.shape + '|' + fit.size + '|' + (sec.getAttribute('data-jdx-kind') || '') + '|' + window.innerWidth + '|' + fitGen;
+      sc.__jdxFit = fit;
+      sc.__jdxFitWant = key;
+      if (sc.__jdxFitKey === key) return;
+      // Neue Reihe: Der ResizeObserver meldet sie nach dem nächsten Layout
+      if (fitRO && !sc.__jdxFitObs) { sc.__jdxFitObs = true; sc.__jdxFitW = undefined; fitObserved.push(sc); fitRO.observe(sc); return; }
+      if (fitRO) {
+        // Ohne Breite (ausgeblendet) oder Meldung steht noch aus: Der ResizeObserver rechnet, sobald sie da ist
+        if (!(sc.__jdxFitW >= 60)) return;
+        // Jellyfin leert und füllt Reihen beim Zurückkehren zur Startseite neu: bei gleicher Breite und gleichem
+        // Schlüssel den letzten Wert übernehmen
+        if (sc.__jdxFitLast && sc.__jdxFitLast[0] === key && sc.__jdxFitLast[1] === sc.__jdxFitW) { fitApply(sc, sc.__jdxFitLast[2], key); return; }
+        // Sonst neu anmelden: Der ResizeObserver meldet die Reihe dann nach dem nächsten Layout erneut
+        sc.__jdxFitW = undefined; fitRO.unobserve(sc); fitRO.observe(sc);
+        return;
+      }
+      var wpx = fitMeasure(sc, fit);
+      if (wpx) fitApply(sc, wpx, key);
     });
+  }
+  // Kartenbreite für eine Reihe ausrechnen (liest nur); null, solange die Reihe keine Breite hat
+  function fitMeasure(sc, fit) {
+    var t = FIT_TARGET[fit.shape][fit.size] || FIT_TARGET[fit.shape].medium;
+    var target = Math.min(t[2], Math.max(t[0], window.innerWidth * t[1] / 100));
+    var inner = sc.querySelector('.itemsContainer') || sc;
+    var cs = getComputedStyle(sc), ci = getComputedStyle(inner);
+    var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (inner !== sc) avail -= parseFloat(ci.paddingLeft) + parseFloat(ci.paddingRight);
+    if (avail < 60) return null;
+    // Anzahl wie Jellyfins Kartengröße (gerundet). Der Abstand zwischen den Karten steckt in der Karte
+    // (rechter Rand der cardBox). Die Breite wird leicht aufgerundet: Die nächste Karte beginnt dann
+    // sicher hinter dem Rand (auch bei Windows-Skalierung) und ragt nicht herein; abgeschnitten wird
+    // höchstens der leere Abstand rechts der letzten Karte.
+    var n = Math.max(1, Math.round(avail / target));
+    // „Meine Medien“ bricht um: dort muss die Reihe genau passen (abrunden), sonst rutscht eine Karte nach unten
+    var wraps = ci.flexWrap === 'wrap';
+    var w = wraps ? Math.floor(avail / n * 100) / 100 - 0.01 : Math.ceil((avail + 1) / n * 100) / 100;
+    return w.toFixed(2) + 'px';
+  }
+  function fitApply(sc, wpx, key) {
+    if (sc.style.getPropertyValue('--jdx-cw') !== wpx) sc.style.setProperty('--jdx-cw', wpx);
+    if (!sc.classList.contains('jdx-fit')) sc.classList.add('jdx-fit');
+    sc.__jdxFitKey = key;
+    sc.__jdxFitLast = [key, sc.__jdxFitW, wpx];
   }
 
   // ======================================================== Player-Steuerleiste
@@ -1788,6 +1837,9 @@
     var page = document.querySelector('#indexPage:not(.hide)');
     return page ? page.querySelector('#homeTab') : null;
   }
+  // Startseite sichtbar (aktive Registerkarte, Seite nicht ausgeblendet)? Über die Klassen statt offsetParent:
+  // Das erzwingt kein Layout, wenn der Takt läuft, während Jellyfin gerade eine Seite aufbaut.
+  function tabShown(tab) { return !!tab && tab.classList.contains('is-active') && !tab.closest('.hide'); }
 
   function imageUrl(item, type, opts) {
     var a = api();
@@ -2429,7 +2481,7 @@
   function refreshMediaBar(force) {
     var m = S.mediaBar;
     var tab = homeTab();
-    MB.visible = !!(tab && tab.offsetParent !== null && MB.el && MB.el.offsetParent !== null);
+    MB.visible = !!(MB.el && tabShown(tab) && tab.contains(MB.el));
     if (!m.enabled || !userId()) { if (MB.el) removeMediaBar(); return; }
     if (!tab) { syncPause(); updateHeroHeader(); return; }
 
@@ -2437,7 +2489,7 @@
       if (MB.el) MB.el.remove();
       createMediaBar(tab);
       MB.key = '';
-      MB.visible = tab.offsetParent !== null;
+      MB.visible = tabShown(tab);
     } else if (tab.firstElementChild !== MB.el) {
       tab.insertBefore(MB.el, tab.firstChild);
     }

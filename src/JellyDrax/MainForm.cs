@@ -35,7 +35,8 @@ public sealed class MainForm : Form
     private CoreWebView2Environment? _env;
     private string? _clientScriptId;
     private readonly string _clientJs = LoadResource("jellydrax.js");
-    private readonly string _clientCss = LoadResource("jellydrax.css");
+    // CSS ändert sich zur Laufzeit nicht: einmal als JSON-String aufbereiten statt bei jedem Speichern der Einstellungen
+    private readonly string _clientCssJson = JsonSerializer.Serialize(LoadResource("jellydrax.css"));
     private readonly HttpClient _http;
 
     // Updates
@@ -350,7 +351,7 @@ public sealed class MainForm : Form
         var bootstrap = new StringBuilder()
             .Append("window.__JDX_VERSION__=").Append(JsonSerializer.Serialize(version)).Append(';')
             .Append("window.__JDX_FEATURES__={\"updates\":true,\"frameless\":true};")
-            .Append("window.__JDX_CSS__=").Append(JsonSerializer.Serialize(_clientCss)).Append(';')
+            .Append("window.__JDX_CSS__=").Append(_clientCssJson).Append(';')
             .Append("window.__JDX_SETTINGS__=").Append(_settings.Client?.ToJsonString() ?? "null").Append(";\n")
             .Append(_clientJs)
             .ToString();

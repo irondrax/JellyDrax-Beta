@@ -979,6 +979,10 @@ html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="libraries"] > .emby
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="libraries"] .emby-scroller { overflow: visible !important; }
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="libraries"] .emby-scroller .itemsContainer { flex-wrap: wrap !important; white-space: normal !important; transform: none !important; }
 html.jdx.jdx-blocks.jdx-center-libs #homeTab .verticalSection[data-jdx-kind="libraries"] .emby-scroller .itemsContainer { justify-content: center; }
+/* „Meine Medien“ ohne Unterschrift unter den Karten (der Name steht meist schon im Bild der Bibliothek).
+   Bibliotheken ohne eigenes Bild (Platzhalter-Symbol) behalten ihren Namen */
+#homeTab .verticalSection[data-jdx-kind="libraries"] .card:not(:has(.defaultCardBackground)) :is(.cardFooter, .cardText) { display: none !important; }
+#homeTab .verticalSection[data-jdx-kind="libraries"] .card:not(:has(.defaultCardBackground)) .cardBox-bottompadded { padding-bottom: 0 !important; margin-bottom: 0.9em !important; }
 
 /* Karten-Etikett (z. B. „Nächste Folge“) */
 .jdx-card-chip {

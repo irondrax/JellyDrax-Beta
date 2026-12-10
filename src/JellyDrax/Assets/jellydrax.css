@@ -3385,11 +3385,11 @@ html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixneon"] {
 /* Graphit: neutrales Grau ohne Farbflächen, glatter grauer Hintergrund (bgImage). Die graue
    Glasscheibe ist transparent; Blöcke deckend dunkelgrau */
 html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixgraphite"] {
-  --fx-pane-bg: linear-gradient(160deg, rgba(74, 76, 80, 0.42) 0%, rgba(52, 53, 57, 0.5) 50%, rgba(64, 66, 70, 0.46) 100%);
+  --fx-pane-bg: linear-gradient(160deg, rgba(96, 98, 103, 0.42) 0%, rgba(74, 76, 80, 0.5) 50%, rgba(86, 88, 93, 0.46) 100%);
   --fx-pane-blur: none;
   --fx-pane-rim: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -24px 60px -40px rgba(255, 255, 255, 0.1);
   --fx-pane-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.9);
-  --fx-head-bg: rgba(36, 37, 40, 0.78);
+  --fx-head-bg: rgba(48, 49, 53, 0.8);
   --fx-popup: rgba(38, 39, 42, 0.94);
   --fx-tint-reco: 30, 31, 34;
   --fx-tint-stage: 38, 39, 43;

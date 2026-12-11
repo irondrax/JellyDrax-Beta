@@ -234,6 +234,19 @@ html.jdx .cardBox.visualCardBox {
   border-radius: var(--jdx-radius) !important;
 }
 
+/* Play-Button auf Karten: beim Überfahren der Karte zurückhaltend (verdeckt wenig vom Bild),
+   direkt darauf nur etwas größer (Jellyfin: 1,4-fach) im bisherigen hellen Glaston */
+html.jdx .card .cardOverlayContainer > .cardOverlayFab-primary {
+  background-color: rgba(0, 0, 0, 0.3) !important;
+  color: rgba(255, 255, 255, 0.85);
+  transition: transform calc(0.2s * var(--jdx-speed)), background-color calc(0.2s * var(--jdx-speed)), color calc(0.2s * var(--jdx-speed));
+}
+html.jdx .card .cardOverlayContainer > .cardOverlayFab-primary:hover {
+  transform: scale(1.15);
+  background-color: rgba(var(--jdx-accent-rgb, 255, 255, 255), 0.2) !important;   /* heller Glaston wie bisher */
+  color: #fff;
+}
+
 html.jdx .cardText-first { color: var(--jdx-text); }
 html.jdx .cardText-secondary { color: var(--jdx-muted); }
 

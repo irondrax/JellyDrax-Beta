@@ -1416,7 +1416,7 @@
       var kind = sec.getAttribute('data-jdx-kind') || '';
       var fit = { shape: /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop', size: sec.getAttribute('data-jdx-size') || 'medium', kind: kind };
       // „Meine Medien“ steht immer in einer Reihe: die Kartenbreite hängt dort von der Anzahl der Bibliotheken ab
-      var key = fit.shape + '|' + fit.size + '|' + kind + '|' + window.innerWidth + '|' + fitGen + (kind === 'libraries' ? '|' + sc.querySelectorAll('.card').length : kind === 'latest' ? '|' + sc.querySelectorAll('.card:not(.jdx-old)').length : '');
+      var key = fit.shape + '|' + fit.size + '|' + kind + '|' + window.innerWidth + '|' + fitGen + (kind === 'libraries' ? '|' + sc.querySelectorAll('.card').length : kind === 'latest' ? '|' + sc.querySelectorAll('.card:not(.jdx-old)').length + (sec.parentElement && sec.parentElement.classList.contains('jdx-latest-row') ? '|row' : '|solo') : '');
       sc.__jdxFit = fit;
       sc.__jdxFitWant = key;
       if (sc.__jdxFitKey === key) return;
@@ -1463,6 +1463,8 @@
   function fitMeasure(sc, fit) {
     var t = FIT_TARGET[fit.shape][fit.size] || FIT_TARGET[fit.shape].medium;
     var target = Math.min(t[2], Math.max(t[0], window.innerWidth * t[1] / 100));
+    // gemeinsame Reihe „Kürzlich hinzugefügt“: kompakter, Karten etwa 25 % kleiner
+    if (fit.kind === 'latest' && sc.parentElement && sc.closest('.jdx-latest-row')) target *= 0.75;
     var inner = sc.querySelector('.itemsContainer') || sc;
     var cs = getComputedStyle(sc), ci = getComputedStyle(inner);
     var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);

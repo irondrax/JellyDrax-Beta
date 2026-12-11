@@ -969,7 +969,7 @@ html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContai
    liegt über dem oberen Rand des Blocks (gleiche feste Höhe --jdx-lhead). Ältere Titel als das Zeitlimit blendet
    das Skript aus. */
 #homeTab .verticalSection.jdx-latest-empty, #homeTab .card.jdx-old { display: none !important; }
-html.jdx.jdx-blocks #homeTab { --jdx-lhead: 3.1rem; }
+html.jdx.jdx-blocks #homeTab { --jdx-lhead: 2.5rem; }
 html.jdx.jdx-blocks #homeTab .jdx-latest-head {
   --jdx-bpad: clamp(6px, 0.55vw, 10px);
   position: relative;
@@ -992,7 +992,7 @@ html.jdx.jdx-blocks #homeTab .jdx-latest-row {
   flex-wrap: nowrap;
   justify-content: safe center;
   align-items: flex-start;
-  column-gap: 1.6em;
+  column-gap: 1.1em;
   margin: 0 3.3vw var(--jdx-block-gap);
   padding: var(--jdx-lhead) var(--jdx-bpad) 0.1em;
   border-radius: calc(var(--jdx-radius) * 1.4);
@@ -1015,11 +1015,15 @@ html.jdx.jdx-blocks #homeTab .jdx-latest-row > .verticalSection[data-jdx-kind]:n
   overflow: visible;
 }
 html.jdx.jdx-blocks #homeTab .jdx-latest-row > .verticalSection > .emby-scrollbuttons { display: none !important; }
+/* kompakt: Gruppennamen ohne Abstände, weniger Luft über den Karten, kleinere Kartentexte */
+html.jdx.jdx-blocks #homeTab .jdx-latest-row > .verticalSection[data-jdx-kind]:not(.hide) > .sectionTitleContainer { margin: 0 !important; padding-top: 0.2em !important; padding-bottom: 0 !important; min-height: 0; }
+html.jdx.jdx-blocks:not([data-jdx-hover="none"]) #homeTab .jdx-latest-row > .verticalSection[data-jdx-kind] .emby-scroller { padding-top: 6px; margin-top: -4px; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row .cardText { font-size: 0.85em; }
 /* Gruppen „Neu in einer Sammlung“ (vom Skript): Titel-Link wie bei Jellyfins Rubriken */
 #homeTab .jdx-coll-section .sectionTitleTextButton { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 /* Bibliotheksname statt „Kürzlich hinzugefügt in …“ */
 html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib] { font-size: 0 !important; gap: 0 !important; }
-html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib]::before { content: attr(data-jdx-lib); font-size: 1.05rem; font-weight: 500; opacity: 0.75; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib]::before { content: attr(data-jdx-lib); font-size: 0.9rem; font-weight: 500; opacity: 0.75; }
 html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib]::after { display: none; }
 
 /* Die Leiste zeigt keine Scroll-Linie (Jellyfin blendet sie sonst unten als Strich ein) */

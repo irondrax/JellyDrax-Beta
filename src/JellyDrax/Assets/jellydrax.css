@@ -3191,6 +3191,8 @@ html.jdx.jdx-flix :is(.emby-scrollbuttons, .jdx-genre-arrows) {
 }
 html.jdx.jdx-flix .emby-scrollbuttons { padding-right: 0 !important; min-width: 0; top: 1.05em; }
 html.jdx.jdx-flix .emby-scrollbuttons:not(:has(> .emby-scrollbuttons-button:not(.hide))) { display: none; }
+/* eigene Pfeile ausblenden, wenn die Reihe nichts zum Blättern hat (jdx-noscroll setzt das Skript) */
+html.jdx .verticalSection.jdx-noscroll .jdx-genre-arrows { display: none !important; }
 html.jdx.jdx-flix :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) {
   flex: 0 0 46px;
   box-sizing: border-box;

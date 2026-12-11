@@ -170,6 +170,13 @@
   // WebView2 (Windows) oder Electron-Preload (Linux)
   const HOST = (window.chrome && window.chrome.webview) || window.jdxHost || null;
   const post = (m) => HOST && HOST.postMessage(m);
+  // Tastenkürzel des Fensters (Vollbild, Neu laden, Entwicklertools) an das Programm geben
+  window.addEventListener("keydown", function (e) {
+    const fs = e.code === "F11" || (e.altKey && !e.ctrlKey && !e.shiftKey && (e.code === "Enter" || e.code === "NumpadEnter"));
+    if (e.repeat || !(fs || e.code === "F5" || e.code === "F12" || (e.ctrlKey && e.shiftKey && (e.code === "KeyS" || e.code === "KeyI")))) return;
+    e.preventDefault();
+    post({ jdx: "win", action: "key", code: e.code, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey });
+  }, true);
   let busy = false;
 
   function setMsg(text, kind, spin) {

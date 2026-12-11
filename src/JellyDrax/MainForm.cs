@@ -964,6 +964,9 @@ public sealed class MainForm : Form
             case "menu":
                 ShowWindowMenu();
                 break;
+            case "key":
+                HandleWebHotkey(msg);
+                break;
             case "set-frameless":
                 if (msg["value"] is JsonValue v && v.TryGetValue<bool>(out var on)) SetFrameless(on);
                 break;
@@ -973,34 +976,82 @@ public sealed class MainForm : Form
     // ---------------------------------------------------------- Tastenkürzel
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        => HandleHotkey(keyData) || base.ProcessCmdKey(ref msg, keyData);
+
+    // Hat die Webseite den Fokus, meldet sie die Tasten zusätzlich selbst (jdx: "win", action: "key"), weil sie
+    // nicht immer bis ProcessCmdKey durchgereicht werden. Kommt dieselbe Taste auf beiden Wegen an, zählt sie einmal.
+    private Keys _lastHotkey;
+    private long _lastHotkeyAt;
+
+    private bool HandleHotkey(Keys keyData)
+    {
+        if (!IsHotkey(keyData)) return false;
+        var now = Environment.TickCount64;
+        if (keyData == _lastHotkey && now - _lastHotkeyAt < 300) return true;
+        _lastHotkey = keyData;
+        _lastHotkeyAt = now;
+        RunHotkey(keyData);
+        return true;
+    }
+
+    private bool IsHotkey(Keys keyData) => keyData switch
+    {
+        Keys.F11 or (Keys.Alt | Keys.Enter) or Keys.F5 or (Keys.Control | Keys.F5)
+            or (Keys.Control | Keys.Shift | Keys.S) or (Keys.Control | Keys.Oemcomma)
+            or Keys.F12 or (Keys.Control | Keys.Shift | Keys.I) => true,
+        Keys.Escape => _fullscreen,
+        _ => false,
+    };
+
+    private void HandleWebHotkey(JsonNode msg)
+    {
+        var key = (string?)msg["code"] switch
+        {
+            "F11" => Keys.F11,
+            "F5" => Keys.F5,
+            "F12" => Keys.F12,
+            "Enter" or "NumpadEnter" => Keys.Enter,
+            "Escape" => Keys.Escape,
+            "KeyS" => Keys.S,
+            "KeyI" => Keys.I,
+            _ => Keys.None,
+        };
+        if (key == Keys.None) return;
+        bool Flag(string name) => msg[name] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+        if (Flag("ctrl")) key |= Keys.Control;
+        if (Flag("shift")) key |= Keys.Shift;
+        if (Flag("alt")) key |= Keys.Alt;
+        HandleHotkey(key);
+    }
+
+    private void RunHotkey(Keys keyData)
     {
         switch (keyData)
         {
             case Keys.F11:
             case Keys.Alt | Keys.Enter:
                 ToggleFullscreen();
-                return true;
-            case Keys.Escape when _fullscreen:
+                break;
+            case Keys.Escape:
                 ToggleFullscreen();
-                return true;
+                break;
             case Keys.F5:
                 if (_onLocalPage) GoToServer(); else _core?.Reload();
-                return true;
+                break;
             case Keys.Control | Keys.F5:
                 _ = HardReloadAsync(clearCache: false);
-                return true;
+                break;
             case Keys.Control | Keys.Shift | Keys.S:
                 ShowConnectPage();
-                return true;
+                break;
             case Keys.Control | Keys.Oemcomma:
                 ToggleClientSettings();
-                return true;
+                break;
             case Keys.F12:
             case Keys.Control | Keys.Shift | Keys.I:
                 _core?.OpenDevToolsWindow();
-                return true;
+                break;
         }
-        return base.ProcessCmdKey(ref msg, keyData);
     }
 
     private async Task HardReloadAsync(bool clearCache)

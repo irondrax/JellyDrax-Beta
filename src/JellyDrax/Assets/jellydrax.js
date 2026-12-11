@@ -1209,10 +1209,13 @@
     tab.querySelectorAll('.verticalSection .emby-scroller').forEach(function (sc) {
       var sec = sc.closest('.verticalSection');
       var card = sc.querySelector('.card');
+      if (sec) watchArrows(sc, sec);
       var use = on && sec && (detail || sec.hasAttribute('data-jdx-kind')) && !!card;
       if (!use) { sc.__jdxFit = null; sc.__jdxFitKey = ''; if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
       var fit = { shape: /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop', size: sec.getAttribute('data-jdx-size') || 'medium' };
-      var key = fit.shape + '|' + fit.size + '|' + (sec.getAttribute('data-jdx-kind') || '') + '|' + window.innerWidth + '|' + fitGen;
+      var kind = sec.getAttribute('data-jdx-kind') || '';
+      // „Meine Medien“ steht immer in einer Reihe: die Kartenbreite hängt dort von der Anzahl der Bibliotheken ab
+      var key = fit.shape + '|' + fit.size + '|' + kind + '|' + window.innerWidth + '|' + fitGen + (kind === 'libraries' ? '|' + sc.querySelectorAll('.card').length : '');
       sc.__jdxFit = fit;
       sc.__jdxFitWant = key;
       if (sc.__jdxFitKey === key) return;
@@ -1232,6 +1235,29 @@
       if (wpx) fitApply(sc, wpx, key);
     });
   }
+  // Eigene Pfeile (Weiterschauen, Genres) nur zeigen, wenn es in der Reihe etwas zu blättern gibt. Ob erste und letzte
+  // Karte ganz zu sehen sind, meldet ein IntersectionObserver je Reihe – ohne Layout-Abfrage im Takt.
+  function watchArrows(sc, sec) {
+    if (!window.IntersectionObserver || !sec.querySelector('.jdx-genre-arrows')) return;
+    var box = sc.querySelector('.itemsContainer') || sc;
+    var first = box.firstElementChild, last = box.lastElementChild;
+    if (!sc.__jdxIO) {
+      sc.__jdxArr = [null, null];
+      sc.__jdxIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { en.target.__jdxIn = en.intersectionRatio >= 0.97; });
+        var f = sc.__jdxArr[0], l = sc.__jdxArr[1];
+        var none = !f || (!!f.__jdxIn && !!l.__jdxIn);
+        if (sec.classList.contains('jdx-noscroll') !== none) sec.classList.toggle('jdx-noscroll', none);
+      }, { root: sc, threshold: [0.97] });
+    }
+    if (sc.__jdxArr[0] === first && sc.__jdxArr[1] === last && (first || sec.classList.contains('jdx-noscroll'))) return;
+    sc.__jdxIO.disconnect();
+    sc.__jdxArr = [first, last];
+    if (!first) { sec.classList.add('jdx-noscroll'); return; }
+    sc.__jdxIO.observe(first);
+    if (last !== first) sc.__jdxIO.observe(last);
+  }
+
   // Kartenbreite für eine Reihe ausrechnen (liest nur); null, solange die Reihe keine Breite hat
   function fitMeasure(sc, fit) {
     var t = FIT_TARGET[fit.shape][fit.size] || FIT_TARGET[fit.shape].medium;
@@ -1246,8 +1272,14 @@
     // sicher hinter dem Rand (auch bei Windows-Skalierung) und ragt nicht herein; abgeschnitten wird
     // höchstens der leere Abstand rechts der letzten Karte.
     var n = Math.max(1, Math.round(avail / target));
-    // „Meine Medien“ bricht um: dort muss die Reihe genau passen (abrunden), sonst rutscht eine Karte nach unten
+    // „Meine Medien“ bricht um: dort muss die Reihe genau passen (abrunden), sonst rutscht eine Karte nach unten.
+    // Alle Bibliotheken stehen in einer Reihe: bei mehr Bibliotheken als Platz werden die Karten schmaler.
     var wraps = ci.flexWrap === 'wrap';
+    if (wraps) {
+      n = Math.max(n, sc.querySelectorAll('.card').length);
+      // genaue Breite (clientWidth ist auf ganze Pixel gerundet und kann einen halben Pixel zu viel melden)
+      if (inner !== sc) avail = Math.min(avail, inner.getBoundingClientRect().width - parseFloat(ci.paddingLeft) - parseFloat(ci.paddingRight));
+    }
     var w = wraps ? Math.floor(avail / n * 100) / 100 - 0.01 : Math.ceil((avail + 1) / n * 100) / 100;
     return w.toFixed(2) + 'px';
   }
@@ -3269,6 +3301,20 @@
   window.addEventListener('scroll', updateHeroHeader, { passive: true });
   window.addEventListener('resize', function () { updatePull(); var ht = homeTab(); if (ht) fitCards(ht); });
   document.addEventListener('visibilitychange', syncPause);
+  // Tastenkürzel des Fensters (Vollbild, Neu laden, Entwicklertools …) an das Programm geben: Hat die Seite den
+  // Fokus, kommen die Tasten sonst nicht immer beim Fenster an. Doppelte Meldungen fängt das Programm ab.
+  var HOST_KEYS = { F11: 1, F5: 1, F12: 1, Enter: 2, NumpadEnter: 2, KeyS: 3, KeyI: 3, Escape: 4 };
+  window.addEventListener('keydown', function (e) {
+    var k = HOST_KEYS[e.code];
+    if (!k || !HOST || e.repeat) return;
+    if (k === 2 && !(e.altKey && !e.ctrlKey && !e.shiftKey)) return;   // Alt+Enter: Vollbild
+    if (k === 3 && !(e.ctrlKey && e.shiftKey && !e.altKey)) return;     // Strg+Umschalt+S / I
+    // Esc beendet nur das Fenster-Vollbild (F11); Video-Vollbild und Einstellungsfenster behandeln Esc selbst
+    if (k === 4 && !(WIN.fullscreen && !document.fullscreenElement && !document.getElementById('jdx-settings'))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    hostPost({ jdx: 'win', action: 'key', code: e.code, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey });
+  }, true);
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === ',') { e.preventDefault(); window.JellyDrax.toggleSettings(); }
     else if (e.key === 'Escape' && document.getElementById('jdx-settings')) { e.preventDefault(); e.stopPropagation(); closeSettings(); }

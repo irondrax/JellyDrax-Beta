@@ -1168,6 +1168,99 @@
       .then(function () { LATEST.loading[lib] = false; tick(); });
   }
 
+  // Neu in einer Sammlung: Jellyfin speichert nicht, wann ein Titel einer Sammlung hinzugefügt wurde. JellyDrax merkt
+  // sich je Sammlung (Etag, ändert sich bei jeder Änderung der Sammlung) die enthaltenen Titel mit dem Zeitpunkt,
+  // an dem sie zuerst darin waren. Beim ersten Mal gilt der Inhalt als bekannt – außer die Sammlung selbst ist neu.
+  // Titel, die auch neu in ihrer Bibliothek sind, stehen schon in deren Gruppe und kommen hier nicht noch einmal.
+  var COLL = { at: 0, days: -1, loading: false, groups: [], key: '' };
+  function collDays() { return +(S.home.sections.latest && S.home.sections.latest.maxDays) || 30; }
+  function loadCollNew() {
+    var a = api(), uid = userId(), days = collDays();
+    if (COLL.loading || !a || !uid || (COLL.days === days && Date.now() - COLL.at < 5 * 60 * 1000)) return;
+    COLL.loading = true;
+    var storeKey = 'jellydrax-coll-' + uid, store;
+    try { store = JSON.parse(localStorage.getItem(storeKey) || 'null') || {}; } catch (e) { store = {}; }
+    var now = Date.now(), cutoff = now - days * 864e5, boxes = [];
+    a.getItems(uid, { IncludeItemTypes: 'BoxSet', Recursive: true, Fields: 'Etag,DateCreated', EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false })
+      .then(function (r) {
+        boxes = r && r.Items || [];
+        var ids = {};
+        boxes.forEach(function (b) { ids[b.Id] = 1; });
+        Object.keys(store).forEach(function (id) { if (!ids[id]) delete store[id]; });
+        var changed = boxes.filter(function (b) { return !store[b.Id] || store[b.Id].e !== b.Etag; });
+        // Inhalte nur geänderter Sammlungen holen, höchstens vier Anfragen gleichzeitig
+        var next = 0;
+        function worker() {
+          var b = changed[next++];
+          if (!b) return Promise.resolve();
+          return a.getItems(uid, { ParentId: b.Id, Fields: 'DateCreated', EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false }).then(function (cr) {
+            var old = store[b.Id], m = {};
+            var base = old ? now : (Date.parse(b.DateCreated) >= cutoff ? Date.parse(b.DateCreated) : 0);
+            (cr && cr.Items || []).forEach(function (it) { m[it.Id] = old && it.Id in old.m ? old.m[it.Id] : base; });
+            store[b.Id] = { e: b.Etag, m: m };
+          }, function () { /* diese Sammlung beim nächsten Mal erneut */ }).then(worker);
+        }
+        return Promise.all([worker(), worker(), worker(), worker()]);
+      })
+      .then(function () {
+        try { localStorage.setItem(storeKey, JSON.stringify(store)); } catch (e) { /* ohne Speicher: beim nächsten Start alles bekannt */ }
+        var want = {}, list = [];
+        boxes.forEach(function (b) {
+          var m = store[b.Id] && store[b.Id].m || {};
+          Object.keys(m).forEach(function (id) {
+            if (m[id] < cutoff) return;
+            if (!want[id]) list.push(id);
+            (want[id] = want[id] || []).push(b);
+          });
+        });
+        if (!list.length) return [];
+        return a.getItems(uid, { Ids: list.slice(0, 200).join(','), Fields: 'PrimaryImageAspectRatio,ProductionYear,EndDate,Status,DateCreated', ImageTypeLimit: 1, EnableImageTypes: 'Primary,Backdrop,Thumb', EnableUserData: true })
+          .then(function (r) {
+            var groups = [];
+            (r && r.Items || []).forEach(function (it) {
+              if (Date.parse(it.DateCreated) >= cutoff) return;
+              (want[it.Id] || []).forEach(function (b) {
+                var g = groups.filter(function (x) { return x.box.Id === b.Id; })[0];
+                if (!g) groups.push(g = { box: b, items: [], at: 0 });
+                g.items.push(it);
+                g.at = Math.max(g.at, store[b.Id].m[it.Id]);
+              });
+            });
+            groups.sort(function (x, y) { return y.at - x.at; });
+            groups.forEach(function (g) { g.items.sort(function (x, y) { return store[g.box.Id].m[y.Id] - store[g.box.Id].m[x.Id]; }); });
+            return groups;
+          });
+      })
+      .then(function (groups) {
+        COLL.groups = groups;
+        COLL.key = groups.map(function (g) { return g.box.Id + ':' + g.items.map(function (it) { return it.Id; }).join(','); }).join('|');
+        COLL.at = Date.now(); COLL.days = days;
+      }, function (e) { console.warn('[JellyDrax] Neu in Sammlungen', e); COLL.at = Date.now(); COLL.days = days; })
+      .then(function () { COLL.loading = false; tick(); });
+  }
+  // Gruppen „Sammlung · Name“ als eigene Rubriken im Container der Kürzlich-Rubriken (am Ende)
+  function collSections(box) {
+    var mine = Array.prototype.filter.call(box.children, function (x) { return x.classList.contains('jdx-coll-section'); });
+    var want = S.home.blocks ? COLL.key : '';
+    if (box.__jdxCollKey === want && mine.length === (want ? COLL.groups.length : 0)) return;
+    mine.forEach(function (x) { x.remove(); });
+    box.__jdxCollKey = want;
+    if (!want) return;
+    var serverId = api() && api().serverId && api().serverId();
+    COLL.groups.forEach(function (g) {
+      var items = itemsBox();
+      items.textContent = '';
+      g.items.forEach(function (it) { items.appendChild(mediaCard(it, { shape: 'portrait' })); });
+      var name = 'Sammlung · ' + g.box.Name;
+      box.appendChild(el('div', { class: 'verticalSection jdx-coll-section', 'data-coll': g.box.Id }, [
+        el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [
+          el('a', { class: 'sectionTitleTextButton', href: '#/details?id=' + encodeURIComponent(g.box.Id) + '&serverId=' + encodeURIComponent(serverId || '') }, [
+            el('h2', { class: 'sectionTitle sectionTitle-cards', text: name, 'data-jdx-lib': name }), el('span', { class: 'material-icons chevron_right', 'aria-hidden': 'true' })])]),
+        el('div', { class: 'jdx-genre-scroller emby-scroller' }, [items])
+      ]));
+    });
+  }
+
   // Alle Rubriken „Kürzlich hinzugefügt in …“ stehen zusammen in einem Block „Kürzlich hinzugefügt“ in einer Reihe
   // zum Blättern, jede Bibliothek als Gruppe mit ihrem Namen. Jellyfins Rubriken bleiben dabei an ihrem Platz
   // (verschoben würden sich ihre Pfeile neu einhängen und Fehler werfen): Ihr gemeinsamer Container wird per CSS
@@ -1189,10 +1282,12 @@
       if (boxes.indexOf(sec.parentElement) < 0) boxes.push(sec.parentElement);
     });
     tab.querySelectorAll('.jdx-latest-row').forEach(function (box) { if (boxes.indexOf(box) < 0) boxes.push(box); });
-    boxes.forEach(function (box) {
+    if (boxes.length && S.home.blocks) loadCollNew();
+    boxes.forEach(function (box, i) {
+      if (i === 0) collSections(box);
       var secs = Array.prototype.filter.call(box.children, function (x) { return x.getAttribute('data-jdx-kind') === 'latest'; });
       var shown = secs.filter(function (sec) { return !sec.classList.contains('hide') && !sec.classList.contains('jdx-latest-empty'); });
-      var on = !!S.home.blocks && shown.length >= 2;
+      var on = !!S.home.blocks && shown.length >= 1;
       var head = box.__jdxHead;
       if (box.classList.contains('jdx-latest-row') !== on) box.classList.toggle('jdx-latest-row', on);
       if (!on) {

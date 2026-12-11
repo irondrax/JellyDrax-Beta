@@ -121,6 +121,7 @@
     },
     home: {
       blocks: false,
+      compact: false,      // Kompakt-Modus: kleinere Karten und Überschriften, engere Abstände
       continue: { merge: true, style: 'stacked', shape: 'backdrop', tab: 'resume' },
       sections: {
         continue: { size: 'medium', titles: true },
@@ -441,6 +442,7 @@
     r.classList.toggle('jdx-hide-first-title', !!S.hideFirstTitle);
     r.classList.toggle('jdx-center-libs', !!S.centerLibraries);
     r.classList.toggle('jdx-blocks', !!S.home.blocks);
+    r.classList.toggle('jdx-compact-home', !!S.home.compact);
     r.setAttribute('data-jdx-hover', S.hover);
     r.setAttribute('data-jdx-page', S.pageAnim);
   }
@@ -1463,8 +1465,9 @@
   function fitMeasure(sc, fit) {
     var t = FIT_TARGET[fit.shape][fit.size] || FIT_TARGET[fit.shape].medium;
     var target = Math.min(t[2], Math.max(t[0], window.innerWidth * t[1] / 100));
-    // gemeinsame Reihe „Kürzlich hinzugefügt“: kompakter, Karten etwa 25 % kleiner
-    if (fit.kind === 'latest' && sc.parentElement && sc.closest('.jdx-latest-row')) target *= 0.75;
+    // kompakt: gemeinsame Reihe „Kürzlich hinzugefügt“ immer, die übrigen Rubriken der Startseite im Kompakt-Modus
+    // (Einstellung) – Karten etwa 25 % kleiner. „Meine Medien“ füllt ohnehin genau eine Reihe.
+    if (fit.kind === 'latest' ? !!sc.closest('.jdx-latest-row') : S.home.compact && fit.kind && fit.kind !== 'libraries') target *= 0.75;
     var inner = sc.querySelector('.itemsContainer') || sc;
     var cs = getComputedStyle(sc), ci = getComputedStyle(inner);
     var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -3254,6 +3257,7 @@
     } else if (activeTab === 'home') {
       add(el('h3', { text: 'Darstellung' }));
       add(row('Rubriken als Glas-Blöcke', 'Jede Rubrik steht auf einer eigenen abgerundeten Glasfläche statt durchgehend auf dem Hintergrund', toggleCtl('home.blocks')));
+      add(row('Kompakt-Modus', 'Die ganze Startseite rückt enger zusammen: etwa 25 % kleinere Karten, kleinere Überschriften und Kartentexte, weniger Abstand zwischen den Rubriken. Mehr Titel pro Reihe.', toggleCtl('home.compact')));
       add(row('Scrollleiste ausblenden', 'Scrollen per Mausrad und Touchpad bleibt möglich', toggleCtl('hideScrollbar')));
       add(el('h3', { text: 'Meine Medien' }));
       add(row('Rubriken-Reihe zentrieren', 'Die Bibliotheks-Buttons unter der Media Bar mittig ausrichten', toggleCtl('centerLibraries')));

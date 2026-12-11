@@ -1015,10 +1015,27 @@ html.jdx.jdx-blocks #homeTab .jdx-latest-row > .verticalSection[data-jdx-kind]:n
   overflow: visible;
 }
 html.jdx.jdx-blocks #homeTab .jdx-latest-row > .verticalSection > .emby-scrollbuttons { display: none !important; }
-/* kompakt: Gruppennamen ohne Abstände, weniger Luft über den Karten, kleinere Kartentexte */
+/* kompakt: Gruppennamen ohne Abstände, weniger Luft über den Karten, kleinere Kartentexte (Karten: fitMeasure) */
 html.jdx.jdx-blocks #homeTab .jdx-latest-row > .verticalSection[data-jdx-kind]:not(.hide) > .sectionTitleContainer { margin: 0 !important; padding-top: 0.2em !important; padding-bottom: 0 !important; min-height: 0; }
 html.jdx.jdx-blocks:not([data-jdx-hover="none"]) #homeTab .jdx-latest-row > .verticalSection[data-jdx-kind] .emby-scroller { padding-top: 6px; margin-top: -4px; }
 html.jdx.jdx-blocks #homeTab .jdx-latest-row .cardText { font-size: 0.85em; }
+
+/* Kompakt-Modus der Startseite (Einstellung): weniger Abstand zwischen und in den Rubriken, kleinere Überschriften
+   und Kartentexte; die Karten selbst verkleinert das Skript (fitMeasure, etwa 25 %) */
+html.jdx.jdx-compact-home #homeTab { --jdx-block-gap: 0.8em; }
+html.jdx.jdx-compact-home #homeTab .sectionTitle:not([data-jdx-lib]) { font-size: 1.15rem; }
+html.jdx.jdx-compact-home #homeTab .cardText { font-size: 0.85em; }
+html.jdx.jdx-compact-home #homeTab .verticalSection .sectionTitleContainer { margin-bottom: 0 !important; }
+html.jdx.jdx-blocks.jdx-compact-home #homeTab .verticalSection[data-jdx-kind]:not(.hide):not(.jdx-merged-away) { padding-top: 0.2em; }
+html.jdx.jdx-blocks.jdx-compact-home:not([data-jdx-hover="none"]) #homeTab .verticalSection[data-jdx-kind] .emby-scroller { padding-top: 6px; margin-top: -4px; }
+/* Top 10: niedrigere Zeilen, kleineres Poster */
+html.jdx.jdx-compact-home .jdx-top-card-body { grid-template-columns: minmax(0, 1fr) clamp(110px, 10vw, 180px); gap: 8px clamp(12px, 1.1vw, 18px); padding: clamp(10px, 1vw, 16px); }
+html.jdx.jdx-compact-home .jdx-top-card-title { font-size: clamp(1.05rem, 1.15vw, 1.3rem); }
+html.jdx.jdx-compact-home .jdx-top-rank-list { gap: 4px; }
+html.jdx.jdx-compact-home .jdx-top-line { min-height: 32px; }
+html.jdx.jdx-compact-home .jdx-top-line-title { font-size: 0.88rem; }
+html.jdx.jdx-compact-home .jdx-top-line-rank { font-size: 1.05rem; }
+html.jdx.jdx-compact-home .jdx-top-line:first-child .jdx-top-line-rank { font-size: 1.25rem; }
 /* Gruppen „Neu in einer Sammlung“ (vom Skript): Titel-Link wie bei Jellyfins Rubriken */
 #homeTab .jdx-coll-section .sectionTitleTextButton { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 /* Bibliotheksname statt „Kürzlich hinzugefügt in …“ */

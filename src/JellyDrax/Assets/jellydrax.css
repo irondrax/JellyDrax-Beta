@@ -963,14 +963,54 @@ html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContai
 /* Abstand zum Titel als Außenabstand: ein Innenabstand läge unter dem Pillen-Hintergrund und machte den linken Pfeil länger */
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContainer > :has(+ :is(.jdx-genre-arrows, .jdx-cont-arrows)) { margin-right: 1.5em; }
 
-/* „Kürzlich hinzugefügt“: Rubriken mit wenigen Titeln (jdx-compact) nur so breit wie ihre Karten, nebeneinander;
-   volle Rubriken weiter über die ganze Breite (davor). Ältere Titel als das Zeitlimit blendet das Skript aus. */
-html.jdx.jdx-blocks #homeTab div:has(> .verticalSection[data-jdx-kind="latest"]) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--jdx-block-gap); padding-left: 3.3vw; padding-right: 3.3vw; }
-html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="latest"]:not(.hide):not(.jdx-merged-away) { margin-left: 0; margin-right: 0; flex: 1 1 100%; min-width: 0; }
-html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind="latest"].jdx-compact:not(.hide) { flex: 0 1 auto; width: max-content; max-width: 100%; order: 1; }
+/* „Kürzlich hinzugefügt“: Rubriken mit wenigen Titeln (jdx-in-combo) erscheinen zusammen in einem gemeinsamen Block
+   über die ganze Breite, zentriert, jede mit dem Namen ihrer Bibliothek; volle Rubriken stehen davor. Jellyfins
+   Rubriken bleiben im DOM an ihrem Platz: Die vom Skript eingefügte Überschrift (jdx-latest-combo) steht per
+   order hinter den vollen Rubriken, ihre Fläche (::before) reicht von ihr (Lage vom Skript) bis zum Ende des Containers. Ältere Titel als
+   das Zeitlimit blendet das Skript aus. */
 #homeTab .verticalSection.jdx-latest-empty, #homeTab .card.jdx-old { display: none !important; }
-/* schmale Rubrik: kurze Verzierung, damit der Block nicht wegen der Linie breiter als nötig wird */
-html.jdx.jdx-ornament #homeTab .verticalSection.jdx-compact .sectionTitle-cards::after { width: 2.2em; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  column-gap: 1.6em;
+  padding: 0 3.3vw;
+  position: relative;
+  isolation: isolate;
+}
+html.jdx.jdx-blocks #homeTab .jdx-latest-box.jdx-has-combo { padding-bottom: var(--jdx-block-gap); }
+html.jdx.jdx-blocks #homeTab .jdx-latest-box > .verticalSection[data-jdx-kind]:not(.hide):not(.jdx-merged-away) { margin-left: 0; margin-right: 0; flex: 0 0 100%; min-width: 0; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-box > .jdx-latest-combo { flex: 0 0 100%; order: 1; padding: 0; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-combo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: var(--jdx-combo-top, 0);
+  left: 3.3vw;
+  right: 3.3vw;
+  bottom: var(--jdx-block-gap);
+  border-radius: calc(var(--jdx-radius) * 1.4);
+  background: var(--jdx-block-bg);
+  box-shadow: var(--jdx-block-shadow);
+}
+html.jdx.jdx-blocks #homeTab .jdx-latest-combo > .sectionTitleContainer { margin: 0 0 0.15em; padding: 0.35em calc(clamp(6px, 0.55vw, 10px) + 0.6em) 0; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-box > .verticalSection[data-jdx-kind].jdx-in-combo:not(.hide):not(.jdx-merged-away) {
+  order: 2;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+  margin-bottom: 0;
+  padding-top: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html.jdx.jdx-blocks #homeTab .verticalSection.jdx-in-combo > .emby-scrollbuttons { display: none !important; }
+/* Bibliotheksname statt „Kürzlich hinzugefügt in …“ */
+html.jdx.jdx-blocks #homeTab .jdx-in-combo .sectionTitle-cards[data-jdx-lib] { font-size: 0 !important; gap: 0 !important; }
+html.jdx.jdx-blocks #homeTab .jdx-in-combo .sectionTitle-cards[data-jdx-lib]::before { content: attr(data-jdx-lib); font-size: 1.05rem; font-weight: 500; opacity: 0.75; }
+html.jdx.jdx-blocks #homeTab .jdx-in-combo .sectionTitle-cards[data-jdx-lib]::after { display: none; }
 
 /* Die Leiste zeigt keine Scroll-Linie (Jellyfin blendet sie sonst unten als Strich ein) */
 html.jdx #homeTab .verticalSection, html.jdx #homeTab .verticalSection * { scrollbar-width: none; }

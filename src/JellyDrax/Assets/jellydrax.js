@@ -1167,6 +1167,58 @@
       .then(function () { LATEST.loading[lib] = false; tick(); });
   }
 
+  // Rubriken mit wenigen neuen Titeln (jdx-compact, aus fitMeasure) erscheinen zusammen in einem gemeinsamen Block
+  // „Kürzlich hinzugefügt“ über die ganze Breite, zentriert, jede mit dem Namen ihrer Bibliothek. Jellyfins Rubriken
+  // bleiben dabei an ihrem Platz (verschoben würden sich ihre Pfeile neu einhängen und Fehler werfen): Das CSS
+  // stellt sie hinter die vollen Rubriken; die Fläche des Blocks zeichnet die eingefügte Überschrift (::before).
+  // Oberkante der Fläche: Die statische Lage einer absolut gesetzten Fläche folgt in Chrome der DOM-Reihenfolge,
+  // nicht der order – deshalb misst ein ResizeObserver die Überschrift, sobald sich die Höhe des Containers ändert.
+  var comboRO = window.ResizeObserver ? new ResizeObserver(function (entries) {
+    var todo = [];
+    entries.forEach(function (en) {
+      var head = en.target.querySelector(':scope > .jdx-latest-combo');
+      if (head) todo.push([en.target, head.offsetTop + 'px']);
+    });
+    if (todo.length) requestAnimationFrame(function () {
+      todo.forEach(function (t) { if (t[0].style.getPropertyValue('--jdx-combo-top') !== t[1]) t[0].style.setProperty('--jdx-combo-top', t[1]); });
+    });
+  }) : null;
+  function latestCombo(tab) {
+    var boxes = [];
+    tab.querySelectorAll('.verticalSection[data-jdx-kind="latest"]').forEach(function (sec) {
+      if (boxes.indexOf(sec.parentElement) < 0) boxes.push(sec.parentElement);
+    });
+    tab.querySelectorAll('.jdx-latest-box').forEach(function (box) { if (boxes.indexOf(box) < 0) boxes.push(box); });
+    boxes.forEach(function (box) {
+      var secs = Array.prototype.filter.call(box.children, function (x) { return x.getAttribute('data-jdx-kind') === 'latest'; });
+      var pick = !S.home.blocks ? [] : secs.filter(function (sec) {
+        return sec.classList.contains('jdx-compact') && !sec.classList.contains('hide') && !sec.classList.contains('jdx-latest-empty');
+      });
+      var on = pick.length >= 2;
+      if (box.classList.contains('jdx-latest-box') !== !!secs.length) box.classList.toggle('jdx-latest-box', !!secs.length);
+      if (box.classList.contains('jdx-has-combo') !== on) box.classList.toggle('jdx-has-combo', on);
+      var head = box.querySelector(':scope > .jdx-latest-combo');
+      if (on && !head) {
+        box.appendChild(el('div', { class: 'jdx-latest-combo' }, [
+          el('div', { class: 'sectionTitleContainer' }, [el('h2', { class: 'sectionTitle sectionTitle-cards', text: 'Kürzlich hinzugefügt' })])
+        ]));
+        if (comboRO) comboRO.observe(box);
+      } else if (!on && head) {
+        head.remove();
+        if (comboRO) comboRO.unobserve(box);
+        box.style.removeProperty('--jdx-combo-top');
+      }
+      secs.forEach(function (sec) {
+        var inCombo = on && pick.indexOf(sec) >= 0;
+        if (sec.classList.contains('jdx-in-combo') !== inCombo) sec.classList.toggle('jdx-in-combo', inCombo);
+        var h = inCombo && sec.querySelector('.sectionTitle');
+        if (!h) return;
+        var t = h.textContent.trim(), m = /\sin\s+(.+)$/.exec(t), lib = m ? m[1] : t;
+        if (h.getAttribute('data-jdx-lib') !== lib) h.setAttribute('data-jdx-lib', lib);
+      });
+    });
+  }
+
   // ---------------------------------------------------- Rubrik-Stile
   // Jede Rubrik der Startseite bekommt ihre Art (data-jdx-kind) und die eingestellte Kartengröße;
   // das CSS richtet danach Größe, Titel und Glas-Block aus.
@@ -1198,6 +1250,7 @@
     });
     latestFilter(tab);
     fitCards(tab);
+    latestCombo(tab);
     decorateLibraryIcons(tab);
   }
 
@@ -1316,10 +1369,11 @@
     var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     // „Kürzlich hinzugefügt“: Karten so breit wie in einer vollen Rubrik, auch wenn die Rubrik selbst schmal ist
     // (wenige Titel: Rubrik nur so breit wie ihre Karten, siehe jdx-compact)
-    var sec = fit.kind === 'latest' && sc.closest('.verticalSection'), box = sec && sec.parentElement;
-    if (box) {
-      var bs = getComputedStyle(box);
-      avail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight) - (sec.offsetWidth - sc.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var sec = fit.kind === 'latest' && sc.closest('.verticalSection');
+    if (sec) {
+      var box = sec.parentElement, bs = getComputedStyle(box), ks = getComputedStyle(sec);
+      avail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight) - parseFloat(ks.marginLeft) - parseFloat(ks.marginRight)
+        - (sec.offsetWidth - sc.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     }
     if (inner !== sc) avail -= parseFloat(ci.paddingLeft) + parseFloat(ci.paddingRight);
     if (avail < 60) return null;
@@ -1345,7 +1399,7 @@
     if (sc.style.getPropertyValue('--jdx-cw') !== wpx) sc.style.setProperty('--jdx-cw', wpx);
     if (!sc.classList.contains('jdx-fit')) sc.classList.add('jdx-fit');
     var sec = sc.closest('.verticalSection');
-    if (sec && sec.classList.contains('jdx-compact') !== r.compact) sec.classList.toggle('jdx-compact', r.compact);
+    if (sec && sec.classList.contains('jdx-compact') !== r.compact) { sec.classList.toggle('jdx-compact', r.compact); var tab = homeTab(); if (tab) latestCombo(tab); }
     sc.__jdxFitKey = key;
     sc.__jdxFitLast = [key, sc.__jdxFitW, r];
   }

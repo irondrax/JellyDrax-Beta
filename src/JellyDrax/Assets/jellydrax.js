@@ -124,7 +124,7 @@
       continue: { merge: true, style: 'stacked', shape: 'backdrop', tab: 'resume' },
       sections: {
         continue: { size: 'medium', titles: true },
-        latest: { size: 'medium', titles: true },
+        latest: { size: 'medium', titles: true, maxDays: 7 },   // maxDays: nur Titel der letzten X Tage (0 = alle)
         libraries: { size: 'medium', titles: true },
         genres: { size: 'medium', titles: true, shape: 'portrait' }
       }
@@ -1119,6 +1119,54 @@
     }
   }
 
+  // ---------------------------------------------------- Kürzlich hinzugefügt: nur neue Titel
+  // Jellyfin zeigt dort die neuesten Titel je Bibliothek ohne Zeitgrenze. JellyDrax holt je Bibliothek die in den
+  // letzten X Tagen hinzugefügten Titel (mit Serie, Staffel, Album, weil Jellyfin neue Folgen zusammenfasst) und
+  // blendet ältere Karten aus; eine Rubrik ohne neue Titel verschwindet ganz.
+  var LATEST = { data: {}, loading: {} };
+  function latestFilter(tab) {
+    var days = +(S.home.sections.latest && S.home.sections.latest.maxDays) || 0;
+    tab.querySelectorAll('.verticalSection[data-jdx-kind="latest"]').forEach(function (sec) {
+      var cards = sec.querySelectorAll('.card[data-id]');
+      var d = null;
+      if (days) {
+        var a = sec.querySelector('a[href*="topParentId="]');
+        var m = a && /topParentId=([0-9a-f]+)/i.exec(a.getAttribute('href') || '');
+        if (m) {
+          d = LATEST.data[m[1]];
+          if (!d || d.days !== days || Date.now() - d.at > 5 * 60 * 1000) loadLatestIds(m[1], days);
+          if (d && d.days !== days) d = null;
+        }
+      }
+      var ids = d && d.ids, shown = 0;
+      cards.forEach(function (c) {
+        var old = !!ids && !ids[c.getAttribute('data-id')];
+        if (c.classList.contains('jdx-old') !== old) c.classList.toggle('jdx-old', old);
+        if (!old) shown++;
+      });
+      var empty = !!ids && cards.length > 0 && shown === 0;
+      if (sec.classList.contains('jdx-latest-empty') !== empty) sec.classList.toggle('jdx-latest-empty', empty);
+    });
+  }
+  function loadLatestIds(lib, days) {
+    var a = api(), uid = userId();
+    if (LATEST.loading[lib] || !a || !uid) return;
+    LATEST.loading[lib] = true;
+    var cutoff = Date.now() - days * 864e5;
+    a.getItems(uid, { ParentId: lib, Recursive: true, SortBy: 'DateCreated', SortOrder: 'Descending', Limit: 300, Fields: 'DateCreated',
+      ExcludeItemTypes: 'Season,Series,BoxSet,Folder,CollectionFolder,Playlist', EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false })
+      .then(function (r) {
+        var ids = {};
+        (r && r.Items || []).forEach(function (it) {
+          if (!(Date.parse(it.DateCreated) >= cutoff)) return;
+          [it.Id, it.SeriesId, it.SeasonId, it.AlbumId].forEach(function (x) { if (x) ids[x] = 1; });
+        });
+        LATEST.data[lib] = { at: Date.now(), days: days, ids: ids };
+      })
+      .catch(function (e) { console.warn('[JellyDrax] Kürzlich hinzugefügt', e); LATEST.data[lib] = { at: Date.now(), days: days, ids: null }; })
+      .then(function () { LATEST.loading[lib] = false; tick(); });
+  }
+
   // ---------------------------------------------------- Rubrik-Stile
   // Jede Rubrik der Startseite bekommt ihre Art (data-jdx-kind) und die eingestellte Kartengröße;
   // das CSS richtet danach Größe, Titel und Glas-Block aus.
@@ -1148,6 +1196,7 @@
       sec.classList.toggle('jdx-notitles', !!(set && set.titles === false));
       sec.classList.toggle('jdx-merged-away', contOn() && !!CONT.el && (kind === 'resume' || kind === 'nextup'));
     });
+    latestFilter(tab);
     fitCards(tab);
     decorateLibraryIcons(tab);
   }
@@ -1211,11 +1260,11 @@
       var card = sc.querySelector('.card');
       if (sec) watchArrows(sc, sec);
       var use = on && sec && (detail || sec.hasAttribute('data-jdx-kind')) && !!card;
-      if (!use) { sc.__jdxFit = null; sc.__jdxFitKey = ''; if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
-      var fit = { shape: /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop', size: sec.getAttribute('data-jdx-size') || 'medium' };
+      if (!use) { sc.__jdxFit = null; sc.__jdxFitKey = ''; if (sec) sec.classList.remove('jdx-compact'); if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
       var kind = sec.getAttribute('data-jdx-kind') || '';
+      var fit = { shape: /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop', size: sec.getAttribute('data-jdx-size') || 'medium', kind: kind };
       // „Meine Medien“ steht immer in einer Reihe: die Kartenbreite hängt dort von der Anzahl der Bibliotheken ab
-      var key = fit.shape + '|' + fit.size + '|' + kind + '|' + window.innerWidth + '|' + fitGen + (kind === 'libraries' ? '|' + sc.querySelectorAll('.card').length : '');
+      var key = fit.shape + '|' + fit.size + '|' + kind + '|' + window.innerWidth + '|' + fitGen + (kind === 'libraries' ? '|' + sc.querySelectorAll('.card').length : kind === 'latest' ? '|' + sc.querySelectorAll('.card:not(.jdx-old)').length : '');
       sc.__jdxFit = fit;
       sc.__jdxFitWant = key;
       if (sc.__jdxFitKey === key) return;
@@ -1265,6 +1314,13 @@
     var inner = sc.querySelector('.itemsContainer') || sc;
     var cs = getComputedStyle(sc), ci = getComputedStyle(inner);
     var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    // „Kürzlich hinzugefügt“: Karten so breit wie in einer vollen Rubrik, auch wenn die Rubrik selbst schmal ist
+    // (wenige Titel: Rubrik nur so breit wie ihre Karten, siehe jdx-compact)
+    var sec = fit.kind === 'latest' && sc.closest('.verticalSection'), box = sec && sec.parentElement;
+    if (box) {
+      var bs = getComputedStyle(box);
+      avail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight) - (sec.offsetWidth - sc.clientWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    }
     if (inner !== sc) avail -= parseFloat(ci.paddingLeft) + parseFloat(ci.paddingRight);
     if (avail < 60) return null;
     // Anzahl wie Jellyfins Kartengröße (gerundet). Der Abstand zwischen den Karten steckt in der Karte
@@ -1281,13 +1337,17 @@
       if (inner !== sc) avail = Math.min(avail, inner.getBoundingClientRect().width - parseFloat(ci.paddingLeft) - parseFloat(ci.paddingRight));
     }
     var w = wraps ? Math.floor(avail / n * 100) / 100 - 0.01 : Math.ceil((avail + 1) / n * 100) / 100;
-    return w.toFixed(2) + 'px';
+    var shown = sec ? sc.querySelectorAll('.card:not(.jdx-old)').length : 0;
+    return { w: w.toFixed(2) + 'px', compact: !!sec && shown > 0 && shown < n };
   }
-  function fitApply(sc, wpx, key) {
+  function fitApply(sc, r, key) {
+    var wpx = r.w;
     if (sc.style.getPropertyValue('--jdx-cw') !== wpx) sc.style.setProperty('--jdx-cw', wpx);
     if (!sc.classList.contains('jdx-fit')) sc.classList.add('jdx-fit');
+    var sec = sc.closest('.verticalSection');
+    if (sec && sec.classList.contains('jdx-compact') !== r.compact) sec.classList.toggle('jdx-compact', r.compact);
     sc.__jdxFitKey = key;
-    sc.__jdxFitLast = [key, sc.__jdxFitW, wpx];
+    sc.__jdxFitLast = [key, sc.__jdxFitW, r];
   }
 
   // ======================================================== Player-Steuerleiste
@@ -3057,6 +3117,7 @@
       sectionRows(add, 'continue');
       add(el('h3', { text: 'Neu hinzugefügt' }));
       sectionRows(add, 'latest');
+      add(row('Nur Titel der letzten', 'Ältere Titel blendet JellyDrax in „Kürzlich hinzugefügt“ aus; eine Rubrik ohne neue Titel verschwindet ganz. Rubriken mit wenigen Titeln werden schmal und stehen nebeneinander.', selectCtl('home.sections.latest.maxDays', [['3', '3 Tage'], ['7', '7 Tage'], ['14', '14 Tage'], ['30', '30 Tage'], ['0', 'Unbegrenzt (wie Jellyfin)']])));
       add(el('h3', { text: 'Top 10 der Woche' }));
       add(row('Top 10 anzeigen', 'Die zehn beliebtesten Titel wie bei Netflix – berechnet aus den Wiedergaben der letzten 7 Tage aller Benutzer (als Administrator, sonst nur deine) und jede Kalenderwoche neu. Zwei Karten wie die Media Bar „Duo“: links die Filme, rechts die Serien als Rangliste. Erscheint unter Jellyfins Rubriken, über den Genre-Rubriken.', toggleCtl('top10.enabled')));
       add(row('Top 10 Filme', null, toggleCtl('top10.movies')));

@@ -621,7 +621,10 @@ public sealed class MainForm : Form
     {
         if (_core == null) return;
         // System.Text.Json maskiert <, > und & -> sicher innerhalb von <script>
-        var html = _pageTemplate.Replace("/*__STATE__*/", "window.__STATE__ = " + JsonSerializer.Serialize(state) + ";");
+        // gewähltes Design: färbt „Drax“ im Schriftzug wie in der Jellyfin-Oberfläche
+        string? theme = _settings.Client?["theme"] is JsonValue tv && tv.TryGetValue<string>(out var t) ? t : null;
+        var html = _pageTemplate.Replace("/*__STATE__*/", "window.__STATE__ = " + JsonSerializer.Serialize(state) + ";"
+            + "window.__THEME__ = " + JsonSerializer.Serialize(theme) + ";");
         // eine noch ausstehende Server-Navigation (Lade-Seite) und deren Prüfung verwerfen
         _serverTarget = null;
         _serverNavId = 0;

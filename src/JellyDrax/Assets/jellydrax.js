@@ -1167,20 +1167,19 @@
       .then(function () { LATEST.loading[lib] = false; tick(); });
   }
 
-  // Rubriken mit wenigen neuen Titeln (jdx-compact, aus fitMeasure) erscheinen zusammen in einem gemeinsamen Block
-  // „Kürzlich hinzugefügt“ über die ganze Breite, zentriert, jede mit dem Namen ihrer Bibliothek. Jellyfins Rubriken
-  // bleiben dabei an ihrem Platz (verschoben würden sich ihre Pfeile neu einhängen und Fehler werfen): Das CSS
-  // stellt sie hinter die vollen Rubriken; die Fläche des Blocks zeichnet die eingefügte Überschrift (::before).
-  // Oberkante der Fläche: Die statische Lage einer absolut gesetzten Fläche folgt in Chrome der DOM-Reihenfolge,
-  // nicht der order – deshalb misst ein ResizeObserver die Überschrift, sobald sich die Höhe des Containers ändert.
+  // Alle Rubriken „Kürzlich hinzugefügt in …“ stehen zusammen in einem Block „Kürzlich hinzugefügt“ in einer Reihe
+  // zum Blättern, jede Bibliothek als Gruppe mit ihrem Namen. Jellyfins Rubriken bleiben dabei an ihrem Platz
+  // (verschoben würden sich ihre Pfeile neu einhängen und Fehler werfen): Ihr gemeinsamer Container wird per CSS
+  // zur Reihe; die Überschrift mit den Pfeilen steht als eigenes Element davor und liegt über seinem oberen Rand.
   var comboRO = window.ResizeObserver ? new ResizeObserver(function (entries) {
     var todo = [];
     entries.forEach(function (en) {
-      var head = en.target.querySelector(':scope > .jdx-latest-combo');
-      if (head) todo.push([en.target, head.offsetTop + 'px']);
+      var box = en.target.classList.contains('jdx-latest-row') ? en.target : en.target.parentElement;
+      if (!box || !box.__jdxHead || todo.some(function (t) { return t[0] === box; })) return;
+      todo.push([box, box.scrollWidth <= box.clientWidth + 1]);
     });
     if (todo.length) requestAnimationFrame(function () {
-      todo.forEach(function (t) { if (t[0].style.getPropertyValue('--jdx-combo-top') !== t[1]) t[0].style.setProperty('--jdx-combo-top', t[1]); });
+      todo.forEach(function (t) { var h = t[0].__jdxHead; if (h && h.classList.contains('jdx-noscroll') !== t[1]) h.classList.toggle('jdx-noscroll', t[1]); });
     });
   }) : null;
   function latestCombo(tab) {
@@ -1188,30 +1187,34 @@
     tab.querySelectorAll('.verticalSection[data-jdx-kind="latest"]').forEach(function (sec) {
       if (boxes.indexOf(sec.parentElement) < 0) boxes.push(sec.parentElement);
     });
-    tab.querySelectorAll('.jdx-latest-box').forEach(function (box) { if (boxes.indexOf(box) < 0) boxes.push(box); });
+    tab.querySelectorAll('.jdx-latest-row').forEach(function (box) { if (boxes.indexOf(box) < 0) boxes.push(box); });
     boxes.forEach(function (box) {
       var secs = Array.prototype.filter.call(box.children, function (x) { return x.getAttribute('data-jdx-kind') === 'latest'; });
-      var pick = !S.home.blocks ? [] : secs.filter(function (sec) {
-        return sec.classList.contains('jdx-compact') && !sec.classList.contains('hide') && !sec.classList.contains('jdx-latest-empty');
-      });
-      var on = pick.length >= 2;
-      if (box.classList.contains('jdx-latest-box') !== !!secs.length) box.classList.toggle('jdx-latest-box', !!secs.length);
-      if (box.classList.contains('jdx-has-combo') !== on) box.classList.toggle('jdx-has-combo', on);
-      var head = box.querySelector(':scope > .jdx-latest-combo');
-      if (on && !head) {
-        box.appendChild(el('div', { class: 'jdx-latest-combo' }, [
-          el('div', { class: 'sectionTitleContainer' }, [el('h2', { class: 'sectionTitle sectionTitle-cards', text: 'Kürzlich hinzugefügt' })])
-        ]));
-        if (comboRO) comboRO.observe(box);
-      } else if (!on && head) {
-        head.remove();
-        if (comboRO) comboRO.unobserve(box);
-        box.style.removeProperty('--jdx-combo-top');
+      var shown = secs.filter(function (sec) { return !sec.classList.contains('hide') && !sec.classList.contains('jdx-latest-empty'); });
+      var on = !!S.home.blocks && shown.length >= 2;
+      var head = box.__jdxHead;
+      if (box.classList.contains('jdx-latest-row') !== on) box.classList.toggle('jdx-latest-row', on);
+      if (!on) {
+        if (head) { head.remove(); box.__jdxHead = null; }
+        if (comboRO && box.__jdxRO) { box.__jdxRO.forEach(function (x) { comboRO.unobserve(x); }); box.__jdxRO = null; }
+        return;
+      }
+      if (!head) {
+        head = box.__jdxHead = el('div', { class: 'jdx-latest-head sectionTitleContainer' }, [
+          el('h2', { class: 'sectionTitle sectionTitle-cards', text: 'Kürzlich hinzugefügt' }), rowArrows(box)
+        ]);
+      }
+      if (head.nextElementSibling !== box) box.parentElement.insertBefore(head, box);
+      if (comboRO) {
+        var watch = [box].concat(secs);
+        if (!box.__jdxRO || box.__jdxRO.length !== watch.length || box.__jdxRO.some(function (x, i) { return x !== watch[i]; })) {
+          if (box.__jdxRO) box.__jdxRO.forEach(function (x) { comboRO.unobserve(x); });
+          box.__jdxRO = watch;
+          watch.forEach(function (x) { comboRO.observe(x); });
+        }
       }
       secs.forEach(function (sec) {
-        var inCombo = on && pick.indexOf(sec) >= 0;
-        if (sec.classList.contains('jdx-in-combo') !== inCombo) sec.classList.toggle('jdx-in-combo', inCombo);
-        var h = inCombo && sec.querySelector('.sectionTitle');
+        var h = sec.querySelector('.sectionTitle');
         if (!h) return;
         var t = h.textContent.trim(), m = /\sin\s+(.+)$/.exec(t), lib = m ? m[1] : t;
         if (h.getAttribute('data-jdx-lib') !== lib) h.setAttribute('data-jdx-lib', lib);
@@ -1313,7 +1316,7 @@
       var card = sc.querySelector('.card');
       if (sec) watchArrows(sc, sec);
       var use = on && sec && (detail || sec.hasAttribute('data-jdx-kind')) && !!card;
-      if (!use) { sc.__jdxFit = null; sc.__jdxFitKey = ''; if (sec) sec.classList.remove('jdx-compact'); if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
+      if (!use) { sc.__jdxFit = null; sc.__jdxFitKey = ''; if (sc.classList.contains('jdx-fit')) { sc.classList.remove('jdx-fit'); sc.style.removeProperty('--jdx-cw'); } return; }
       var kind = sec.getAttribute('data-jdx-kind') || '';
       var fit = { shape: /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop', size: sec.getAttribute('data-jdx-size') || 'medium', kind: kind };
       // „Meine Medien“ steht immer in einer Reihe: die Kartenbreite hängt dort von der Anzahl der Bibliotheken ab
@@ -1367,8 +1370,8 @@
     var inner = sc.querySelector('.itemsContainer') || sc;
     var cs = getComputedStyle(sc), ci = getComputedStyle(inner);
     var avail = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    // „Kürzlich hinzugefügt“: Karten so breit wie in einer vollen Rubrik, auch wenn die Rubrik selbst schmal ist
-    // (wenige Titel: Rubrik nur so breit wie ihre Karten, siehe jdx-compact)
+    // „Kürzlich hinzugefügt“: Karten so breit wie in einer vollen Rubrik, auch in der gemeinsamen Reihe (latestCombo),
+    // in der jede Rubrik nur so breit ist wie ihre Karten
     var sec = fit.kind === 'latest' && sc.closest('.verticalSection');
     if (sec) {
       var box = sec.parentElement, bs = getComputedStyle(box), ks = getComputedStyle(sec);
@@ -1391,17 +1394,13 @@
       if (inner !== sc) avail = Math.min(avail, inner.getBoundingClientRect().width - parseFloat(ci.paddingLeft) - parseFloat(ci.paddingRight));
     }
     var w = wraps ? Math.floor(avail / n * 100) / 100 - 0.01 : Math.ceil((avail + 1) / n * 100) / 100;
-    var shown = sec ? sc.querySelectorAll('.card:not(.jdx-old)').length : 0;
-    return { w: w.toFixed(2) + 'px', compact: !!sec && shown > 0 && shown < n };
+    return w.toFixed(2) + 'px';
   }
-  function fitApply(sc, r, key) {
-    var wpx = r.w;
+  function fitApply(sc, wpx, key) {
     if (sc.style.getPropertyValue('--jdx-cw') !== wpx) sc.style.setProperty('--jdx-cw', wpx);
     if (!sc.classList.contains('jdx-fit')) sc.classList.add('jdx-fit');
-    var sec = sc.closest('.verticalSection');
-    if (sec && sec.classList.contains('jdx-compact') !== r.compact) { sec.classList.toggle('jdx-compact', r.compact); var tab = homeTab(); if (tab) latestCombo(tab); }
     sc.__jdxFitKey = key;
-    sc.__jdxFitLast = [key, sc.__jdxFitW, r];
+    sc.__jdxFitLast = [key, sc.__jdxFitW, wpx];
   }
 
   // ======================================================== Player-Steuerleiste
@@ -3171,7 +3170,7 @@
       sectionRows(add, 'continue');
       add(el('h3', { text: 'Neu hinzugefügt' }));
       sectionRows(add, 'latest');
-      add(row('Nur Titel der letzten', 'Ältere Titel blendet JellyDrax in „Kürzlich hinzugefügt“ aus; eine Rubrik ohne neue Titel verschwindet ganz. Rubriken mit wenigen Titeln werden schmal und stehen nebeneinander.', selectCtl('home.sections.latest.maxDays', [['3', '3 Tage'], ['7', '7 Tage'], ['14', '14 Tage'], ['30', '30 Tage'], ['0', 'Unbegrenzt (wie Jellyfin)']])));
+      add(row('Nur Titel der letzten', 'Ältere Titel blendet JellyDrax in „Kürzlich hinzugefügt“ aus; eine Rubrik ohne neue Titel verschwindet ganz..', selectCtl('home.sections.latest.maxDays', [['3', '3 Tage'], ['7', '7 Tage'], ['14', '14 Tage'], ['30', '30 Tage'], ['0', 'Unbegrenzt (wie Jellyfin)']])));
       add(el('h3', { text: 'Top 10 der Woche' }));
       add(row('Top 10 anzeigen', 'Die zehn beliebtesten Titel wie bei Netflix – berechnet aus den Wiedergaben der letzten 7 Tage aller Benutzer (als Administrator, sonst nur deine) und jede Kalenderwoche neu. Zwei Karten wie die Media Bar „Duo“: links die Filme, rechts die Serien als Rangliste. Erscheint unter Jellyfins Rubriken, über den Genre-Rubriken.', toggleCtl('top10.enabled')));
       add(row('Top 10 Filme', null, toggleCtl('top10.movies')));

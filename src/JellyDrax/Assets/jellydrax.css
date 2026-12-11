@@ -963,54 +963,62 @@ html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContai
 /* Abstand zum Titel als Außenabstand: ein Innenabstand läge unter dem Pillen-Hintergrund und machte den linken Pfeil länger */
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContainer > :has(+ :is(.jdx-genre-arrows, .jdx-cont-arrows)) { margin-right: 1.5em; }
 
-/* „Kürzlich hinzugefügt“: Rubriken mit wenigen Titeln (jdx-in-combo) erscheinen zusammen in einem gemeinsamen Block
-   über die ganze Breite, zentriert, jede mit dem Namen ihrer Bibliothek; volle Rubriken stehen davor. Jellyfins
-   Rubriken bleiben im DOM an ihrem Platz: Die vom Skript eingefügte Überschrift (jdx-latest-combo) steht per
-   order hinter den vollen Rubriken, ihre Fläche (::before) reicht von ihr (Lage vom Skript) bis zum Ende des Containers. Ältere Titel als
-   das Zeitlimit blendet das Skript aus. */
+/* „Kürzlich hinzugefügt“: alle Bibliotheken in einem Block, in einer Reihe zum Blättern (jdx-latest-row, vom Skript
+   gesetzt). Jellyfins Rubriken bleiben im DOM an ihrem Platz: Ihr Container wird zum Block und zur Reihe, jede
+   Rubrik eine Gruppe mit dem Namen ihrer Bibliothek. Die Überschrift mit Pfeilen (jdx-latest-head) steht davor und
+   liegt über dem oberen Rand des Blocks (gleiche feste Höhe --jdx-lhead). Ältere Titel als das Zeitlimit blendet
+   das Skript aus. */
 #homeTab .verticalSection.jdx-latest-empty, #homeTab .card.jdx-old { display: none !important; }
-html.jdx.jdx-blocks #homeTab .jdx-latest-box {
+html.jdx.jdx-blocks #homeTab { --jdx-lhead: 3.1rem; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-head {
+  --jdx-bpad: clamp(6px, 0.55vw, 10px);
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
+  height: var(--jdx-lhead);
+  margin: 0 3.3vw calc(-1 * var(--jdx-lhead)) !important;
+  padding: 0.2em calc(var(--jdx-bpad) + 0.6em) 0 !important;
+}
+html.jdx.jdx-blocks #homeTab .jdx-latest-head > .sectionTitle { margin: 0; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-head > .jdx-genre-arrows { margin-left: auto; margin-right: 0; padding-right: 0; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-head > .sectionTitle + .jdx-genre-arrows { margin-left: auto; }
+html.jdx #homeTab .jdx-latest-head.jdx-noscroll .jdx-genre-arrows { display: none !important; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row {
+  --jdx-bpad: clamp(6px, 0.55vw, 10px);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: safe center;
   align-items: flex-start;
   column-gap: 1.6em;
-  padding: 0 3.3vw;
-  position: relative;
-  isolation: isolate;
-}
-html.jdx.jdx-blocks #homeTab .jdx-latest-box.jdx-has-combo { padding-bottom: var(--jdx-block-gap); }
-html.jdx.jdx-blocks #homeTab .jdx-latest-box > .verticalSection[data-jdx-kind]:not(.hide):not(.jdx-merged-away) { margin-left: 0; margin-right: 0; flex: 0 0 100%; min-width: 0; }
-html.jdx.jdx-blocks #homeTab .jdx-latest-box > .jdx-latest-combo { flex: 0 0 100%; order: 1; padding: 0; }
-html.jdx.jdx-blocks #homeTab .jdx-latest-combo::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: var(--jdx-combo-top, 0);
-  left: 3.3vw;
-  right: 3.3vw;
-  bottom: var(--jdx-block-gap);
+  margin: 0 3.3vw var(--jdx-block-gap);
+  padding: var(--jdx-lhead) var(--jdx-bpad) 0.1em;
   border-radius: calc(var(--jdx-radius) * 1.4);
   background: var(--jdx-block-bg);
   box-shadow: var(--jdx-block-shadow);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
-html.jdx.jdx-blocks #homeTab .jdx-latest-combo > .sectionTitleContainer { margin: 0 0 0.15em; padding: 0.35em calc(clamp(6px, 0.55vw, 10px) + 0.6em) 0; }
-html.jdx.jdx-blocks #homeTab .jdx-latest-box > .verticalSection[data-jdx-kind].jdx-in-combo:not(.hide):not(.jdx-merged-away) {
-  order: 2;
+html.jdx.jdx-blocks #homeTab .jdx-latest-row::-webkit-scrollbar { display: none; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row > .verticalSection[data-jdx-kind]:not(.hide):not(.jdx-merged-away) {
+  --jdx-bpad: 0px;
   flex: 0 0 auto;
   width: max-content;
-  max-width: 100%;
-  margin-bottom: 0;
-  padding-top: 0;
+  margin: 0;
+  padding: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
+  overflow: visible;
 }
-html.jdx.jdx-blocks #homeTab .verticalSection.jdx-in-combo > .emby-scrollbuttons { display: none !important; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row > .verticalSection > .emby-scrollbuttons { display: none !important; }
 /* Bibliotheksname statt „Kürzlich hinzugefügt in …“ */
-html.jdx.jdx-blocks #homeTab .jdx-in-combo .sectionTitle-cards[data-jdx-lib] { font-size: 0 !important; gap: 0 !important; }
-html.jdx.jdx-blocks #homeTab .jdx-in-combo .sectionTitle-cards[data-jdx-lib]::before { content: attr(data-jdx-lib); font-size: 1.05rem; font-weight: 500; opacity: 0.75; }
-html.jdx.jdx-blocks #homeTab .jdx-in-combo .sectionTitle-cards[data-jdx-lib]::after { display: none; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib] { font-size: 0 !important; gap: 0 !important; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib]::before { content: attr(data-jdx-lib); font-size: 1.05rem; font-weight: 500; opacity: 0.75; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib]::after { display: none; }
 
 /* Die Leiste zeigt keine Scroll-Linie (Jellyfin blendet sie sonst unten als Strich ein) */
 html.jdx #homeTab .verticalSection, html.jdx #homeTab .verticalSection * { scrollbar-width: none; }

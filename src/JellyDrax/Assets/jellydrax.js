@@ -1144,7 +1144,8 @@
         if (c.classList.contains('jdx-old') !== old) c.classList.toggle('jdx-old', old);
         if (!old) shown++;
       });
-      var empty = !!ids && cards.length > 0 && shown === 0;
+      // ohne sichtbare Karte (alle zu alt oder gar keine) ausblenden, auch als Gruppe in der gemeinsamen Reihe
+      var empty = shown === 0;
       if (sec.classList.contains('jdx-latest-empty') !== empty) sec.classList.toggle('jdx-latest-empty', empty);
     });
   }

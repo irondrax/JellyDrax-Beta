@@ -928,6 +928,9 @@ html.jdx { --jdx-block-bg: linear-gradient(180deg, rgba(var(--jdx-text-rgb), 0.0
 html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind]:not(.hide):not(.jdx-merged-away),
 #homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) {
   --jdx-bpad: clamp(6px, 0.55vw, 10px);
+  /* positioniert wie die Top-10-Karten: Alle Blöcke werden so in DOM-Reihenfolge gemalt, ein späterer Block deckt
+     den Schatten des Blocks darüber ab (sonst läge der Schatten positionierter Blöcke über dem nächsten Block) */
+  position: relative;
   box-sizing: border-box;
   margin: 0 3.3vw var(--jdx-block-gap);
   padding: 0.35em 0 0.1em;
@@ -991,6 +994,7 @@ html.jdx.jdx-blocks #homeTab .jdx-latest-row {
   display: flex;
   flex-wrap: nowrap;
   justify-content: safe center;
+  position: relative;
   align-items: flex-start;
   column-gap: 1.1em;
   margin: 0 3.3vw var(--jdx-block-gap);
@@ -1022,7 +1026,8 @@ html.jdx.jdx-blocks #homeTab .jdx-latest-row .cardText { font-size: 0.85em; }
 
 /* Kompakt-Modus der Startseite (Einstellung): weniger Abstand zwischen und in den Rubriken, kleinere Überschriften
    und Kartentexte; die Karten selbst verkleinert das Skript (fitMeasure, etwa 25 %) */
-html.jdx.jdx-compact-home #homeTab { --jdx-block-gap: 0.8em; }
+/* 1em: Der Schatten reicht etwa 14 px über die Oberkante eines Blocks hinaus – kleiner würde er auf den Block darüber fallen */
+html.jdx.jdx-compact-home #homeTab { --jdx-block-gap: 1em; }
 html.jdx.jdx-compact-home #homeTab .sectionTitle:not([data-jdx-lib]) { font-size: 1.15rem; }
 html.jdx.jdx-compact-home #homeTab .cardText { font-size: 0.85em; }
 html.jdx.jdx-compact-home #homeTab .verticalSection .sectionTitleContainer { margin-bottom: 0 !important; }

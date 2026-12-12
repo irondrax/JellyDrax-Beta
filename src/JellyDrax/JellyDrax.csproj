@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>2.20.0-beta.28</Version>
+    <Version>2.20.0-beta.29</Version>
     <Product>JellyDrax Beta</Product>
     <Description>JellyDrax Beta – Testversion des Jellyfin-Clients für Windows.</Description>
 

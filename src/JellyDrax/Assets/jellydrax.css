@@ -972,7 +972,7 @@ html.jdx.jdx-blocks #homeTab .verticalSection[data-jdx-kind] .sectionTitleContai
    liegt über dem oberen Rand des Blocks (gleiche feste Höhe --jdx-lhead). Ältere Titel als das Zeitlimit blendet
    das Skript aus. */
 #homeTab .verticalSection.jdx-latest-empty, #homeTab .card.jdx-old { display: none !important; }
-html.jdx.jdx-blocks #homeTab { --jdx-lhead: 2.5rem; }
+html.jdx.jdx-blocks #homeTab { --jdx-lhead: 3.1rem; }
 html.jdx.jdx-blocks #homeTab .jdx-latest-head {
   --jdx-bpad: clamp(6px, 0.55vw, 10px);
   position: relative;
@@ -982,9 +982,10 @@ html.jdx.jdx-blocks #homeTab .jdx-latest-head {
   align-items: center;
   height: var(--jdx-lhead);
   margin: 0 3.3vw calc(-1 * var(--jdx-lhead)) !important;
-  padding: 0.2em calc(var(--jdx-bpad) + 0.6em) 0 !important;
+  /* Überschrift und Pfeile mittig in der Kopfzeile, die Pfeile mit Abstand zum oberen Rand */
+  padding: 0.55em calc(var(--jdx-bpad) + 0.6em) 0 !important;
 }
-html.jdx.jdx-blocks #homeTab .jdx-latest-head > .sectionTitle { margin: 0; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-head > .sectionTitle { margin: 0; line-height: 1.2; }
 html.jdx.jdx-blocks #homeTab .jdx-latest-head > .jdx-genre-arrows { margin-left: auto; margin-right: 0; padding-right: 0; }
 html.jdx.jdx-blocks #homeTab .jdx-latest-head > .sectionTitle + .jdx-genre-arrows { margin-left: auto; }
 html.jdx #homeTab .jdx-latest-head.jdx-noscroll .jdx-genre-arrows { display: none !important; }
@@ -1032,6 +1033,9 @@ html.jdx.jdx-compact-home #homeTab .sectionTitle:not([data-jdx-lib]) { font-size
 html.jdx.jdx-compact-home #homeTab .cardText { font-size: 0.85em; }
 html.jdx.jdx-compact-home #homeTab .verticalSection .sectionTitleContainer { margin-bottom: 0 !important; }
 html.jdx.jdx-blocks.jdx-compact-home #homeTab .verticalSection[data-jdx-kind]:not(.hide):not(.jdx-merged-away) { padding-top: 0.2em; }
+/* Kopfzeile der Rubriken eng wie bei „Kürzlich hinzugefügt“: wenig Luft über und unter der Überschrift */
+html.jdx.jdx-compact-home #homeTab .verticalSection[data-jdx-kind] > .sectionTitleContainer { padding-top: 0.4em !important; }
+html.jdx.jdx-compact-home #homeTab .verticalSection[data-jdx-kind] > .sectionTitleContainer .sectionTitle { margin-top: 0; margin-bottom: 0.15em; }
 html.jdx.jdx-blocks.jdx-compact-home:not([data-jdx-hover="none"]) #homeTab .verticalSection[data-jdx-kind] .emby-scroller { padding-top: 6px; margin-top: -4px; }
 /* Top 10: niedrigere Zeilen, kleineres Poster */
 html.jdx.jdx-compact-home .jdx-top-card-body { grid-template-columns: minmax(0, 1fr) clamp(110px, 10vw, 180px); gap: 8px clamp(12px, 1.1vw, 18px); padding: clamp(10px, 1vw, 16px); }

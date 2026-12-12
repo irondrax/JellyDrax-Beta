@@ -1,6 +1,6 @@
 # JellyDrax Beta
 
-Testversion des Jellyfin-Clients **JellyDrax** für **Windows 11** (und Windows 10). Die Beta enthält Neuerungen,
+Testversion des Jellyfin-Clients **JellyDrax** für **Windows 11** (und Windows 10) und **Android**. Die Beta enthält Neuerungen,
 die vor der Hauptversion getestet werden. Sie kann Fehler haben – bitte Rückmeldung geben.
 
 Die Beta läuft **neben der Hauptversion**: eigener Programmordner (`JellyDrax Beta`), eigene Daten
@@ -42,6 +42,32 @@ makensis -DVERSION=2.20.0-beta.1 -DNUMVER=2.20.0 installer/JellyDrax.nsi
 ```
 
 Benötigt das .NET 8 SDK und für den Installer [NSIS](https://nsis.sourceforge.io).
+
+## Android
+
+Unter `android/` liegt eine Android-App (ab Android 6, auch Android TV) mit demselben Web-Teil
+(`app.html`, `jellydrax.js`, `jellydrax.css`): ein WebView lädt das Web-Interface vom Server und JellyDrax legt
+Design, Media Bar und Einstellungsfenster darüber. Bewertungen (OMDb), selbstsignierte Zertifikate,
+Vollbild-Videos und Datei-Upload werden von der App übernommen. Updates über die App gibt es noch nicht.
+
+Bedienung: Die **Zurück-Taste** schließt das Einstellungsfenster bzw. geht im Verlauf zurück; am Anfang (oder
+mit der Menü-Taste der Fernbedienung) öffnet sie das App-Menü mit *Server wechseln*, *Neu laden*,
+*Cache leeren* und *Beenden*.
+
+| Datei | Inhalt |
+|---|---|
+| `android/src/main/java/.../MainActivity.java` | WebView, Verbinden-/Fehlerseiten, Vollbild, Zurück-Taste, Brücke zu jellydrax.js |
+| `android/src/main/assets/jellydrax/android-host.js` | stellt `window.jdxHost` bereit (wie `chrome.webview` unter Windows) |
+| `android/build.sh` | Build ohne Gradle (aapt2, javac, d8/dx, zipalign, apksigner) |
+
+```
+android/build.sh     # -> android/build/JellyDrax-Beta-<Version>.apk
+```
+
+Benötigt ein JDK und die Android-Build-Tools (Android SDK oder unter Ubuntu
+`apt install aapt apksigner zipalign dalvik-exchange`). Signiert wird mit `$JDX_KEYSTORE`; ohne Angabe wird
+`android/keystore/jellydrax-beta.jks` erzeugt (nicht im Repository). Eine neue Version lässt sich nur dann über
+eine installierte installieren, wenn beide mit demselben Schlüssel signiert sind.
 
 ## Releases
 

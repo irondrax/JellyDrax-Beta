@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jellyfin läuft oft im Heimnetz über http:// oder mit eigener Zertifizierungsstelle:
+     unverschlüsselte Verbindungen erlauben und auch vom Benutzer installierten CA-Zertifikaten vertrauen. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

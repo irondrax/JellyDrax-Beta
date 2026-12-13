@@ -1768,6 +1768,8 @@ html.jdx-own-ratings .itemDetailPage .itemMiscInfo .mediaInfoCriticRating { disp
    Gleiche Animation für aktiv + ausblendend -> läuft beim Wechsel ohne Sprung weiter. */
 .jdx-mb[data-kenburns="on"] .jdx-slide:is(.is-active, .is-leaving) .jdx-slide-img { animation: jdx-kenburns calc(var(--jdx-mb-interval, 8s) + 3s) linear both; }
 .jdx-mb[data-kenburns="on"] .jdx-slide:is(.is-active, .is-leaving):nth-child(even) .jdx-slide-img { animation-name: jdx-kenburns-alt; }
+/* außerhalb des sichtbaren Bereichs angehalten (Klasse vom Skript) */
+.jdx-mb.jdx-mb-offscreen .jdx-slide-img { animation-play-state: paused !important; }
 @keyframes jdx-kenburns { from { transform: scale(1); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
 @keyframes jdx-kenburns-alt { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.14) translate(1.5%, 1%); } }
 

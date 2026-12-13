@@ -138,7 +138,7 @@
       style: 'cinema',
       height: 'large',
       animation: 'fade',
-      kenburns: true,
+      kenburns: false,     // ab 2.20.0-beta.34 aus: die Kamerafahrt lastet die GPU stark aus
       text: 'rise',
       indicator: 'bars',
       interval: 9,
@@ -300,6 +300,16 @@
       calm(st);
       if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) { calm(st.themeState[k]); });
       st.uiRev = 1;
+    }
+    // 2.20.0-beta.34: Kamerafahrt (Ken Burns) einmalig aus – sie setzte 60-mal pro Sekunde das ganze Fenster neu
+    // zusammen (über 50 % GPU). Lässt sich unter Media Bar wieder einschalten.
+    if (st.uiRev < 2) {
+      if (st.mediaBar) st.mediaBar.kenburns = false;
+      if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
+        var mb = st.themeState[k] && st.themeState[k].mediaBar;
+        if (mb && typeof mb === 'object') mb.kenburns = false;
+      });
+      st.uiRev = 2;
     }
     if (st.font === 'lcars') st.font = 'condensed';
     if (st.top10 && st.top10.types) {   // bis 2.15: eine gemeinsame Liste
@@ -2291,6 +2301,11 @@
     MB.el.querySelector('.jdx-mb-prev').addEventListener('click', function (e) { e.stopPropagation(); prev(); });
     MB.el.querySelector('.jdx-mb-next').addEventListener('click', function (e) { e.stopPropagation(); next(); });
     MB.el.querySelector('.jdx-mb-mute').addEventListener('click', function (e) { e.stopPropagation(); toggleMute(); });
+    // Kamerafahrt anhalten, solange die Media Bar nicht im Bild ist (spart GPU beim Scrollen durch die Startseite)
+    if (window.IntersectionObserver) {
+      var mbEl = MB.el;
+      new IntersectionObserver(function (en) { mbEl.classList.toggle('jdx-mb-offscreen', !en[en.length - 1].isIntersecting); }).observe(mbEl);
+    }
     MB.el.addEventListener('mouseenter', function () { MB.hovering = true; syncPause(); });
     MB.el.addEventListener('mouseleave', function () { MB.hovering = false; syncPause(); });
     MB.el.addEventListener('keydown', function (e) {
@@ -3297,7 +3312,7 @@
       add(row('Indikator', null, selectCtl('mediaBar.indicator', INDICATORS)));
       add(el('h3', { text: 'Animation' }));
       add(row('Übergang', 'Wie die Bilder wechseln', selectCtl('mediaBar.animation', MB_ANIMS)));
-      add(row('Kamerafahrt (Ken Burns)', 'Langsamer Zoom und Schwenk über das Bild – lässt sich mit jedem Übergang kombinieren', toggleCtl('mediaBar.kenburns')));
+      add(row('Kamerafahrt (Ken Burns)', 'Langsamer Zoom und Schwenk über das Bild – lässt sich mit jedem Übergang kombinieren. Hinweis: belastet die Grafikkarte deutlich, solange die Media Bar zu sehen ist', toggleCtl('mediaBar.kenburns')));
       add(row('Übergangsdauer', 'Wie lange ein Wechsel dauert (größer = langsamer)', rangeCtl('mediaBar.transition', 0.3, 3, 0.1, function (v) { return v.toFixed(1) + ' s'; })));
       add(row('Text-Animation', 'Wie Titel, Infos und Buttons erscheinen', selectCtl('mediaBar.text', TEXT_ANIMS)));
       add(row('Anzeigedauer', 'Pro Titel', rangeCtl('mediaBar.interval', 4, 20, 1, sec)));

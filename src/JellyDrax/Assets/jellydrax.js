@@ -164,7 +164,8 @@
       centerControls: true,
       episodePanel: true,
       hideDelay: 2,
-      hideTopActions: true
+      hideTopActions: true,
+      nextMovie: true      // Vorschlag eines ähnlichen Films am Filmende (ab 2.20.0-beta.32)
     },
     ratings: {
       imdb: true,
@@ -2578,6 +2579,107 @@
     btn.click();
   }, true);
 
+  // ------------------------------------------- Player: Vorschlag am Filmende
+  // Bei Filmen erscheint ab dem Abspann (Medien-Segment „Outro“, z. B. von Intro Skipper) oder sonst 2 Minuten vor
+  // Ende ein ähnlicher, noch nicht gesehener Film. Das Video wird dabei verkleinert (Klasse jdx-next-open am <html>).
+  // Klick auf den Vorschlag startet ihn über playItem; „Schließen“ blendet ihn für diesen Film aus. Kein Autostart.
+  var NEXT = { id: null, busy: false, item: null, outro: 0, dismissed: false, video: null, el: null, src: '', lastQ: 0 };
+  function nextReset() {
+    nextClose();
+    NEXT.id = null; NEXT.item = null; NEXT.outro = 0; NEXT.dismissed = false; NEXT.src = ''; NEXT.lastQ = 0;
+    if (NEXT.video) NEXT.video.removeEventListener('timeupdate', nextCheck);
+    NEXT.video = null;
+  }
+  function nextClose() {
+    document.documentElement.classList.remove('jdx-next-open');
+    if (NEXT.el) { NEXT.el.remove(); NEXT.el = null; }
+  }
+  function nextStart(dur) {
+    // Abspann-Beginn; ohne Segment 2 Minuten vor Ende, aber nie vor drei Vierteln des Films
+    return NEXT.outro || Math.max(dur - 120, dur * 0.75);
+  }
+  function nextCheck() {
+    var v = NEXT.video;
+    if (!v || !NEXT.item || NEXT.dismissed || !isFinite(v.duration) || !v.duration) return;
+    var on = v.currentTime >= nextStart(v.duration) && !v.ended;
+    if (on && !NEXT.el) nextShow();
+    else if (!on && NEXT.el) nextClose();
+  }
+  function nextShow() {
+    var it = NEXT.item, page = document.getElementById('videoOsdPage');
+    if (!page) return;
+    var img = imageUrl(it, 'Primary', { maxWidth: 480 });
+    var meta = [it.ProductionYear, formatRuntime(it.RunTimeTicks), it.OfficialRating].filter(Boolean).join(' · ');
+    var play = function (e) { e.stopPropagation(); nextClose(); NEXT.dismissed = true; playItem(it); };
+    NEXT.el = el('div', { id: 'jdx-next', role: 'dialog', 'aria-label': 'Als Nächstes' }, [
+      el('div', { class: 'jdx-next-head' }, [
+        el('span', { text: 'Als Nächstes' }),
+        el('button', { class: 'jdx-next-x', type: 'button', 'aria-label': 'Vorschlag schließen', title: 'Schließen', onclick: function (e) { e.stopPropagation(); nextDismiss(); } }, [icon('close')])
+      ]),
+      el('button', { class: 'jdx-next-poster', type: 'button', 'aria-label': it.Name + ' abspielen', onclick: play,
+        style: img ? { backgroundImage: 'url("' + img + '")' } : null }, [el('span', { class: 'jdx-next-playicon' }, [icon('play_arrow')])]),
+      el('div', { class: 'jdx-next-title', text: it.Name }),
+      meta ? el('div', { class: 'jdx-next-meta', text: meta }) : null,
+      el('button', { class: 'jdx-next-play', type: 'button', onclick: play }, [icon('play_arrow'), 'Abspielen'])
+    ]);
+    // Klicks im Panel nicht an den Player (Pause/Steuerleiste) durchreichen
+    ['click', 'mousedown', 'pointerdown', 'dblclick'].forEach(function (t) { NEXT.el.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    page.appendChild(NEXT.el);
+    document.documentElement.classList.add('jdx-next-open');
+  }
+  function nextDismiss() { NEXT.dismissed = true; nextClose(); }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && NEXT.el) { e.preventDefault(); e.stopImmediatePropagation(); nextDismiss(); }
+  }, true);
+  function refreshNextMovie() {
+    var page = document.querySelector('#videoOsdPage:not(.hide)');
+    var v = page && document.querySelector('video.htmlvideoplayer');
+    var a = api();
+    if (!S.player.nextMovie || !v || !a || !a.getSessions) { if (NEXT.id || NEXT.el) nextReset(); return; }
+    if (NEXT.video !== v) {
+      if (NEXT.video) NEXT.video.removeEventListener('timeupdate', nextCheck);
+      NEXT.video = v;
+      v.addEventListener('timeupdate', nextCheck);
+    }
+    // laufendes Element nur bei neuer Quelle oder alle 15 s nachfragen (nicht bei jedem tick)
+    var src = v.currentSrc || v.src || '';
+    if (NEXT.busy || (src === NEXT.src && Date.now() - NEXT.lastQ < 15000)) return;
+    NEXT.busy = true; NEXT.src = src; NEXT.lastQ = Date.now();
+    var deviceId = a.deviceId();
+    a.getSessions({ deviceId: deviceId }).then(function (sessions) {
+      var own = (sessions || []).filter(function (x) { return x.DeviceId === deviceId; })[0];
+      var cur = own && own.NowPlayingItem;
+      var id = cur && cur.Type === 'Movie' ? cur.Id : '-';
+      if (id === NEXT.id) return null;
+      nextClose();
+      NEXT.id = id; NEXT.item = null; NEXT.outro = 0; NEXT.dismissed = false;
+      if (id === '-') return null;
+      var segs = a.fetch({ url: a.getUrl('MediaSegments/' + id, { includeSegmentTypes: 'Outro' }), type: 'GET', dataType: 'json' })
+        .then(function (r) {
+          var o = ((r && r.Items) || []).filter(function (x) { return x.Type === 'Outro'; })[0];
+          return o ? o.StartTicks / 1e7 : 0;
+        }, function () { return 0; });
+      var fields = 'PrimaryImageAspectRatio,UserData,ProductionYear,RunTimeTicks,OfficialRating';
+      var sim = a.getSimilarItems(id, { userId: userId(), limit: 12, fields: fields })
+        .then(function (r) {
+          var items = ((r && r.Items) || []).filter(function (x) { return x.Type === 'Movie'; });
+          return items.filter(function (x) { return !(x.UserData && x.UserData.Played); })[0] || items[0] || null;
+        }, function () { return null; })
+        .then(function (it) {
+          // keine ähnlichen Titel (z. B. fehlende Metadaten): ein zufälliger, noch nicht gesehener Film
+          if (it) return it;
+          return a.getItems(userId(), { IncludeItemTypes: 'Movie', Recursive: true, IsPlayed: false, SortBy: 'Random', Limit: 2, ExcludeItemIds: id, Fields: fields })
+            .then(function (r) { return ((r && r.Items) || []).filter(function (x) { return x.Id !== id; })[0] || null; }, function () { return null; });
+        });
+      return Promise.all([segs, sim]).then(function (res) {
+        if (NEXT.id !== id) return;
+        NEXT.outro = res[0]; NEXT.item = res[1];
+        nextCheck();
+      });
+    }).catch(function (e) { console.warn('[JellyDrax] Vorschlag am Filmende:', e); })
+      .then(function () { NEXT.busy = false; });
+  }
+
   function toggleFavorite(item, btn) {
     var a = api(), uid = userId();
     if (!a || !uid) return;
@@ -3233,6 +3335,7 @@
       add(row('Steuerung ausblenden nach', 'Wie lange nach der letzten Mausbewegung die Bedienelemente sichtbar bleiben (Jellyfin selbst: 3 Sekunden)', selectCtl('player.hideDelay', [['2', '2 Sekunden'], ['3', '3 Sekunden (Jellyfin)'], ['5', '5 Sekunden']])));
       add(row('Steuerleiste als Glas', 'Die Bedienelemente schweben auf einer abgerundeten Glasfläche über dem Bild ', toggleCtl('player.glass')));
       add(row('Medien-Buttons mittig', 'Wiedergabe, Spulen und Titelwechsel in der Mitte der Leiste; bei zu wenig Platz (schmales Fenster, viele Plugin-Buttons) automatisch wie bisher links', toggleCtl('player.centerControls')));
+      add(row('Vorschlag am Filmende', 'Beim Abspann (oder 2 Minuten vor Ende) einen ähnlichen, noch nicht gesehenen Film vorschlagen. Das Video wird dabei verkleinert; „Schließen“ stellt die volle Größe wieder her.', toggleCtl('player.nextMovie')));
       add(row('Episodenliste (Plugin) anpassen', 'Das Fenster des Plugins „In-Player Episode Preview“ als Panel rechts im Player, im Design des Themes', toggleCtl('player.episodePanel')));
     } else if (activeTab === 'updates') {
       renderUpdatesTab(add);
@@ -3490,6 +3593,7 @@
     updateNavState();
     decorateNavIcons();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
+    refreshNextMovie();
     if (!updateAsked && FEATURES.updates) { updateAsked = true; hostPost({ jdx: 'update-get' }); }
     if (FEATURES.frameless) {
       if (!winAsked) { winAsked = true; hostPost({ jdx: 'win', action: 'get' }); }

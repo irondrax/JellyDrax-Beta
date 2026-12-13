@@ -3819,3 +3819,75 @@ html.jdx.jdx-flix:not(.transparentDocument) .cardImageContainer.defaultCardBackg
 
 /* Detailseite: Beschreibung mit angenehmer Zeilenlänge */
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .overview { max-width: 75ch; }
+
+/* =====================================================================
+   Player: Vorschlag am Filmende (ab 2.20.0-beta.32). Das Video schrumpft nach links oben,
+   rechts erscheint der ähnliche Film als Poster. Die Steuerleiste bleibt darüber bedienbar.
+   ===================================================================== */
+html.jdx .videoPlayerContainer video.htmlvideoplayer {
+  transform-origin: 4% 8%;
+  transition: transform 0.45s var(--jdx-ease), border-radius 0.45s, box-shadow 0.45s;
+}
+html.jdx.jdx-next-open .videoPlayerContainer { background: radial-gradient(120% 90% at 85% 60%, #1b1d22, #000 70%) !important; }
+html.jdx.jdx-next-open .videoPlayerContainer video.htmlvideoplayer {
+  transform: scale(0.6);
+  border-radius: 18px;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+html.jdx-reduce-motion .videoPlayerContainer video.htmlvideoplayer { transition: none; }
+
+#jdx-next {
+  position: fixed;
+  z-index: 2;   /* über dem Video, unter der Steuerleiste */
+  right: 4vw;
+  top: 50%;
+  transform: translateY(-58%);
+  width: clamp(190px, 21vw, 340px);
+  box-sizing: border-box;
+  padding: 14px 14px 16px;
+  border-radius: 22px;
+  color: #fff;
+  font-family: var(--jdx-font, inherit);
+  background: linear-gradient(180deg, rgba(40, 41, 46, 0.92), rgba(22, 23, 26, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 60px -20px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  animation: jdx-next-in 0.45s var(--jdx-ease) both;
+}
+@keyframes jdx-next-in { from { opacity: 0; transform: translate(24px, -58%); } to { opacity: 1; transform: translateY(-58%); } }
+html.jdx-reduce-motion #jdx-next { animation: none; }
+#jdx-next .jdx-next-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.95rem; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+#jdx-next button { font: inherit; color: inherit; cursor: pointer; }
+#jdx-next .jdx-next-x {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+#jdx-next .jdx-next-x:hover { background: rgba(255, 255, 255, 0.2); }
+#jdx-next .jdx-next-x .material-icons { font-size: 20px; }
+#jdx-next .jdx-next-poster {
+  position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; padding: 0; border: 0; border-radius: 14px;
+  background: #222 center / cover no-repeat;
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.9);
+  transition: transform 0.25s var(--jdx-ease);
+}
+#jdx-next .jdx-next-poster:hover { transform: translateY(-3px); }
+#jdx-next .jdx-next-playicon {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.2s;
+}
+#jdx-next .jdx-next-playicon .material-icons { font-size: 38px; }
+#jdx-next .jdx-next-poster:is(:hover, :focus-visible) .jdx-next-playicon { opacity: 1; }
+#jdx-next .jdx-next-title { margin-top: 12px; font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+#jdx-next .jdx-next-meta { margin-top: 3px; font-size: 0.85rem; color: rgba(255, 255, 255, 0.72); }
+#jdx-next .jdx-next-play {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px;
+  min-height: 42px; border: 0; border-radius: 999px; background: #fff; color: #111 !important; font-weight: 700;
+}
+#jdx-next .jdx-next-play:hover { background: #e8e8ea; }
+#jdx-next :is(button):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (max-width: 900px) {
+  #jdx-next { width: 170px; padding: 10px; }
+  #jdx-next .jdx-next-title { font-size: 1rem; }
+}
+

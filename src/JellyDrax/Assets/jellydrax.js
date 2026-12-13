@@ -3613,6 +3613,7 @@
     decorateNavIcons();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     refreshNextMovie();
+    refreshAdmin();
     if (!updateAsked && FEATURES.updates) { updateAsked = true; hostPost({ jdx: 'update-get' }); }
     if (FEATURES.frameless) {
       if (!winAsked) { winAsked = true; hostPost({ jdx: 'win', action: 'get' }); }
@@ -3620,12 +3621,22 @@
     }
   }
   var updateAsked = false, winAsked = false;
+  // angemeldeten Nutzer merken (für isAdmin); bei Nutzerwechsel neu laden
+  var ADMIN = { uid: null, user: null };
+  function refreshAdmin() {
+    var a = api(), uid = userId();
+    if (!a || !uid || uid === ADMIN.uid) { if (!uid) { ADMIN.uid = null; ADMIN.user = null; } return; }
+    ADMIN.uid = uid; ADMIN.user = null;
+    a.getCurrentUser().then(function (u) { if (ADMIN.uid === uid) ADMIN.user = u; }, function () { ADMIN.uid = null; });
+  }
 
   window.JellyDrax = {
     version: VERSION,
     openSettings: openSettings,
     closeSettings: closeSettings,
     toggleSettings: function () { document.getElementById('jdx-settings') ? closeSettings() : openSettings(); },
+    // für das Kontextmenü des Fensters (Eintrag „Adminbereich“): nur Administratoren
+    isAdmin: function () { return !!(ADMIN.user && ADMIN.user.Policy && ADMIN.user.Policy.IsAdministrator); },
     get settings() { return clone(S); },
     themes: THEMES,
     refresh: function () { refreshMediaBar(true); },

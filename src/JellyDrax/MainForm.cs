@@ -134,6 +134,7 @@ public sealed class MainForm : Form
         _core.NavigationCompleted += OnNavigationCompleted;
         _core.ContentLoading += OnContentLoading;
         _core.WebMessageReceived += OnWebMessageReceived;
+        _core.ContextMenuRequested += OnContextMenuRequested;
         _core.DocumentTitleChanged += (_, _) => UpdateTitle();
         _core.ServerCertificateErrorDetected += OnServerCertificateError;
 
@@ -605,6 +606,96 @@ public sealed class MainForm : Form
     {
         if (_core == null || _onLocalPage) return;
         _ = _core.ExecuteScriptAsync("window.JellyDrax && window.JellyDrax.toggleSettings()");
+    }
+
+    // ------------------------------------------------- Kontextmenü (Rechtsklick auf leere Fläche)
+    // Ohne Speichern unter, Weitere Tools, Teilen, Drucken und Untersuchen; dafür Screenshot,
+    // Adminbereich (nur für Administratoren) und Client-Einstellungen. Text, Links, Bilder und
+    // Eingabefelder behalten das normale Menü.
+
+    private static readonly HashSet<string> HiddenMenuNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "saveAs", "share", "print", "inspectElement", "moreTools", "webCapture", "other"
+    };
+    private static readonly string[] HiddenMenuLabels =
+    {
+        "speichern unter", "weitere tools", "teilen", "drucken", "untersuchen",
+        "save as", "more tools", "share", "print", "inspect"
+    };
+
+    private static bool IsHiddenMenuItem(CoreWebView2ContextMenuItem item)
+    {
+        if (HiddenMenuNames.Contains(item.Name ?? "")) return true;
+        var label = (item.Label ?? "").Replace("&", "").Trim().TrimEnd('.', '…').Trim().ToLowerInvariant();
+        return Array.IndexOf(HiddenMenuLabels, label) >= 0;
+    }
+
+    private async void OnContextMenuRequested(object? sender, CoreWebView2ContextMenuRequestedEventArgs e)
+    {
+        var t = e.ContextMenuTarget;
+        if (_core == null || t.Kind != CoreWebView2ContextMenuTargetKind.Page
+            || t.HasSelection || t.HasLinkUri || t.IsEditable || t.HasSourceUri) return;
+
+        var deferral = e.GetDeferral();
+        try
+        {
+            var items = e.MenuItems;
+            for (int i = items.Count - 1; i >= 0; i--)
+                if (IsHiddenMenuItem(items[i])) items.RemoveAt(i);
+            // doppelte, führende und abschließende Trennlinien entfernen
+            for (int i = items.Count - 1; i >= 0; i--)
+            {
+                bool sep = items[i].Kind == CoreWebView2ContextMenuItemKind.Separator;
+                if (sep && (i == 0 || i == items.Count - 1 || items[i - 1].Kind == CoreWebView2ContextMenuItemKind.Separator))
+                    items.RemoveAt(i);
+            }
+
+            var env = _core.Environment;
+            var added = new List<CoreWebView2ContextMenuItem>();
+            var shot = env.CreateContextMenuItem("Screenshot", null, CoreWebView2ContextMenuItemKind.Command);
+            shot.CustomItemSelected += (_, _) => StartScreenshot();
+            added.Add(shot);
+
+            if (!_onLocalPage)
+            {
+                bool admin = false;
+                try { admin = (await _core.ExecuteScriptAsync("!!(window.JellyDrax && window.JellyDrax.isAdmin && window.JellyDrax.isAdmin())")) == "true"; }
+                catch (Exception ex) { Debug.WriteLine(ex); }
+                if (admin)
+                {
+                    var dash = env.CreateContextMenuItem("Adminbereich", null, CoreWebView2ContextMenuItemKind.Command);
+                    dash.CustomItemSelected += (_, _) => { if (_core != null && !_onLocalPage) _ = _core.ExecuteScriptAsync("location.hash = '#/dashboard'"); };
+                    added.Add(dash);
+                }
+                var set = env.CreateContextMenuItem("Client-Einstellungen", null, CoreWebView2ContextMenuItemKind.Command);
+                set.CustomItemSelected += (_, _) => { if (_core != null && !_onLocalPage) _ = _core.ExecuteScriptAsync("window.JellyDrax && window.JellyDrax.openSettings()"); };
+                added.Add(set);
+            }
+
+            if (items.Count > 0)
+                items.Add(env.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
+            foreach (var it in added) items.Add(it);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+        }
+        finally
+        {
+            deferral.Complete();
+        }
+    }
+
+    // Windows-Ausschnitt-Werkzeug (wie Win+Umschalt+S); ältere Systeme: Snipping Tool
+    private static void StartScreenshot()
+    {
+        try { Process.Start(new ProcessStartInfo("ms-screenclip:") { UseShellExecute = true }); }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+            try { Process.Start(new ProcessStartInfo("snippingtool.exe") { UseShellExecute = true }); }
+            catch (Exception ex2) { Debug.WriteLine(ex2); }
+        }
     }
 
     // ------------------------------------------------- Lokale Seiten (Verbinden/Fehler)

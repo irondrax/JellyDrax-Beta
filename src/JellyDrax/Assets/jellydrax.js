@@ -2611,16 +2611,20 @@
     var img = imageUrl(it, 'Primary', { maxWidth: 480 });
     var meta = [it.ProductionYear, formatRuntime(it.RunTimeTicks), it.OfficialRating].filter(Boolean).join(' · ');
     var play = function (e) { e.stopPropagation(); nextClose(); NEXT.dismissed = true; playItem(it); };
+    // quer: links das Poster, rechts Kopfzeile, Titel, Daten, Beschreibung und Abspielen
     NEXT.el = el('div', { id: 'jdx-next', role: 'dialog', 'aria-label': 'Als Nächstes' }, [
-      el('div', { class: 'jdx-next-head' }, [
-        el('span', { text: 'Als Nächstes' }),
-        el('button', { class: 'jdx-next-x', type: 'button', 'aria-label': 'Vorschlag schließen', title: 'Schließen', onclick: function (e) { e.stopPropagation(); nextDismiss(); } }, [icon('close')])
-      ]),
       el('button', { class: 'jdx-next-poster', type: 'button', 'aria-label': it.Name + ' abspielen', onclick: play,
         style: img ? { backgroundImage: 'url("' + img + '")' } : null }, [el('span', { class: 'jdx-next-playicon' }, [icon('play_arrow')])]),
-      el('div', { class: 'jdx-next-title', text: it.Name }),
-      meta ? el('div', { class: 'jdx-next-meta', text: meta }) : null,
-      el('button', { class: 'jdx-next-play', type: 'button', onclick: play }, [icon('play_arrow'), 'Abspielen'])
+      el('div', { class: 'jdx-next-body' }, [
+        el('div', { class: 'jdx-next-head' }, [
+          el('span', { text: 'Als Nächstes' }),
+          el('button', { class: 'jdx-next-x', type: 'button', 'aria-label': 'Vorschlag schließen', title: 'Schließen', onclick: function (e) { e.stopPropagation(); nextDismiss(); } }, [icon('close')])
+        ]),
+        el('div', { class: 'jdx-next-title', text: it.Name }),
+        meta ? el('div', { class: 'jdx-next-meta', text: meta }) : null,
+        it.Overview ? el('p', { class: 'jdx-next-desc', text: it.Overview }) : null,
+        el('button', { class: 'jdx-next-play', type: 'button', onclick: play }, [icon('play_arrow'), 'Abspielen'])
+      ])
     ]);
     // Klicks im Panel nicht an den Player (Pause/Steuerleiste) durchreichen
     ['click', 'mousedown', 'pointerdown', 'dblclick'].forEach(function (t) { NEXT.el.addEventListener(t, function (e) { e.stopPropagation(); }); });
@@ -2659,7 +2663,7 @@
           var o = ((r && r.Items) || []).filter(function (x) { return x.Type === 'Outro'; })[0];
           return o ? o.StartTicks / 1e7 : 0;
         }, function () { return 0; });
-      var fields = 'PrimaryImageAspectRatio,UserData,ProductionYear,RunTimeTicks,OfficialRating';
+      var fields = 'PrimaryImageAspectRatio,UserData,ProductionYear,RunTimeTicks,OfficialRating,Overview';
       var sim = a.getSimilarItems(id, { userId: userId(), limit: 12, fields: fields })
         .then(function (r) {
           var items = ((r && r.Items) || []).filter(function (x) { return x.Type === 'Movie'; });

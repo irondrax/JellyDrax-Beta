@@ -3821,16 +3821,18 @@ html.jdx.jdx-flix:not(.transparentDocument) .cardImageContainer.defaultCardBackg
 html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .overview { max-width: 75ch; }
 
 /* =====================================================================
-   Player: Vorschlag am Filmende (ab 2.20.0-beta.32). Das Video schrumpft nach links oben,
-   rechts erscheint der ähnliche Film als Poster. Die Steuerleiste bleibt darüber bedienbar.
+   Player: Vorschlag am Filmende (ab 2.20.0-beta.32, Aufteilung ab beta.33): Das Video rückt links in die Mitte
+   (55 %, linker Rand 3vw), direkt daneben bis 3vw vor dem rechten Rand der Vorschlag – quer, Poster links,
+   Titel, Daten und Beschreibung rechts. Die Steuerleiste bleibt darüber bedienbar.
    ===================================================================== */
+html.jdx { --jdx-next-k: 0.55; }
 html.jdx .videoPlayerContainer video.htmlvideoplayer {
-  transform-origin: 4% 8%;
+  transform-origin: calc(3vw / (1 - var(--jdx-next-k))) 50%;   /* linker Rand landet bei 3vw */
   transition: transform 0.45s var(--jdx-ease), border-radius 0.45s, box-shadow 0.45s;
 }
-html.jdx.jdx-next-open .videoPlayerContainer { background: radial-gradient(120% 90% at 85% 60%, #1b1d22, #000 70%) !important; }
+html.jdx.jdx-next-open .videoPlayerContainer { background: radial-gradient(120% 90% at 80% 50%, #1b1d22, #000 70%) !important; }
 html.jdx.jdx-next-open .videoPlayerContainer video.htmlvideoplayer {
-  transform: scale(0.6);
+  transform: scale(var(--jdx-next-k));
   border-radius: 18px;
   box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
@@ -3839,12 +3841,16 @@ html.jdx-reduce-motion .videoPlayerContainer video.htmlvideoplayer { transition:
 #jdx-next {
   position: fixed;
   z-index: 2;   /* über dem Video, unter der Steuerleiste */
-  right: 4vw;
+  left: calc(3vw + var(--jdx-next-k) * 100vw + 1.5vw);
+  right: 3vw;
   top: 50%;
-  transform: translateY(-58%);
-  width: clamp(190px, 21vw, 340px);
+  height: min(calc(var(--jdx-next-k) * 100vh), calc(var(--jdx-next-k) * 56.25vw));
+  transform: translateY(-50%);
   box-sizing: border-box;
-  padding: 14px 14px 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  padding: 16px;
   border-radius: 22px;
   color: #fff;
   font-family: var(--jdx-font, inherit);
@@ -3854,18 +3860,11 @@ html.jdx-reduce-motion .videoPlayerContainer video.htmlvideoplayer { transition:
   backdrop-filter: blur(18px);
   animation: jdx-next-in 0.45s var(--jdx-ease) both;
 }
-@keyframes jdx-next-in { from { opacity: 0; transform: translate(24px, -58%); } to { opacity: 1; transform: translateY(-58%); } }
+@keyframes jdx-next-in { from { opacity: 0; transform: translate(24px, -50%); } to { opacity: 1; transform: translateY(-50%); } }
 html.jdx-reduce-motion #jdx-next { animation: none; }
-#jdx-next .jdx-next-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.95rem; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
 #jdx-next button { font: inherit; color: inherit; cursor: pointer; }
-#jdx-next .jdx-next-x {
-  display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-}
-#jdx-next .jdx-next-x:hover { background: rgba(255, 255, 255, 0.2); }
-#jdx-next .jdx-next-x .material-icons { font-size: 20px; }
 #jdx-next .jdx-next-poster {
-  position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; padding: 0; border: 0; border-radius: 14px;
+  position: relative; display: block; height: 100%; aspect-ratio: 2 / 3; padding: 0; border: 0; border-radius: 14px;
   background: #222 center / cover no-repeat;
   box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.9);
   transition: transform 0.25s var(--jdx-ease);
@@ -3878,16 +3877,33 @@ html.jdx-reduce-motion #jdx-next { animation: none; }
 }
 #jdx-next .jdx-next-playicon .material-icons { font-size: 38px; }
 #jdx-next .jdx-next-poster:is(:hover, :focus-visible) .jdx-next-playicon { opacity: 1; }
-#jdx-next .jdx-next-title { margin-top: 12px; font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
-#jdx-next .jdx-next-meta { margin-top: 3px; font-size: 0.85rem; color: rgba(255, 255, 255, 0.72); }
+#jdx-next .jdx-next-body { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#jdx-next .jdx-next-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.95rem; font-weight: 600; color: rgba(255, 255, 255, 0.8); }
+#jdx-next .jdx-next-x {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+#jdx-next .jdx-next-x:hover { background: rgba(255, 255, 255, 0.2); }
+#jdx-next .jdx-next-x .material-icons { font-size: 20px; }
+#jdx-next .jdx-next-title { margin-top: 10px; font-size: clamp(1.2rem, 1.7vw, 1.9rem); font-weight: 700; line-height: 1.15; }
+#jdx-next .jdx-next-meta { margin-top: 6px; font-size: 0.88rem; color: rgba(255, 255, 255, 0.72); }
+#jdx-next .jdx-next-desc {
+  flex: 0 1 auto; min-height: 0; margin: 12px 0 16px;
+  font-size: 0.95rem; line-height: 1.5; color: rgba(255, 255, 255, 0.82);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden;
+}
 #jdx-next .jdx-next-play {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px;
-  min-height: 42px; border: 0; border-radius: 999px; background: #fff; color: #111 !important; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: flex-start; margin-top: auto;
+  min-height: 44px; padding: 0 26px; border: 0; border-radius: 999px; background: #fff; color: #111 !important; font-weight: 700;
 }
 #jdx-next .jdx-next-play:hover { background: #e8e8ea; }
-#jdx-next :is(button):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-@media (max-width: 900px) {
-  #jdx-next { width: 170px; padding: 10px; }
-  #jdx-next .jdx-next-title { font-size: 1rem; }
+#jdx-next button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* schmales Fenster: hochkant, Poster oben */
+@media (max-width: 1100px) {
+  html.jdx { --jdx-next-k: 0.6; }
+  #jdx-next .jdx-next-desc { margin-bottom: 0; }
+  #jdx-next { height: auto; max-height: 86vh; grid-template-columns: 1fr; gap: 10px; padding: 12px; }
+  #jdx-next .jdx-next-poster { height: auto; width: 55%; justify-self: center; }
+  #jdx-next .jdx-next-desc { -webkit-line-clamp: 4; }
+  #jdx-next .jdx-next-play { margin-top: 12px; align-self: stretch; }
 }
-

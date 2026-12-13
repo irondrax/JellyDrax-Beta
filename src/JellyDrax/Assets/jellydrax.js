@@ -29,52 +29,52 @@
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', flix: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       // etwas gedämpft (blendet weniger), bleibt aber ein helles Design
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(238,202,172,0.45) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(156,206,204,0.43) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(184,172,228,0.43) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(232,186,206,0.4) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 10% 16%, rgba(232,186,156,0.36), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(146,196,204,0.36), transparent 70%), radial-gradient(48% 58% at 80% 90%, rgba(170,162,216,0.36), transparent 70%), radial-gradient(42% 52% at 18% 94%, rgba(128,158,206,0.32), transparent 70%), radial-gradient(30% 38% at 52% 46%, rgba(214,176,196,0.18), transparent 70%), linear-gradient(165deg, #74879a 0%, #4f6478 100%)',
       bg: '#5a6e82', surface: '#64788c', surface2: '#738699', text: '#ffffff', muted: '#e6ecf2', accent: '#0f1720', accent2: '#2b3a4b' },
     flixdark: { name: 'Flix Dunkel', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       // neutral grau: Farbflächen gedämpft und entsättigt, Grund ein mittleres Anthrazit statt Blauschwarz
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(118,110,150,0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(92,124,126,0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(136,104,124,0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(140,118,96,0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(112,106,140,0.22), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(88,118,120,0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(128,98,116,0.18), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(130,110,90,0.16), transparent 70%), linear-gradient(165deg, #232427 0%, #141517 100%)',
       bg: '#141517', surface: '#1e1f22', surface2: '#292a2e', text: '#f4f5f6', muted: '#acafb4', accent: '#f4f5f6', accent2: '#cfd1d5' },
     // Nachtblau: Farbflächen in Indigo, Violett und kühlem Cyan
     flixmidnight: { name: 'Mitternacht', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(88, 92, 190, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(130, 86, 170, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(60, 140, 170, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(70, 110, 210, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(88, 92, 190, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(60, 140, 170, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(130, 86, 170, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(70, 110, 210, 0.16), transparent 70%), linear-gradient(165deg, #141a2e 0%, #0a0e1a 100%)',
       bg: '#0c1120', surface: '#151b2d', surface2: '#1e2539', text: '#f2f4fa', muted: '#a7aec2', accent: '#f2f4fa', accent2: '#c9d0e6' },
     // warm wie Kerzenlicht: Espresso-Grund, Farbflächen in Bernstein, Kupfer und Rosé
     flixember: { name: 'Glut', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(200, 130, 60, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(170, 90, 60, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(180, 110, 120, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(210, 160, 90, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(200, 130, 60, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(180, 110, 120, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(170, 90, 60, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(210, 160, 90, 0.16), transparent 70%), linear-gradient(165deg, #1f1712 0%, #100b08 100%)',
       bg: '#120d0a', surface: '#1e1712', surface2: '#2a211a', text: '#f7f1ea', muted: '#bfb2a4', accent: '#f7f1ea', accent2: '#e2d3c2' },
     // wie ein Kinosaal: Weinrot bis Schwarz, Farbflächen in Burgund, Pflaume und gedämpftem Orange
     flixbordeaux: { name: 'Bordeaux', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(150, 40, 64, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(110, 50, 110, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(190, 100, 60, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(170, 60, 90, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(150, 40, 64, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(190, 100, 60, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(110, 50, 110, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(170, 60, 90, 0.16), transparent 70%), linear-gradient(165deg, #1c0d12 0%, #0c0508 100%)',
       bg: '#12080b', surface: '#1f1015', surface2: '#2b1820', text: '#f8eff1', muted: '#c2a9b0', accent: '#f8eff1', accent2: '#e5cfd5' },
     // leuchtend wie Leuchtreklame: kräftige Farbflächen in Magenta, Cyan und Violett hinter einer
     // transparenteren Glasscheibe, durch die die Farben schimmern
     flixneon: { name: 'Neon', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(236, 50, 190, 0.55) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(30, 210, 240, 0.5) 0 10vmax, transparent calc(10vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(130, 70, 240, 0.5) 0 12vmax, transparent calc(12vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(255, 80, 150, 0.4) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(48% 58% at 12% 16%, rgba(236, 50, 190, 0.42), transparent 70%), radial-gradient(44% 54% at 90% 10%, rgba(130, 70, 240, 0.4), transparent 70%), radial-gradient(52% 62% at 82% 92%, rgba(30, 210, 240, 0.36), transparent 70%), radial-gradient(46% 56% at 16% 94%, rgba(255, 80, 150, 0.3), transparent 70%), radial-gradient(34% 42% at 52% 48%, rgba(130, 70, 240, 0.22), transparent 70%), linear-gradient(165deg, #120c24 0%, #07050f 100%)',
       bg: '#0b0816', surface: '#151026', surface2: '#1f1834', text: '#f6f2ff', muted: '#b3a9cc', accent: '#f6f2ff', accent2: '#d8cdf5' },
     // neutrales Grau ohne Farbflächen: glatter grauer Verlauf hinter einer transparenten grauen Glasscheibe,
     // deckende dunkelgraue Blöcke
     flixgraphite: { name: 'Graphit', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'linear-gradient(165deg, #2b2c2f 0%, #17181a 100%)',
       bg: '#17181a', surface: '#212225', surface2: '#2c2d31', text: '#f3f4f5', muted: '#a9acb1', accent: '#f3f4f5', accent2: '#cfd1d5' },
     // echtes Schwarz (spart Strom auf OLED-Bildschirmen), nur ein kaum sichtbarer Schimmer oben links
     flixamoled: { name: 'AMOLED', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'tilt3d', headingOrnament: false }, home: { blocks: true },
+      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60% 50% at 8% 0%, rgba(255, 255, 255, 0.035), transparent 70%), linear-gradient(#000, #000)',
       bg: '#000000', surface: '#0b0b0c', surface2: '#161618', text: '#f4f4f5', muted: '#a1a1a6', accent: '#f4f4f5', accent2: '#d4d4d8' }
@@ -100,7 +100,7 @@
     textureStrength: 35,
     radius: 12,
     font: 'segoe',
-    hover: 'tilt3d',
+    hover: 'lift',
     speed: 1,
     pageAnim: 'rise',
     backdrops: false,
@@ -121,7 +121,7 @@
     },
     home: {
       blocks: false,
-      compact: false,      // Kompakt-Modus: kleinere Karten und Überschriften, engere Abstände
+      compact: true,       // Kompakt-Modus (Vorgabe ab 2.20.0-beta.31): kleinere Karten und Überschriften, engere Abstände
       continue: { merge: true, style: 'stacked', shape: 'backdrop', tab: 'resume' },
       sections: {
         continue: { size: 'medium', titles: true },
@@ -284,12 +284,22 @@
       st.mediaBar.animation = anims[st.mediaBar.animation];
     }
     // Kachelanimationen: nur noch „3D-Neigung“ oder keine (ab 2.20.0-beta.9), auch in den pro Theme gemerkten Werten
-    var okHover = function (h) { return h === 'tilt3d' || h === 'none'; };
-    if (!okHover(st.hover)) st.hover = 'tilt3d';
+    var okHover = function (h) { return h === 'lift' || h === 'tilt3d' || h === 'none'; };
+    if (!okHover(st.hover)) st.hover = 'lift';
     if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
       var ts = st.themeState[k];
-      if (ts && ts.hover !== undefined && !okHover(ts.hover)) ts.hover = 'tilt3d';
+      if (ts && ts.hover !== undefined && !okHover(ts.hover)) ts.hover = 'lift';
     });
+    // 2.20.0-beta.31 (Variante „Dicht“): einmalig Kompakt-Modus an, und die bisherigen Flix-Vorgaben Rundung 18 und
+    // „3D-Neigung“ werden zu Rundung 24 und „Anheben“; selbst gewählte andere Werte bleiben. Alles lässt sich in den
+    // Einstellungen zurückstellen.
+    if (!st.uiRev) {
+      if (st.home) st.home.compact = true;
+      var calm = function (o) { if (o && typeof o === 'object') { if (o.radius === 18) o.radius = 24; if (o.hover === 'tilt3d') o.hover = 'lift'; } };
+      calm(st);
+      if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) { calm(st.themeState[k]); });
+      st.uiRev = 1;
+    }
     if (st.font === 'lcars') st.font = 'condensed';
     if (st.top10 && st.top10.types) {   // bis 2.15: eine gemeinsame Liste
       st.top10.movies = st.top10.types !== 'series';
@@ -2235,9 +2245,9 @@
     }
     MB.items.forEach(function (item, i) {
       var b;
-      if (mode === 'bars') b = el('button', { class: 'jdx-ind-bar', type: 'button', 'aria-label': item.Name }, [el('i')]);
+      if (mode === 'bars') b = el('button', { class: 'jdx-ind-bar', type: 'button', tabindex: '-1', 'aria-label': item.Name }, [el('i')]);   // Balken und Punkte nicht per Tab (sonst 12 winzige Stopps); Pfeile und Wischen bleiben
       else if (mode === 'thumbs') b = el('button', { class: 'jdx-ind-thumb', type: 'button', title: item.Name, style: { backgroundImage: 'url("' + imageUrl(item, 'Backdrop', { maxWidth: 320 }) + '")' } });
-      else b = el('button', { class: 'jdx-ind-dot', type: 'button', 'aria-label': item.Name });
+      else b = el('button', { class: 'jdx-ind-dot', type: 'button', tabindex: '-1', 'aria-label': item.Name });
       b.addEventListener('click', function (e) { e.stopPropagation(); go(i, i < MB.idx ? -1 : 1); });
       ind.appendChild(b);
     });
@@ -2801,6 +2811,7 @@
   var SOURCES = [['random', 'Zufällig'], ['latest', 'Neu hinzugefügt'], ['released', 'Neueste Veröffentlichungen'], ['toprated', 'Am besten bewertet'], ['unwatched', 'Noch nicht gesehen'], ['favorites', 'Favoriten']];
   var TRAILERS = [['off', 'Aus'], ['local', 'Nur lokale Trailer'], ['all', 'Lokale + YouTube-Trailer']];
   var HOVERS = [
+    ['lift', 'Anheben', 'Die Karte hebt sich leicht an – ruhig, ohne Kippen'],
     ['tilt3d', '3D-Neigung', 'Die Karte neigt sich zur Maus – ohne sich zu heben, das Bild bleibt unverändert'],
     ['none', 'Keine', 'Keine Hover-Animation']
   ];

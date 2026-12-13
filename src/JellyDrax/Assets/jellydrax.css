@@ -277,6 +277,16 @@ html.jdx[data-jdx-hover="tilt3d"] .card:hover .cardOverlayContainer { background
 html.jdx[data-jdx-hover="tilt3d"] .card:hover .cardOverlayContainer :is(.cardOverlayButton, .cardOverlayButton-br) { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8)); }
 html.jdx-reduce-motion[data-jdx-hover="tilt3d"] .card:hover .cardScalable { transform: none; }
 
+/* Anheben (Vorgabe ab 2.20.0-beta.31): die Karte hebt sich um wenige Pixel, ohne Kippen und Zoom */
+html.jdx[data-jdx-hover="lift"] .card .cardScalable { transition: transform calc(0.28s * var(--jdx-speed)) var(--jdx-ease), box-shadow calc(0.28s * var(--jdx-speed)); }
+html.jdx[data-jdx-hover="lift"] .card:hover .cardScalable {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 28px -14px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+html.jdx[data-jdx-hover="lift"] .card:hover .cardOverlayContainer { background: transparent !important; }
+html.jdx[data-jdx-hover="lift"] .card:hover .cardOverlayContainer :is(.cardOverlayButton, .cardOverlayButton-br) { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8)); }
+html.jdx-reduce-motion[data-jdx-hover="lift"] .card:hover .cardScalable { transform: none; }
+
 /* --------------------------------------------------------- Seitenwechsel */
 
 @keyframes jdx-page-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -1049,7 +1059,7 @@ html.jdx.jdx-compact-home .jdx-top-line:first-child .jdx-top-line-rank { font-si
 #homeTab .jdx-coll-section .sectionTitleTextButton { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 /* Bibliotheksname statt „Kürzlich hinzugefügt in …“ */
 html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib] { font-size: 0 !important; gap: 0 !important; }
-html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib]::before { content: attr(data-jdx-lib); font-size: 0.9rem; font-weight: 500; opacity: 0.75; }
+html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib]::before { content: attr(data-jdx-lib); font-size: 0.9rem; font-weight: 500; opacity: 0.9; }
 html.jdx.jdx-blocks #homeTab .jdx-latest-row .sectionTitle-cards[data-jdx-lib]::after { display: none; }
 
 /* Die Leiste zeigt keine Scroll-Linie (Jellyfin blendet sie sonst unten als Strich ein) */
@@ -1276,9 +1286,10 @@ html.transparentDocument #jdx-update-toast { display: none; }
   font: inherit;
   color: var(--jdx-text);
   background: var(--jdx-surface2);
-  border: 1px solid rgba(var(--jdx-text-rgb), 0.1);
-  border-radius: 9px;
+  border: 1px solid rgba(var(--jdx-text-rgb), 0.28);
+  border-radius: 10px;
   padding: 7px 10px;
+  min-height: 36px;
   outline: none;
   min-width: 220px;
 }
@@ -2020,12 +2031,11 @@ html.jdx-reduce-motion body::before { animation: none !important; }
 #jdx-settings .jdx-close:hover { background: rgba(var(--jdx-text-rgb), 0.08); color: var(--jdx-text); }
 #jdx-settings .jdx-content { flex: 1; overflow: auto; padding: 22px 26px 30px; }
 #jdx-settings h3 {
-  margin: 26px 0 12px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--jdx-muted);
-  font-weight: 700;
+  margin: 22px 0 8px;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--jdx-text);
+  font-weight: 600;
 }
 #jdx-settings h3:first-child { margin-top: 0; }
 
@@ -2048,9 +2058,10 @@ html.jdx-reduce-motion body::before { animation: none !important; }
   font: inherit;
   color: var(--jdx-text);
   background: var(--jdx-surface2);
-  border: 1px solid rgba(var(--jdx-text-rgb), 0.1);
-  border-radius: 9px;
+  border: 1px solid rgba(var(--jdx-text-rgb), 0.28);
+  border-radius: 10px;
   padding: 7px 10px;
+  min-height: 36px;
   outline: none;
   min-width: 220px;
 }
@@ -2076,6 +2087,7 @@ html.jdx-reduce-motion body::before { animation: none !important; }
   inset: 0;
   border-radius: 99px;
   background: rgba(var(--jdx-text-rgb), 0.2);
+  box-shadow: inset 0 0 0 1px rgba(var(--jdx-text-rgb), 0.45);   /* Kante auch im ausgeschalteten Zustand erkennbar */
   transition: background 0.2s;
 }
 #jdx-settings .jdx-switch span::after {
@@ -2089,7 +2101,10 @@ html.jdx-reduce-motion body::before { animation: none !important; }
   background: #fff;
   transition: transform 0.2s var(--jdx-ease);
 }
-#jdx-settings .jdx-switch input:checked + span { background: var(--jdx-accent); }
+#jdx-settings .jdx-switch input:checked + span { background: var(--jdx-accent); box-shadow: none; }
+/* Knopf in der Gegenfarbe zum Akzent: in den dunklen Themes ist der Akzent fast weiß, ein weißer Knopf war unsichtbar */
+#jdx-settings .jdx-switch input:checked + span::after { background: var(--jdx-on-accent); }
+#jdx-settings .jdx-switch input:focus-visible + span { outline: 2px solid var(--jdx-text); outline-offset: 3px; }
 #jdx-settings .jdx-switch input:checked + span::after { transform: translateX(20px); }
 
 #jdx-settings .jdx-checks { display: flex; gap: 14px; flex-wrap: wrap; }
@@ -3227,7 +3242,7 @@ html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .verticalSection .ca
 /* ---- Inhalt ---- */
 html.jdx.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .sectionTitle {
   color: #fff;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 1.55rem;
   letter-spacing: -0.01em;
 }
@@ -3405,7 +3420,8 @@ html.jdx-frameless.jdx-flix .MuiAppBar-root .jdx-winctl .jdx-win-close:hover { b
    Tiefe: oben heller als unten, Lichtkante oben, Schattenkante unten, gestaffelter Schlagschatten –
    der Block liegt sichtbar über der Glasscheibe */
 html.jdx.jdx-flix {
-  --jdx-block-bg: linear-gradient(180deg, rgb(144, 158, 175) 0%, rgb(123, 139, 160) 100%);
+  /* ab 2.20.0-beta.31 dunkler: weiße Schrift erreicht so 4,5:1 (vorher etwa 3:1) */
+  --jdx-block-bg: linear-gradient(180deg, rgb(100, 116, 137) 0%, rgb(80, 96, 117) 100%);
   --jdx-block-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(20, 30, 45, 0.26),
     inset 0 -52px 50px -42px rgba(20, 30, 45, 0.32),
@@ -3777,3 +3793,29 @@ html.jdx.jdx-flix.jdx-epanel #previewPopup .previewPopup.actionSheet {
   box-shadow: var(--fx-osd-rim, 0 24px 60px -20px rgba(0, 0, 0, 0.8));
 }
 html.jdx.jdx-flix.jdx-epanel #previewPopup .selectedListItem { background: rgba(255, 255, 255, 0.14) !important; box-shadow: inset 3px 0 0 #fff; }
+
+/* =====================================================================
+   Feinschliff (ab 2.20.0-beta.31, Variante „Dicht“): sichtbarer Tastatur-Fokus, neutrale Kacheln ohne Bild,
+   ruhige Lesebreite. Nur Optik – Aufbau und Funktionen bleiben unverändert.
+   ===================================================================== */
+html.jdx { --jdx-focus: rgba(var(--jdx-text-rgb), 0.95); }
+/* ein einheitlicher Fokusring (nur bei Tastatur, nicht bei Mausklick) */
+html.jdx.jdx-flix :is(button, a[href], [role="button"], .emby-button, .paper-icon-button-light, .MuiButtonBase-root, select, .emby-select-withcolor):focus-visible {
+  outline: 2px solid var(--jdx-focus) !important;
+  outline-offset: 2px;
+}
+/* Karten: der Ring liegt um das Bild, nicht um Bild und Text */
+html.jdx.jdx-flix .card:focus-visible { outline: none !important; }
+html.jdx.jdx-flix .card:focus-visible .cardScalable { outline: 2px solid var(--jdx-focus); outline-offset: 3px; }
+/* die Media Bar selbst ist fokussierbar (Pfeiltasten); ihr Fokus zeigt sich an den eingeblendeten Pfeilen */
+html.jdx.jdx-flix .jdx-mb:focus-visible { outline: none !important; }
+
+/* Bibliotheken und Sammlungen ohne Bild: neutrale Glasfläche statt Jellyfins kräftiger Ersatzfarbe */
+html.jdx.jdx-flix:not(.transparentDocument) .cardImageContainer.defaultCardBackground {
+  background: linear-gradient(160deg, rgba(var(--jdx-text-rgb), 0.16), rgba(var(--jdx-text-rgb), 0.05)) !important;
+  background-color: transparent !important;
+  color: rgba(var(--jdx-text-rgb), 0.75) !important;
+}
+
+/* Detailseite: Beschreibung mit angenehmer Zeilenlänge */
+html.jdx.jdx-flix:not(.transparentDocument) .itemDetailPage .detailSection .overview { max-width: 75ch; }

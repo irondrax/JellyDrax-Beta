@@ -2140,6 +2140,15 @@ html.jdx-reduce-motion body::before { animation: none !important; }
   border-radius: 8px;
 }
 #jdx-settings .jdx-theme-name { padding: 8px 12px; font-weight: 650; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+/* Hauptdesigns (ab 2.20.0-beta.36): große Kacheln mit Vorschau und Beschreibung, darunter die Farbvarianten */
+#jdx-settings .jdx-designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+#jdx-settings .jdx-design { display: flex; flex-direction: column; }
+#jdx-settings .jdx-design .jdx-theme-prev { height: 96px; }
+#jdx-settings .jdx-design-text { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 3px; }
+#jdx-settings .jdx-design-text b { font-size: 15px; font-weight: 650; }
+#jdx-settings .jdx-design-text small { font-size: 12px; color: var(--jdx-muted); line-height: 1.4; }
+#jdx-settings .jdx-variants { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+#jdx-settings .jdx-variants .jdx-theme-prev { height: 58px; }
 
 /* Auswahlkacheln (Media-Bar-Stil, Hover-Effekt …) */
 #jdx-settings .jdx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 8px; }

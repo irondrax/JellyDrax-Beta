@@ -3976,6 +3976,7 @@ html.jdx.jdx-bauhaus :is(.jdx-mb-stage, .jdx-reco, .jdx-top10, .homeLibraryButto
   box-shadow: 7px 7px 0 var(--jdx-bh-shadow) !important;
 }
 html.jdx.jdx-bauhaus :is(.jdx-mb-stage, .jdx-reco) { background-color: transparent !important; }
+html.jdx.jdx-bauhaus .jdx-mb[data-style="bauhaus"] .jdx-mb-stage { border: 0 !important; box-shadow: none !important; }
 html.jdx.jdx-bauhaus .homeLibraryButton:hover { background-color: var(--jdx-bh-yellow) !important; color: #121212 !important; }
 
 /* Poster: schmale schwarze Kontur, eckig */
@@ -4104,10 +4105,169 @@ html.jdx.jdx-flix.jdx-bauhaus:not(.jdx-flix-dark) :is(.jdx-top-duo .jdx-top-sub,
 /* Bauhaus: Top-10-Karten eckig; Kreis-Knöpfe oben rechts deckend mit Kontur, Symbol in Textfarbe */
 html.jdx.jdx-bauhaus .jdx-top-card { border-radius: 0; }
 html.jdx.jdx-flix.jdx-bauhaus:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)) {
-  color: var(--jdx-text);
+  color: var(--jdx-text) !important;
   background: var(--jdx-surface) !important;
   box-shadow: 0 0 0 2px var(--jdx-bh-line), 3px 3px 0 2px var(--jdx-bh-shadow) !important;
 }
 html.jdx.jdx-flix.jdx-bauhaus:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)) * { color: inherit !important; fill: currentColor; }
 
 html.jdx.jdx-flix.jdx-bauhaus:not(.jdx-flix-dark):not(.transparentDocument) .itemDetailPage .mainDetailButtons .detailButton.btnPlay::after { color: var(--jdx-text); }
+
+/* ------------------------------------------------------- Media Bar, Stil: Bauhaus
+   Kein Bild über die ganze Breite: großer, klein geschriebener Titel direkt auf der Grundfläche,
+   das Hintergrundbild im Kreis rechts mit breitem Ring. Angaben als Kästchen, Abspielen als Kreis. */
+html .jdx-mb[data-style="bauhaus"] {
+  --jdx-bh-d: min(calc(var(--jdx-mb-h) * 0.86), 44vw);
+  background: transparent !important;
+  color: var(--jdx-text);
+  overflow: visible;
+}
+html .jdx-mb[data-style="bauhaus"] .jdx-mb-stage { overflow: visible; }
+html .jdx-mb[data-style="bauhaus"] .jdx-slide { overflow: visible; }
+html .jdx-mb[data-style="bauhaus"] .jdx-slide-media {
+  inset: auto;
+  top: 50%;
+  right: 4vw;
+  width: var(--jdx-bh-d);
+  height: var(--jdx-bh-d);
+  transform: translateY(-50%);
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 clamp(12px, 1.5vw, 26px) var(--jdx-bh-red, var(--jdx-accent));
+}
+html .jdx-mb[data-style="bauhaus"] .jdx-slide-shade { display: none; }
+html .jdx-mb[data-style="bauhaus"] .jdx-slide-body {
+  left: 3vw;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  max-width: calc(100% - var(--jdx-bh-d) - 10vw);
+  gap: 1.1em;
+  text-shadow: none;
+}
+html .jdx-mb[data-style="bauhaus"] .jdx-title-text {
+  font-size: clamp(2.8rem, 6.6vw, 8.5rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  text-transform: lowercase;
+  text-shadow: none;
+  color: var(--jdx-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+html .jdx-mb[data-style="bauhaus"] :is(.jdx-meta, .jdx-overview, .jdx-tagline) { color: var(--jdx-text) !important; text-shadow: none !important; }
+html .jdx-mb[data-style="bauhaus"] .jdx-meta { gap: 0; font-weight: 700; font-size: 0.95rem; }
+html .jdx-mb[data-style="bauhaus"] .jdx-meta > * {
+  border: 2px solid currentColor !important;
+  border-radius: 0 !important;
+  margin: 0 -2px 0 0;
+  padding: 0.3em 0.8em !important;
+  background: transparent !important;
+  color: inherit !important;
+  line-height: 1.3;
+  text-transform: lowercase;
+}
+html .jdx-mb[data-style="bauhaus"] .jdx-meta .jdx-ratings { display: inline-flex; gap: 0.6em; }
+html .jdx-mb[data-style="bauhaus"] .jdx-meta .jdx-rating { background: transparent !important; border: 0 !important; padding: 0 !important; color: inherit !important; }
+html .jdx-mb[data-style="bauhaus"] .jdx-overview { max-width: 38em; font-size: 1.05rem; }
+html .jdx-mb[data-style="bauhaus"] .jdx-actions { align-items: center; gap: 1em; }
+html .jdx-mb[data-style="bauhaus"] .jdx-btn {
+  background: transparent !important;
+  color: var(--jdx-text) !important;
+  border: 2px solid currentColor !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-weight: 700;
+}
+html .jdx-mb[data-style="bauhaus"] .jdx-btn-primary {
+  border: 0 !important;
+  padding: 0 0.4em 0 0 !important;
+  gap: 0.6em;
+  font-size: 1.15rem;
+  text-transform: lowercase;
+}
+html .jdx-mb[data-style="bauhaus"] .jdx-btn-primary .material-icons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: 50%;
+  background: var(--jdx-bh-red, var(--jdx-accent)) !important;
+  color: #fff !important;
+  font-size: 1.5em;
+}
+html .jdx-mb[data-style="bauhaus"] .jdx-btn:not(.jdx-btn-primary) .material-icons + * { display: none; }
+html .jdx-mb[data-style="bauhaus"] :is(.jdx-mb-nav, .jdx-mb-mute) {
+  background: var(--jdx-surface) !important;
+  color: var(--jdx-text) !important;
+  border: 2px solid var(--jdx-text) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html .jdx-mb[data-style="bauhaus"] .jdx-mb-prev { left: auto; right: calc(4vw + var(--jdx-bh-d) + 3.4em); top: auto; bottom: 0.4em; }
+html .jdx-mb[data-style="bauhaus"] .jdx-mb-next { right: calc(4vw + var(--jdx-bh-d) + 0.4em); top: auto; bottom: 0.4em; }
+html .jdx-mb[data-style="bauhaus"] .jdx-mb-ind { left: 3vw; right: auto; bottom: 0.6em; transform: none; }
+html .jdx-mb[data-style="bauhaus"] .jdx-mb-ind :is(.jdx-ind-bar, .jdx-ind-dot) { background: rgba(var(--jdx-text-rgb), 0.2) !important; border-radius: 0 !important; }
+html .jdx-mb[data-style="bauhaus"] .jdx-mb-ind :is(.jdx-ind-bar i, .jdx-ind-dot.is-active) { background: var(--jdx-text) !important; }
+html .jdx-mb[data-style="bauhaus"] .jdx-reco { display: none !important; }
+@media (max-width: 900px) {
+  html .jdx-mb[data-style="bauhaus"] .jdx-slide-media { opacity: 0.35; }
+  html .jdx-mb[data-style="bauhaus"] .jdx-slide-body { max-width: 90%; }
+}
+
+/* Bauhaus: Navigation als schwarzer Balken über die ganze Höhe am linken Rand */
+html.jdx.jdx-flix.jdx-bauhaus { --fx-rail-x: 0px; --fx-rail-w: 72px; }
+html.jdx.jdx-flix.jdx-bauhaus:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root:not(#jdx-flix-x) {
+  top: 0 !important;
+  bottom: 0 !important;
+  transform: none !important;
+  max-height: none;
+  height: 100vh !important;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 0 !important;
+  background: #121212 !important;
+  box-shadow: none !important;
+}
+html.jdx.jdx-flix.jdx-bauhaus:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root {
+  border-radius: 0 !important;
+  color: #f2ead8 !important;
+}
+html.jdx.jdx-flix.jdx-bauhaus:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:hover { background: rgba(242, 234, 216, 0.14); }
+html.jdx.jdx-flix.jdx-bauhaus:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-colorPrimary, .jdx-nav-active) {
+  color: #121212 !important;
+  background: var(--jdx-bh-yellow) !important;
+  border-radius: 50% !important;
+  box-shadow: none;
+}
+html.jdx.jdx-flix.jdx-bauhaus:not(.transparentDocument) .mainAnimatedPage:not(#videoOsdPage) { padding-left: calc(var(--fx-rail-w) + 1.5vw) !important; }
+html.jdx.jdx-flix.jdx-bauhaus .jdx-rail-tip, .jdx-bauhaus-x { border-radius: 0; }
+
+/* Bauhaus: Rubriken direkt auf der Grundfläche – große, klein geschriebene Überschriften */
+html.jdx.jdx-bauhaus #homeTab .sectionTitle { font-size: clamp(1.35rem, 1.9vw, 2rem) !important; letter-spacing: -0.03em; }
+
+/* Bauhaus: jedes dritte Hochformat-Poster mit Bogen oben (wie ein Fenster) */
+html.jdx.jdx-bauhaus .mainAnimatedPage:not(#videoOsdPage) .card:is(.overflowPortraitCard, .portraitCard):nth-child(3n+1) .cardScalable,
+html.jdx.jdx-bauhaus .mainAnimatedPage:not(#videoOsdPage) .card:is(.overflowPortraitCard, .portraitCard):nth-child(3n+1) .cardImageContainer {
+  border-top-left-radius: 50% 33.4% !important;
+  border-top-right-radius: 50% 33.4% !important;
+  overflow: hidden;
+}
+
+/* Bauhaus ohne Blöcke: auch „Weiterschauen + Als Nächstes“ direkt auf der Grundfläche */
+html.jdx.jdx-bauhaus:not(.jdx-blocks) #homeTab .jdx-cont:is([data-cont="tabs"], [data-cont="stacked"]) { background: transparent !important; box-shadow: none !important; }
+
+/* Bauhaus: Querformat-Miniaturen – jede dritte mit Viertelkreis-Ecke oben rechts (Radius = Bildhöhe),
+   Fortschrittsbalken im Wechsel Rot, Gelb, Blau */
+html.jdx.jdx-bauhaus .mainAnimatedPage:not(#videoOsdPage) .card:is(.overflowBackdropCard, .backdropCard):nth-child(3n+2) :is(.cardScalable, .cardImageContainer) {
+  border-top-right-radius: 56.25% 100% !important;
+  overflow: hidden;
+}
+html.jdx.jdx-bauhaus .mainAnimatedPage:not(#videoOsdPage) .card:nth-child(3n+2) .itemProgressBarForeground { background: var(--jdx-bh-yellow) !important; }
+html.jdx.jdx-bauhaus .mainAnimatedPage:not(#videoOsdPage) .card:nth-child(3n) .itemProgressBarForeground { background: var(--jdx-bh-blue) !important; }

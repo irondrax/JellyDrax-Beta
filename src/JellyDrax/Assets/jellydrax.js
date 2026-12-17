@@ -81,19 +81,19 @@
     // Bauhaus (ab 2.20.0-beta.37): gleiches Layout wie Flix (flix: true), aber flach statt Glas – schwarze Linien,
     // harte Schatten, Kreis, Quadrat und Dreieck in Rot, Gelb und Blau (CSS: html.jdx-bauhaus)
     bauhaus: { name: 'Bauhaus', design: 'bauhaus', variantName: 'Papier', flix: true, bauhaus: true,
-      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
-      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
-      bgImage: 'radial-gradient(circle at 88% 4%, #e1251b 0 17vmax, transparent calc(17vmax + 1px)), linear-gradient(#f6c21b, #f6c21b) no-repeat 97% 54% / 15vmax 15vmax, conic-gradient(from 150deg at 50% 0%, #1f4fa8 0 60deg, transparent 60deg) no-repeat 86% 100% / 30vmax 26vmax, linear-gradient(#f2ead8, #f2ead8)',
+      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'bauhaus', height: 'large', indicator: 'bars' },
+      bgImage: 'linear-gradient(#f6c21b, #f6c21b) no-repeat 100% 62% / 17vmax 17vmax, conic-gradient(from 150deg at 50% 0%, #1f4fa8 0 60deg, transparent 60deg) no-repeat 94% 100% / 30vmax 26vmax, linear-gradient(#f2ead8, #f2ead8)',
       bg: '#f2ead8', surface: '#fbf6ea', surface2: '#e9dfc8', text: '#121212', muted: '#4a4640', accent: '#e1251b', accent2: '#1f4fa8' },
     bauhausnight: { name: 'Bauhaus Nacht', design: 'bauhaus', variantName: 'Nacht', flix: true, flixDark: true, bauhaus: true,
-      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
-      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
-      bgImage: 'radial-gradient(circle at 88% 4%, rgba(225, 37, 27, 0.55) 0 17vmax, transparent calc(17vmax + 1px)), linear-gradient(rgba(246, 194, 27, 0.45), rgba(246, 194, 27, 0.45)) no-repeat 97% 54% / 15vmax 15vmax, conic-gradient(from 150deg at 50% 0%, rgba(48, 96, 200, 0.55) 0 60deg, transparent 60deg) no-repeat 86% 100% / 30vmax 26vmax, linear-gradient(#121212, #121212)',
+      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'bauhaus', height: 'large', indicator: 'bars' },
+      bgImage: 'linear-gradient(rgba(246, 194, 27, 0.45), rgba(246, 194, 27, 0.45)) no-repeat 100% 62% / 17vmax 17vmax, conic-gradient(from 150deg at 50% 0%, rgba(48, 96, 200, 0.55) 0 60deg, transparent 60deg) no-repeat 94% 100% / 30vmax 26vmax, linear-gradient(#121212, #121212)',
       bg: '#121212', surface: '#1c1c1c', surface2: '#262626', text: '#f2ead8', muted: '#b4ad9f', accent: '#f6c21b', accent2: '#e1251b' },
     bauhausblue: { name: 'Bauhaus Ultramarin', design: 'bauhaus', variantName: 'Ultramarin', flix: true, flixDark: true, bauhaus: true,
-      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
-      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
-      bgImage: 'radial-gradient(circle at 88% 4%, rgba(225, 37, 27, 0.75) 0 17vmax, transparent calc(17vmax + 1px)), linear-gradient(rgba(246, 194, 27, 0.6), rgba(246, 194, 27, 0.6)) no-repeat 97% 54% / 15vmax 15vmax, conic-gradient(from 150deg at 50% 0%, rgba(10, 24, 64, 0.6) 0 60deg, transparent 60deg) no-repeat 86% 100% / 30vmax 26vmax, linear-gradient(#1f3f8f, #1f3f8f)',
+      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'bauhaus', height: 'large', indicator: 'bars' },
+      bgImage: 'linear-gradient(rgba(246, 194, 27, 0.6), rgba(246, 194, 27, 0.6)) no-repeat 100% 62% / 17vmax 17vmax, conic-gradient(from 150deg at 50% 0%, rgba(10, 24, 64, 0.6) 0 60deg, transparent 60deg) no-repeat 94% 100% / 30vmax 26vmax, linear-gradient(#1f3f8f, #1f3f8f)',
       bg: '#1f3f8f', surface: '#18337a', surface2: '#24489c', text: '#f2ead8', muted: '#c4c8d8', accent: '#f6c21b', accent2: '#f2ead8' }
   };
 
@@ -2220,7 +2220,8 @@
 
   function buildSlide(item, i) {
     var m = S.mediaBar;
-    var logo = m.showLogo ? imageUrl(item, 'Logo', { maxWidth: 800 }) : null;
+    // Stil „Bauhaus“ setzt den Titel als große Schrift (kein Logo)
+    var logo = m.showLogo && m.style !== 'bauhaus' ? imageUrl(item, 'Logo', { maxWidth: 800 }) : null;
     var title = logo
       ? el('div', null, [el('img', { class: 'jdx-title-logo', src: logo, alt: item.Name, draggable: 'false' })])
       : el('h2', { class: 'jdx-title-text', text: item.Name });
@@ -2952,7 +2953,8 @@
     ['card', 'Karte', 'Abgerundete Karte, Text unten links, Pfeile als Pillen unten rechts'],
     ['diagonal', 'Diagonal', 'Farbfläche mit schrägem Bildanschnitt'],
     ['minimal', 'Minimal', 'Deckend, nur Bild, Titel und Buttons – mittig unten'],
-    ['duo', 'Duo', 'Links eine feste Empfehlung als Poster, rechts die Media Bar – zwei abgerundete Karten nebeneinander']
+    ['duo', 'Duo', 'Links eine feste Empfehlung als Poster, rechts die Media Bar – zwei abgerundete Karten nebeneinander'],
+    ['bauhaus', 'Bauhaus', 'Großer Titel klein geschrieben direkt auf der Grundfläche, das Bild im Kreis rechts']
   ];
 
   var MB_ANIMS = [
@@ -3128,6 +3130,13 @@
       bar({ left: '6.5%', top: '70%', width: '13%', height: '5px' }); bar({ left: '6.5%', top: '79%', width: '8%', height: '5px', borderRadius: '5px' }, 's-btn');
       bar({ left: '29%', top: '10%', width: '67%', height: '80%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '7px' });
       bar({ left: '33%', top: '24%', width: '30%', height: '7px', background: '#fff' }); bar({ left: '33%', top: '68%', width: '11%', height: '6px', borderRadius: '5px' }, 's-btn');
+    } else if (style === 'bauhaus') {
+      s.style.background = '#f2ead8';
+      bar({ left: '62%', top: '4%', width: '33%', height: '92%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '50%', boxShadow: '0 0 0 4px #e1251b' });
+      bar({ left: '8%', top: '22%', width: '34%', height: '12px', background: '#121212', borderRadius: '0' });
+      bar({ left: '8%', top: '42%', width: '24%', height: '12px', background: '#121212', borderRadius: '0' });
+      bar({ left: '8%', top: '64%', width: '30%', height: '4px', background: '#121212', opacity: '.5', borderRadius: '0' });
+      bar({ left: '8%', top: '76%', width: '10px', height: '10px', background: '#e1251b', borderRadius: '50%' });
     } else if (style === 'minimal') {
       s.style.background = 'linear-gradient(0deg, #0d0b14 0%, transparent 60%), linear-gradient(135deg,#4b3a7a,#1f5a7a)';
       bar({ left: '35%', top: '58%', width: '30%', height: '8px' }); bar({ left: '42%', top: '74%', width: '16%', height: '7px', borderRadius: '5px' }, 's-btn');

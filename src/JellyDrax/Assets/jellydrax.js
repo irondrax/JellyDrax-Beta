@@ -94,7 +94,19 @@
       preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'bauhaus', height: 'large', indicator: 'bars' },
       bgImage: 'linear-gradient(rgba(246, 194, 27, 0.6), rgba(246, 194, 27, 0.6)) no-repeat 100% 62% / 17vmax 17vmax, conic-gradient(from 150deg at 50% 0%, rgba(10, 24, 64, 0.6) 0 60deg, transparent 60deg) no-repeat 94% 100% / 30vmax 26vmax, linear-gradient(#1f3f8f, #1f3f8f)',
-      bg: '#1f3f8f', surface: '#18337a', surface2: '#24489c', text: '#f2ead8', muted: '#c4c8d8', accent: '#f6c21b', accent2: '#f2ead8' }
+      bg: '#1f3f8f', surface: '#18337a', surface2: '#24489c', text: '#f2ead8', muted: '#c4c8d8', accent: '#f6c21b', accent2: '#f2ead8' },
+    // Schweiz (ab 2.20.0-beta.38): Schweizer Typografie – Layout-Grundlage von Flix (flix: true), aber Navigation als
+    // Textzeile oben, sehr große Titel, Linien statt Flächen, Bilder in Graustufen, Rot als einziger Akzent (CSS: html.jdx-schweiz)
+    schweiz: { name: 'Schweiz', design: 'schweiz', variantName: 'Hell', flix: true, schweiz: true,
+      preset: { font: 'helvetica', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'schweiz', height: 'medium', indicator: 'counter' },
+      bgImage: 'linear-gradient(#f4f4f2, #f4f4f2)',
+      bg: '#f4f4f2', surface: '#f4f4f2', surface2: '#e7e7e4', text: '#111111', muted: '#666666', accent: '#e30613', accent2: '#111111' },
+    schweiznight: { name: 'Schweiz Nacht', design: 'schweiz', variantName: 'Nacht', flix: true, flixDark: true, schweiz: true,
+      preset: { font: 'helvetica', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'schweiz', height: 'medium', indicator: 'counter' },
+      bgImage: 'linear-gradient(#0e0e0e, #0e0e0e)',
+      bg: '#0e0e0e', surface: '#0e0e0e', surface2: '#1c1c1c', text: '#f2f2ef', muted: '#8a8a8a', accent: '#ff3b30', accent2: '#f2f2ef' }
   };
 
   // Hauptdesigns (ab 2.20.0-beta.36): Die Auswahl ist zweistufig – erst das Design, dann seine Farbvariante.
@@ -102,13 +114,15 @@
   var DESIGNS = {
     flix: { name: 'Flix', desc: 'Glasfläche über weichen Farbflächen, Symbol-Leiste links, Media Bar „Duo“',
       variants: ['flix', 'flixdark', 'flixmidnight', 'flixember', 'flixbordeaux', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' },
-    bauhaus: { name: 'Bauhaus', desc: 'Flache Flächen, schwarze Linien, Kreis, Quadrat und Dreieck in Rot, Gelb und Blau', variants: ['bauhaus', 'bauhausnight', 'bauhausblue'], def: 'bauhaus' }
+    bauhaus: { name: 'Bauhaus', desc: 'Flache Flächen, schwarze Linien, Kreis, Quadrat und Dreieck in Rot, Gelb und Blau', variants: ['bauhaus', 'bauhausnight', 'bauhausblue'], def: 'bauhaus' },
+    schweiz: { name: 'Schweiz', desc: 'Schweizer Typografie: große Titel, strenges Raster, Linien, Bilder in Graustufen, Rot als Akzent', variants: ['schweiz', 'schweiznight'], def: 'schweiz' }
   };
   function designOf(themeId) { return (THEMES[themeId] && THEMES[themeId].design) || 'flix'; }
 
   var FONTS = {
     segoe: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
     bahnschrift: 'Bahnschrift, "Segoe UI", system-ui, sans-serif',
+    helvetica: '"Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif',
     noto: '"Noto Sans", "Segoe UI", sans-serif',
     serif: 'Georgia, "Times New Roman", serif',
     mono: '"Cascadia Mono", Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace',
@@ -487,6 +501,7 @@
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
     r.classList.toggle('jdx-bauhaus', !!(THEMES[S.theme] && THEMES[S.theme].bauhaus));
+    r.classList.toggle('jdx-schweiz', !!(THEMES[S.theme] && THEMES[S.theme].schweiz));
     r.setAttribute('data-jdx-theme', S.theme || '');
     r.classList.toggle('jdx-epanel', !!(S.player.theme && S.player.episodePanel));
     r.classList.toggle('jdx-hide-osd-actions', !!S.player.hideTopActions);
@@ -2220,8 +2235,8 @@
 
   function buildSlide(item, i) {
     var m = S.mediaBar;
-    // Stil „Bauhaus“ setzt den Titel als große Schrift (kein Logo)
-    var logo = m.showLogo && m.style !== 'bauhaus' ? imageUrl(item, 'Logo', { maxWidth: 800 }) : null;
+    // Stile „Bauhaus“ und „Schweiz“ setzen den Titel als große Schrift (kein Logo)
+    var logo = m.showLogo && m.style !== 'bauhaus' && m.style !== 'schweiz' ? imageUrl(item, 'Logo', { maxWidth: 800 }) : null;
     var title = logo
       ? el('div', null, [el('img', { class: 'jdx-title-logo', src: logo, alt: item.Name, draggable: 'false' })])
       : el('h2', { class: 'jdx-title-text', text: item.Name });
@@ -2258,7 +2273,8 @@
       favBtn
     ]);
 
-    var body = el('div', { class: 'jdx-slide-body' }, [title, tagline, meta, overview, actions]);
+    // data-n: laufende Nummer (01, 02 …), im Stil „Schweiz“ als rote Ziffer gezeigt
+    var body = el('div', { class: 'jdx-slide-body', 'data-n': (i + 1 < 10 ? '0' : '') + (i + 1) }, [title, tagline, meta, overview, actions]);
     var backdrop = imageUrl(item, 'Backdrop', { maxWidth: 1920 });
 
     return el('article', { class: 'jdx-slide', 'data-i': i, 'aria-roledescription': 'slide', 'aria-label': item.Name }, [
@@ -2954,7 +2970,8 @@
     ['diagonal', 'Diagonal', 'Farbfläche mit schrägem Bildanschnitt'],
     ['minimal', 'Minimal', 'Deckend, nur Bild, Titel und Buttons – mittig unten'],
     ['duo', 'Duo', 'Links eine feste Empfehlung als Poster, rechts die Media Bar – zwei abgerundete Karten nebeneinander'],
-    ['bauhaus', 'Bauhaus', 'Großer Titel klein geschrieben direkt auf der Grundfläche, das Bild im Kreis rechts']
+    ['bauhaus', 'Bauhaus', 'Großer Titel klein geschrieben direkt auf der Grundfläche, das Bild im Kreis rechts'],
+    ['schweiz', 'Schweiz', 'Nur Schrift: riesiger Titel links, rechts Nummer, Angaben, Beschreibung und Knöpfe – ohne Bild']
   ];
 
   var MB_ANIMS = [
@@ -2974,7 +2991,7 @@
   ];
   var PAGE_ANIMS = [['rise', 'Von unten einblenden'], ['fade', 'Einblenden'], ['scale', 'Heranzoomen'], ['slide', 'Seitlich hereingleiten'], ['none', 'Keine']];
   var BG_STYLES = [['theme', 'Theme-eigener Hintergrund'], ['glow', 'Sanfter Farbschein'], ['gradient', 'Farbverlauf'], ['solid', 'Einfarbig']];
-  var FONT_OPTS = [['segoe', 'Segoe UI (Windows)'], ['bahnschrift', 'Bahnschrift'], ['noto', 'Noto Sans (Jellyfin)'], ['serif', 'Georgia (Serifen)'], ['mono', 'Monospace (Terminal)'], ['condensed', 'Schmal (Condensed)']];
+  var FONT_OPTS = [['segoe', 'Segoe UI (Windows)'], ['bahnschrift', 'Bahnschrift'], ['helvetica', 'Helvetica / Arial'], ['noto', 'Noto Sans (Jellyfin)'], ['serif', 'Georgia (Serifen)'], ['mono', 'Monospace (Terminal)'], ['condensed', 'Schmal (Condensed)']];
 
   var activeTab = 'design';
   var needsReload = false;
@@ -3130,6 +3147,14 @@
       bar({ left: '6.5%', top: '70%', width: '13%', height: '5px' }); bar({ left: '6.5%', top: '79%', width: '8%', height: '5px', borderRadius: '5px' }, 's-btn');
       bar({ left: '29%', top: '10%', width: '67%', height: '80%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '7px' });
       bar({ left: '33%', top: '24%', width: '30%', height: '7px', background: '#fff' }); bar({ left: '33%', top: '68%', width: '11%', height: '6px', borderRadius: '5px' }, 's-btn');
+    } else if (style === 'schweiz') {
+      s.style.background = '#f4f4f2';
+      bar({ left: '6%', top: '10%', width: '88%', height: '3px', background: '#111', borderRadius: '0' });
+      bar({ left: '6%', top: '26%', width: '50%', height: '30%', background: '#111', borderRadius: '0' });
+      bar({ left: '68%', top: '26%', width: '8%', height: '9px', background: '#e30613', borderRadius: '0' });
+      bar({ left: '68%', top: '44%', width: '24%', height: '4px', background: '#111', opacity: '.5', borderRadius: '0' });
+      bar({ left: '68%', top: '54%', width: '24%', height: '4px', background: '#111', opacity: '.5', borderRadius: '0' });
+      bar({ left: '68%', top: '70%', width: '11%', height: '9px', background: '#111', borderRadius: '0' });
     } else if (style === 'bauhaus') {
       s.style.background = '#f2ead8';
       bar({ left: '62%', top: '4%', width: '33%', height: '92%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '50%', boxShadow: '0 0 0 4px #e1251b' });

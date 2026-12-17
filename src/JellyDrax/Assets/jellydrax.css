@@ -3918,3 +3918,501 @@ html.jdx-reduce-motion #jdx-next { animation: none; }
   #jdx-next .jdx-next-desc { -webkit-line-clamp: 4; }
   #jdx-next .jdx-next-play { margin-top: 12px; align-self: stretch; }
 }
+
+/* =====================================================================
+   Design „Kacheln“ (ab 2.20.0-beta.39): eigenes Layout, nicht auf Flix aufgebaut.
+   Flache, eckige Farbkacheln mit weißer Schrift, Titel liegen auf den Bildern, kein Glas und keine
+   Schatten (leicht für die GPU). Kopfleiste: links groß der Seitentitel (Startseite: Gruß), rechts die
+   Navigation als kleine Kacheln. Varianten Bunt, Ruhig (gedämpfte Kachelfarben) und Hell.
+   ===================================================================== */
+html.jdx.jdx-kachel {
+  --jdx-kt-0: #2563eb;
+  --jdx-kt-1: #16a34a;
+  --jdx-kt-2: #db2777;
+  --jdx-kt-3: #ea580c;
+  --jdx-kt-4: #7c3aed;
+  --jdx-kt-5: #0891b2;
+  --jdx-kt-6: #334155;
+  --jdx-kt-gap: 10px;
+  --jdx-kt-x: 34px;   /* Seitenrand links und rechts */
+  --jdx-kt-nav: var(--jdx-kt-0);
+  --jdx-block-bg: transparent;
+  --jdx-block-shadow: none;
+  --jdx-glass-bg: var(--jdx-surface);
+  --jdx-glass-bg-strong: var(--jdx-surface);
+  --jdx-glass-border: transparent;
+  --jdx-glass-blur: none;
+}
+html.jdx.jdx-kachel[data-jdx-theme="kachelruhig"] {
+  --jdx-kt-0: #2b3440;
+  --jdx-kt-1: #2f3a33;
+  --jdx-kt-2: #3a2f3a;
+  --jdx-kt-3: #3d3329;
+  --jdx-kt-4: #312d42;
+  --jdx-kt-5: #253a40;
+  --jdx-kt-6: #2b3440;
+  --jdx-kt-nav: #5b8def;
+}
+
+/* flache Grundfläche, nirgends Glas */
+html.jdx.jdx-kachel:not(.transparentDocument) { background: var(--jdx-bg) !important; background-image: none !important; }
+html.jdx.jdx-kachel:not(.transparentDocument) body { background: var(--jdx-bg) !important; background-image: none !important; }
+html.jdx.jdx-kachel .backgroundContainer:not(.backgroundContainer-transparent) { background: var(--jdx-bg) !important; }
+html.jdx.jdx-kachel *:not(#jdx-x) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* eckig */
+html.jdx.jdx-kachel :is(.jdx-btn, .emby-button, .MuiButton-root, .MuiIconButton-root:not(:has(> .MuiAvatar-root)), .paper-icon-button-light, .MuiMenu-paper, .MuiPopover-paper, .dialog, .actionSheet, .emby-input, .emby-select, .emby-textarea, .jdx-top-card, .jdx-top10, .detailButton, .detailButton-icon, .cardOverlayFab-primary, .jdx-mb-nav, .MuiChip-root, .MuiToggleButton-root, .itemProgressBar, .homeLibraryButton, .listItem, .paperList, .jdx-detail-genre, .jdx-reco, .jdx-mb-stage, .cardBox, .cardScalable, .cardImageContainer, .cardContent, .cardOverlayContainer) {
+  border-radius: 0 !important;
+}
+
+/* ---- Kopfleiste: links groß der Seitentitel, rechts die Navigation als Kacheln ---- */
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root:not(#jdx-x) {
+  background: var(--jdx-bg) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  color: var(--jdx-text) !important;
+}
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 76px;
+  padding: 16px var(--jdx-kt-x) 8px !important;
+}
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
+  content: var(--jdx-kt-title, "");
+  order: 0;
+  margin-right: auto;
+  padding-right: 24px;
+  font: 700 clamp(1.5rem, 2.1vw, 2.05rem) / 1.1 var(--jdx-font);
+  letter-spacing: -0.01em;
+  color: var(--jdx-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root {
+  order: 1;
+  flex: 0 1 auto !important;
+  min-width: 0;
+  margin-left: auto !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 6px;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  margin-right: 0 !important;
+}
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root {
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 7px 14px !important;
+  min-width: 0;
+  font: 500 0.88rem var(--jdx-font) !important;
+  text-transform: none !important;
+  color: var(--jdx-text) !important;
+  background: var(--jdx-surface) !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root .MuiButton-startIcon { display: none !important; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:hover { background: var(--jdx-surface2) !important; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-colorPrimary, .jdx-nav-active) {
+  color: #fff !important;
+  background: var(--jdx-kt-nav) !important;
+}
+/* erster Knopf (Servername): heißt hier „Start“ */
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child { font-size: 0 !important; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child::after { content: "Start"; font-size: 0.88rem; }
+/* Symbole rechts (Design, Suche, Profil …) als kleine quadratische Kacheln */
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root { order: 2; display: flex; gap: 6px; margin: 0 0 0 6px !important; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)) {
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: var(--jdx-text) !important;
+  background: var(--jdx-surface) !important;
+}
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)):hover { background: var(--jdx-surface2) !important; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn) svg { width: 20px; height: 20px; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiIconButton-root:has(> .MuiAvatar-root) { padding: 0 !important; margin: 0 !important; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiAvatar-root { width: 36px; height: 36px; border-radius: 0 !important; background: var(--jdx-kt-4) !important; color: #fff !important; }
+/* zweite Zeile (Reiter und Filter der Bibliotheken): flache Kacheln, aktiver Reiter weiß */
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root { padding: 4px var(--jdx-kt-x) 10px !important; gap: 6px; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root :is(.MuiButton-root, .MuiTab-root, .MuiIconButton-root) {
+  border-radius: 0 !important;
+  color: var(--jdx-text) !important;
+  background: var(--jdx-surface) !important;
+  text-transform: none !important;
+}
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root :is(.Mui-selected, .MuiButton-contained) { color: var(--jdx-bg) !important; background: var(--jdx-text) !important; }
+html.jdx.jdx-kachel .MuiTabs-indicator { display: none; }
+
+/* Seitenrand wie im Entwurf */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(.padded-left, .sections .verticalSection .sectionTitleContainer) { padding-left: var(--jdx-kt-x) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .padded-right { padding-right: var(--jdx-kt-x) !important; }
+
+/* ---- Rubriken: Überschrift fett, ohne Block, ohne Zierlinie ---- */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .sectionTitle { font-weight: 700 !important; font-size: 1.35rem !important; letter-spacing: -0.01em; color: var(--jdx-text) !important; }
+html.jdx.jdx-kachel .sectionTitle::after, html.jdx.jdx-kachel .sectionTitle-cards::after { display: none !important; }
+
+/* ---- Karten als Kacheln: dicht nebeneinander, Titel unten links auf dem Bild über einem dunklen Verlauf ---- */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox { margin: 0 calc(var(--jdx-kt-gap) / 2) var(--jdx-kt-gap) !important; box-shadow: none !important; border: 0 !important; background: transparent !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable { box-shadow: none !important; }
+/* Titel und Untertitel (direkt in der Karte oder in .cardFooter) liegen per Raster unten auf dem Bild */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox):has(> :is(.cardText, .cardFooter)) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto auto;
+  padding: 0 !important;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox):has(> :is(.cardText, .cardFooter)) > .cardScalable { grid-row: 1 / -1; grid-column: 1; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox):has(> :is(.cardText, .cardFooter)) > .cardScalable::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.38) 34%, rgba(0, 0, 0, 0) 60%);
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter) {
+  grid-column: 1;
+  position: relative;
+  z-index: 2;
+  align-self: end;
+  margin: 0 !important;
+  padding: 0 0.95em !important;
+  min-height: 0 !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  pointer-events: none;
+  color: #fff !important;
+  background: none !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter):nth-child(2) { grid-row: 2; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter):nth-child(3) { grid-row: 3; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter):nth-child(n+4) { grid-row: 4; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter):last-child { padding-bottom: 0.9em !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox):has(.itemProgressBar) > :is(.cardText, .cardFooter):last-child { padding-bottom: 1.7em !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) :is(.cardText, .cardFooter .cardText, .cardText a, .cardText button, .cardText bdi) { color: #fff !important; text-align: left !important; justify-content: flex-start !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) :is(.cardText-first) { font-weight: 700; font-size: 0.98em; padding-top: 0 !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) :is(.cardText-secondary) { opacity: 0.82; font-size: 0.8em; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox) > .cardFooter > .cardText { padding: 0 !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .innerCardFooter { z-index: 3; background: none !important; padding: 0 0.95em 0.75em !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemProgressBar { height: 5px !important; background: rgba(255, 255, 255, 0.28) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemProgressBarForeground { background: #fff !important; }
+/* gesehen / Anzahl: eckige Marke */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(.cardIndicators .indicator, .countIndicator, .playedIndicator) { border-radius: 0 !important; background: var(--jdx-kt-0) !important; color: #fff !important; }
+/* Kacheln ohne Bild: Farbfläche statt Grau */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardImageContainer.defaultCardBackground { background: var(--jdx-kt-0) !important; color: rgba(255, 255, 255, 0.85) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:nth-child(7n+2) .cardImageContainer.defaultCardBackground { background: var(--jdx-kt-1) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:nth-child(7n+3) .cardImageContainer.defaultCardBackground { background: var(--jdx-kt-2) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:nth-child(7n+4) .cardImageContainer.defaultCardBackground { background: var(--jdx-kt-3) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:nth-child(7n+5) .cardImageContainer.defaultCardBackground { background: var(--jdx-kt-4) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:nth-child(7n+6) .cardImageContainer.defaultCardBackground { background: var(--jdx-kt-5) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:nth-child(7n) .cardImageContainer.defaultCardBackground { background: var(--jdx-kt-6) !important; }
+/* Überfahren: Kachel hellt leicht auf statt zu wachsen */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):hover .cardScalable { filter: brightness(1.1); }
+
+/* Bibliotheks-Knöpfe („Meine Medien (klein)“) als Farbkacheln */
+html.jdx.jdx-kachel .homeLibraryButton {
+  min-height: 96px;
+  margin: 0 var(--jdx-kt-gap) var(--jdx-kt-gap) 0 !important;
+  align-items: flex-end !important;
+  justify-content: flex-start !important;
+  padding: 0.9em 1.1em !important;
+  color: #fff !important;
+  font-weight: 700;
+  background: var(--jdx-kt-0) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+html.jdx.jdx-kachel .homeLibraryButton:nth-child(7n+2) { background: var(--jdx-kt-1) !important; }
+html.jdx.jdx-kachel .homeLibraryButton:nth-child(7n+3) { background: var(--jdx-kt-2) !important; }
+html.jdx.jdx-kachel .homeLibraryButton:nth-child(7n+4) { background: var(--jdx-kt-3) !important; }
+html.jdx.jdx-kachel .homeLibraryButton:nth-child(7n+5) { background: var(--jdx-kt-4) !important; }
+html.jdx.jdx-kachel .homeLibraryButton:nth-child(7n+6) { background: var(--jdx-kt-5) !important; }
+html.jdx.jdx-kachel .homeLibraryButton:nth-child(7n) { background: var(--jdx-kt-6) !important; }
+html.jdx.jdx-kachel .homeLibraryButton :is(.homeLibraryIcon, .homeLibraryText) { color: #fff !important; }
+html.jdx.jdx-kachel .homeLibraryButton:hover { filter: brightness(1.12); }
+/* stehen die Bibliotheken schon als Kacheln neben der Media Bar, fällt diese Reihe weg */
+html.jdx.jdx-kachel #homeTab:has(.jdx-mb[data-style="kachel"] .jdx-kt-tile) .verticalSection:has(.homeLibraryButton) { display: none; }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] { margin-left: var(--jdx-kt-x); margin-right: var(--jdx-kt-x); margin-top: 0.4em; }
+
+/* ---- Film- und Serienseite: links eine große Kachel mit Hintergrundbild, Titel, Angaben und Knöpfen;
+   rechts Handlung und Angaben (Genres, Regie, Studios …) als Farbkacheln ---- */
+html.jdx.jdx-kachel .itemDetailPage :is(.itemBackdrop, .detailLogo, .detailImageContainer) { display: none !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPageWrapperContainer { margin-top: 0 !important; padding-top: 0 !important; background: none !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer {
+  display: grid !important;
+  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--jdx-kt-gap);
+  align-items: stretch;
+  margin: 0.4em var(--jdx-kt-x) 0 !important;
+  padding: 0 !important;
+  background: none !important;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemDetailPage .detailRibbon, html.jdx.jdx-kachel .itemDetailPage.mainAnimatedPage:not(#videoOsdPage) .detailRibbon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 1.1em;
+  min-height: max(420px, calc(100vh - 190px));
+  margin: 0 !important;
+  padding: 2.2em 2.4em !important;
+  color: #fff !important;
+  background:
+    linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.5) 38%, rgba(0, 0, 0, 0.05) 70%),
+    var(--jdx-detail-bg, none) center 25% / cover no-repeat,
+    var(--jdx-kt-0) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+html.jdx.jdx-kachel .itemDetailPage.jdx-detail-nobg.mainAnimatedPage:not(#videoOsdPage) .detailRibbon { background: var(--jdx-kt-0) !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailRibbon .infoWrapper { width: 100%; padding: 0 !important; margin: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailRibbon :is(.nameContainer, .itemName, .parentName, .itemMiscInfo, .itemMiscInfo *, .mediaInfoItem, .jdx-detail-ratings, .jdx-detail-ratings *) { color: #fff !important; text-align: left !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailRibbon .nameContainer { display: block !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailRibbon .itemName.infoText { font-size: clamp(2.4rem, 4.4vw, 4.6rem) !important; font-weight: 700 !important; line-height: 1.02 !important; letter-spacing: -0.02em; margin: 0 0 0.25em !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailRibbon .parentName { font-size: 1.05rem !important; font-weight: 600 !important; opacity: 0.85; }
+html.jdx.jdx-kachel .itemDetailPage .detailRibbon .itemMiscInfo { justify-content: flex-start !important; flex-wrap: wrap; font-size: 1rem; }
+html.jdx.jdx-kachel .itemDetailPage .detailRibbon .itemMiscInfo .mediaInfoText { border-radius: 0 !important; border-color: rgba(255, 255, 255, 0.6) !important; }
+html.jdx.jdx-kachel .itemDetailPage .jdx-detail-genres { justify-content: flex-start !important; }
+html.jdx.jdx-kachel .itemDetailPage .jdx-detail-genre { color: #fff !important; background: rgba(255, 255, 255, 0.16) !important; border: 0 !important; }
+/* Knöpfe als Kacheln: Abspielen weiß mit Beschriftung, die übrigen als farbige Quadrate */
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons { display: flex !important; flex-wrap: wrap; justify-content: flex-start !important; gap: 8px; margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 52px;
+  height: 52px;
+  min-width: 0;
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  transition: filter 0.15s ease;
+}
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:hover { filter: brightness(1.18); }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton :is(.detailButton-content, .detailButton-icon) { margin: 0 !important; padding: 0 !important; background: none !important; color: inherit !important; border: 0 !important; width: auto; height: auto; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton .detailButton-icon { font-size: 24px !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlay { width: auto; padding: 0 26px 0 20px !important; color: #111 !important; background: #fff !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlay .detailButton-content { display: flex; align-items: center; gap: 8px; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlay .detailButton-content::after { content: attr(data-jdx-label); }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlay::after { content: attr(data-jdx-label); font: 700 1rem var(--jdx-font); color: #111; margin-left: 8px; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlay { display: inline-flex !important; flex-direction: row !important; align-items: center; justify-content: center; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlay .detailButton-text { display: none !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlay .detailButton-content::after { content: none; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnPlayTrailer) { background: var(--jdx-kt-3) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnPlaystate) { background: var(--jdx-kt-1) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnUserRating) { background: var(--jdx-kt-2) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnDownload, .btnShuffle, .btnInstantMix) { background: var(--jdx-kt-5) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnReplay, .btnMoreCommands) { background: rgba(255, 255, 255, 0.18) !important; }
+/* rechte Spalte: Handlung und Angaben als Kacheln */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-width: 0;
+}
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection { display: flex; flex-direction: column; gap: var(--jdx-kt-gap); margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSectionContent:not(:empty) {
+  padding: 1.4em 1.5em !important;
+  margin: 0 !important;
+  color: var(--jdx-text);
+  background: var(--jdx-surface);
+}
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSectionContent .overview { font-size: 1.02rem; line-height: 1.6; margin: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSectionContent :is(.tagline) { font-weight: 700; margin: 0 0 0.6em !important; }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jdx-kt-gap);
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 104px;
+  margin: 0 !important;
+  padding: 0.95em 1.1em !important;
+  color: #fff;
+  background: var(--jdx-kt-0);
+}
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem:nth-child(5n+2) { background: var(--jdx-kt-3); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem:nth-child(5n+3) { background: var(--jdx-kt-4); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem:nth-child(5n+4) { background: var(--jdx-kt-5); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem:nth-child(5n) { background: var(--jdx-kt-2); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem:first-child:nth-last-child(odd) { grid-column: span 2; }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem .label { order: 2; flex: none; width: auto !important; font-size: 0.8rem; font-weight: 400; color: rgba(255, 255, 255, 0.85) !important; opacity: 1; }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem .content { order: 1; font-size: 1.05rem; font-weight: 700; line-height: 1.3; color: #fff !important; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem .content a { color: #fff !important; }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem.jdx-dg-genres { display: none !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent :is(.trackSelections:not(.hide)) { padding: 1em 1.2em !important; margin: 0 !important; background: var(--jdx-surface); }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .nextUpSection { padding: 0 !important; margin: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .nextUpSection .sectionTitle { font-size: 1.05rem !important; }
+/* darunter: Staffeln, Folgen, Besetzung, Ähnliches */
+html.jdx.jdx-kachel .itemDetailPage .detailPageSecondaryContainer { margin-top: calc(var(--jdx-kt-gap) * 2.4) !important; padding-left: calc(var(--jdx-kt-x) - var(--jdx-kt-gap) / 2) !important; background: none !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPageSecondaryContainer .sectionTitle { padding-left: calc(var(--jdx-kt-gap) / 2) !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPageSecondaryContainer .listItem { background: var(--jdx-surface) !important; margin: 0 calc(var(--jdx-kt-gap) / 2) 6px !important; border: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPageSecondaryContainer .listItem:hover { background: var(--jdx-surface2) !important; }
+@media (max-width: 1000px) {
+  html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer { grid-template-columns: 1fr; grid-template-rows: auto; }
+  html.jdx.jdx-kachel .itemDetailPage :is(.detailRibbon, .detailPagePrimaryContent) { grid-column: 1; grid-row: auto; }
+  html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemDetailPage .detailRibbon, html.jdx.jdx-kachel .itemDetailPage.mainAnimatedPage:not(#videoOsdPage) .detailRibbon { min-height: 62vh; }
+}
+
+/* ---- Mediathek: Poster dicht im Raster, Kopfzeile mit Anzahl ---- */
+html.jdx.jdx-kachel .libraryPage:not(.itemDetailPage) .itemsContainer.vertical-wrap { padding-left: calc(var(--jdx-kt-x) - var(--jdx-kt-gap) / 2) !important; padding-right: calc(var(--jdx-kt-x) - var(--jdx-kt-gap) / 2) !important; }
+html.jdx.jdx-kachel .alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected { color: #fff !important; background: var(--jdx-kt-nav) !important; }
+
+/* ---- Menüs und Dialoge: flache Flächen ---- */
+html.jdx.jdx-kachel :is(.MuiMenu-paper, .MuiPopover-paper, .dialog:not(.dialog-fullscreen), .actionSheet) { background: var(--jdx-surface) !important; box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7) !important; border: 0 !important; }
+
+/* ---- Einstellungsfenster: flach und eckig ---- */
+html.jdx.jdx-kachel #jdx-settings .jdx-panel { border-radius: 0; background: var(--jdx-bg); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7); border: 0; }
+html.jdx.jdx-kachel #jdx-settings nav { background: var(--jdx-surface); }
+html.jdx.jdx-kachel #jdx-settings :is(.jdx-row, .jdx-tile, .jdx-theme, nav button, .jdx-seg, .jdx-seg button, select, input, .jdx-sketch, .jdx-theme-prev, .jdx-theme-name, .jdx-btn, button) { border-radius: 0 !important; }
+html.jdx.jdx-kachel #jdx-settings nav button.is-active { background: var(--jdx-kt-nav); color: #fff; }
+html.jdx.jdx-kachel #jdx-settings :is(.jdx-row, .jdx-tile) { background: var(--jdx-surface); border: 0; box-shadow: none; }
+
+
+/* Haupt-Knöpfe (Media Bar, Empfehlung): weiße Fläche, schwarze Schrift wie im Entwurf */
+html.jdx.jdx-kachel .jdx-btn-primary,
+html.jdx.jdx-kachel .jdx-btn-primary:hover { background: #fff !important; background-image: none !important; color: #111 !important; box-shadow: none !important; border: 0 !important; }
+html.jdx.jdx-kachel .jdx-btn-primary .material-icons { color: #111 !important; background: none !important; }
+html.jdx.jdx-kachel .jdx-mb .jdx-btn:not(.jdx-btn-primary) { background: rgba(255, 255, 255, 0.18) !important; border: 0 !important; box-shadow: none !important; }
+html.jdx.jdx-kachel .jdx-mb .jdx-chip, html.jdx.jdx-kachel .jdx-mb .jdx-meta > * { border-radius: 0 !important; }
+/* Top 10: eckige Zeilen */
+html.jdx.jdx-kachel :is(#jdx-top10, #jdx-top10 *) { border-radius: 0 !important; }
+/* große Bibliotheks-Karten fallen weg, wenn die Bibliotheken als Kacheln neben der Media Bar stehen */
+html.jdx.jdx-kachel #homeTab:has(.jdx-mb[data-style="kachel"] .jdx-kt-tile) .verticalSection[data-jdx-kind="libraries"] { display: none !important; }
+/* Genres als Kacheln */
+html.jdx.jdx-kachel .itemDetailPage .jdx-detail-genres { display: flex !important; flex-wrap: wrap; gap: 6px; margin-top: 0.7em; }
+html.jdx.jdx-kachel .itemDetailPage .jdx-detail-genre { display: inline-block; padding: 5px 12px !important; text-decoration: none !important; font-size: 0.88rem; }
+/* rechte Spalte: zuerst die Handlung, dann die Angaben, dann die Spurauswahl */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .detailSectionContent { order: 1; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .itemDetailsGroup { order: 2; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .trackSelections { order: 3; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .nextUpSection { order: 4; }
+/* Kopfleiste: die Symbol-Gruppe wächst nicht, damit die Navigation rechts steht */
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root { flex: 0 0 auto !important; }
+/* Startseite: Überschriften und Kacheln bündig am Seitenrand (wie die Media Bar) */
+html.jdx.jdx-kachel #homeTab .verticalSection .sectionTitleContainer { padding-left: var(--jdx-kt-x) !important; }
+html.jdx.jdx-kachel #homeTab .verticalSection .sectionTitleContainer .sectionTitle { padding-left: 0 !important; margin-left: 0 !important; }
+html.jdx.jdx-kachel #homeTab .verticalSection .emby-scroller { padding-left: calc(var(--jdx-kt-x) - var(--jdx-kt-gap) / 2) !important; }
+html.jdx.jdx-kachel #homeTab .jdx-genre-section .itemsContainer { padding-left: 0 !important; margin-left: 0 !important; }
+html.jdx.jdx-kachel #homeTab .jdx-genre-section .emby-scroller { margin-left: 0 !important; }
+html.jdx.jdx-kachel #homeTab .verticalSection.jdx-cont { margin-left: 0 !important; margin-right: 0 !important; padding: 0 !important; }
+/* Filmseite: leere Bereiche der rechten Spalte ausblenden */
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup:not(:has(.detailsGroupItem:not(.hide):not(.jdx-dg-genres))) { display: none !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailSectionContent > :is(:empty, .hide) { display: none !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .trackSelections :is(.selectLabel, .detailTrackSelect, select, label) { color: var(--jdx-text) !important; }
+/* Top 10: Zeilen als flache Kacheln in Flächenfarbe, Schrift in Textfarbe (auch in „Hell“) */
+html.jdx.jdx-kachel .jdx-top-card { color: var(--jdx-text); }
+html.jdx.jdx-kachel :is(.jdx-top-card-title, .jdx-top-line-meta .jdx-reco-star) { color: var(--jdx-text); }
+html.jdx.jdx-kachel :is(.jdx-top-duo .jdx-top-sub, .jdx-top-line-meta) { color: var(--jdx-muted); }
+html.jdx.jdx-kachel .jdx-top-line { background: var(--jdx-surface); box-shadow: none; }
+html.jdx.jdx-kachel .jdx-top-line:is(:hover, :focus-visible) { background: var(--jdx-surface2); }
+html.jdx.jdx-kachel .jdx-top-line:first-child { color: #fff; background: var(--jdx-kt-0); }
+html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-line-meta .jdx-reco-star) { color: rgba(255, 255, 255, 0.85); }
+/* ------------------------------------------------------- Media Bar, Stil: Kacheln
+   Links die Media Bar als große Kachel, rechts die Bibliotheken (dazu Favoriten und Suche) als Farbkacheln
+   in zwei Reihen; die erste Kachel ist doppelt breit. Geht auch in den anderen Designs. */
+.jdx-kt { display: none; }
+.jdx-mb[data-style="kachel"] {
+  --jdx-kt-gap: 10px;
+  --jdx-kt-h: clamp(300px, calc(var(--jdx-mb-h) * 0.78), 640px);
+  height: var(--jdx-kt-h);
+  min-height: 300px;
+  margin: 1.2em 3.3vw 1.8em;
+  background: transparent;
+  overflow: visible;
+}
+.jdx-mb[data-style="kachel"] .jdx-mb-stage {
+  inset: 0 auto 0 0;
+  width: calc(50% - var(--jdx-kt-gap) / 2);
+  overflow: hidden;
+  background: var(--jdx-surface);
+}
+.jdx-mb[data-style="kachel"] .jdx-kt {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: calc(50% - var(--jdx-kt-gap) / 2);
+  display: grid;
+  grid-template-columns: repeat(var(--jdx-kt-cols, 4), minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--jdx-kt-gap);
+}
+.jdx-kt-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 1em 1.1em;
+  overflow: hidden;
+  color: #fff !important;
+  text-decoration: none !important;
+  background: var(--jdx-kt-0, #2563eb);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.jdx-kt-tile.is-wide { grid-column: span 2; }
+.jdx-kt-tile[data-c="1"] { background: var(--jdx-kt-1, #16a34a); }
+.jdx-kt-tile[data-c="2"] { background: var(--jdx-kt-2, #db2777); }
+.jdx-kt-tile[data-c="3"] { background: var(--jdx-kt-3, #ea580c); }
+.jdx-kt-tile[data-c="4"] { background: var(--jdx-kt-4, #7c3aed); }
+.jdx-kt-tile[data-c="5"] { background: var(--jdx-kt-5, #0891b2); }
+.jdx-kt-tile[data-c="6"] { background: var(--jdx-kt-6, #334155); }
+.jdx-kt-tile:hover { filter: brightness(1.12); }
+.jdx-kt-tile:active { transform: scale(0.97); }
+.jdx-kt-tile:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.jdx-kt-tile .material-icons { position: absolute; top: 0.7em; left: 0.85em; font-size: 26px; opacity: 0.9; }
+.jdx-kt-tile b { font-size: clamp(1rem, 1.35vw, 1.45rem); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jdx-kt-tile small { margin-top: 0.2em; font-size: 0.8rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jdx-mb[data-style="kachel"] .jdx-slide-shade {
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.45) 34%, rgba(0, 0, 0, 0) 62%);
+}
+.jdx-mb[data-style="kachel"] .jdx-slide-body { left: 1.6em; right: 1.6em; bottom: 2.4em; top: auto; max-width: none; }
+.jdx-mb[data-style="kachel"] .jdx-title-logo { max-height: 104px; max-width: min(380px, 80%); }
+.jdx-mb[data-style="kachel"] .jdx-title-text { font-size: clamp(2rem, 3.4vw, 3.6rem); line-height: 1.02; }
+.jdx-mb[data-style="kachel"] :is(.jdx-overview, .jdx-tagline, .jdx-genres) { display: none; }
+.jdx-mb[data-style="kachel"] .jdx-btn { border-radius: 0 !important; }
+.jdx-mb[data-style="kachel"] .jdx-mb-nav {
+  top: 1em;
+  bottom: auto;
+  margin: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 0;
+  opacity: 1;
+  font-size: 22px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 0;
+}
+.jdx-mb[data-style="kachel"] .jdx-mb-nav:hover { background: rgba(0, 0, 0, 0.6); }
+.jdx-mb[data-style="kachel"] .jdx-mb-prev { left: auto; right: calc(50% + var(--jdx-kt-gap) / 2 + 1em + 44px); }
+.jdx-mb[data-style="kachel"] .jdx-mb-next { right: calc(50% + var(--jdx-kt-gap) / 2 + 1em); }
+.jdx-mb[data-style="kachel"] .jdx-mb-mute { top: 1em; bottom: auto; left: 1em; right: auto; }
+.jdx-mb[data-style="kachel"] .jdx-mb-ind { left: 1.6em; right: calc(50% + var(--jdx-kt-gap) / 2 + 1.6em); bottom: 1em; top: auto; transform: none; max-width: none; }
+.jdx-mb[data-style="kachel"] .jdx-ind-bar { border-radius: 0; }
+@media (max-width: 900px) {
+  .jdx-mb[data-style="kachel"] { height: auto; }
+  .jdx-mb[data-style="kachel"] .jdx-mb-stage { position: relative; width: 100%; height: var(--jdx-kt-h); }
+  .jdx-mb[data-style="kachel"] .jdx-kt { position: relative; width: 100%; height: 220px; margin-top: var(--jdx-kt-gap); }
+  .jdx-mb[data-style="kachel"] :is(.jdx-mb-prev, .jdx-mb-next) { display: none; }
+  .jdx-mb[data-style="kachel"] .jdx-mb-ind { right: 1.6em; bottom: auto; top: calc(var(--jdx-kt-h) - 2em); }
+}
+

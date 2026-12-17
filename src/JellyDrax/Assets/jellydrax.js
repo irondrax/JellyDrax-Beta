@@ -77,14 +77,42 @@
       preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60% 50% at 8% 0%, rgba(255, 255, 255, 0.035), transparent 70%), linear-gradient(#000, #000)',
-      bg: '#000000', surface: '#0b0b0c', surface2: '#161618', text: '#f4f4f5', muted: '#a1a1a6', accent: '#f4f4f5', accent2: '#d4d4d8' }
+      bg: '#000000', surface: '#0b0b0c', surface2: '#161618', text: '#f4f4f5', muted: '#a1a1a6', accent: '#f4f4f5', accent2: '#d4d4d8' },
+    // Kacheln (ab 2.20.0-beta.39): Layout von Flix (flix: true), aber flach und eckig – farbige Kacheln ohne Glas,
+    // Media-Bar-Stil „Kacheln“ (links die Media Bar, rechts die Bibliotheken als Farbkacheln). CSS: html.jdx-kachel
+    kachel: { name: 'Kacheln', design: 'kachel', variantName: 'Bunt', kachel: true, kachelDark: true,
+      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
+      bgImage: 'linear-gradient(#101418, #101418)',
+      prevImage: ktPrev(['#2563eb', '#16a34a', '#db2777', '#ea580c', '#7c3aed']),
+      bg: '#101418', surface: '#1b222a', surface2: '#252e38', text: '#ffffff', muted: '#9aa4ae', accent: '#2563eb', accent2: '#ffffff' },
+    kachelruhig: { name: 'Kacheln Ruhig', design: 'kachel', variantName: 'Ruhig', kachel: true, kachelDark: true,
+      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
+      bgImage: 'linear-gradient(#101418, #101418)',
+      prevImage: ktPrev(['#2b3440', '#2f3a33', '#3a2f3a', '#3d3329', '#312d42']),
+      bg: '#101418', surface: '#1b222a', surface2: '#252e38', text: '#ffffff', muted: '#9aa4ae', accent: '#5b8def', accent2: '#ffffff' },
+    kachelhell: { name: 'Kacheln Hell', design: 'kachel', variantName: 'Hell', kachel: true,
+      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
+      bgImage: 'linear-gradient(#eef0f2, #eef0f2)',
+      prevImage: ktPrev(['#2563eb', '#16a34a', '#db2777', '#ea580c', '#7c3aed']).replace('#101418', '#eef0f2'),
+      bg: '#eef0f2', surface: '#ffffff', surface2: '#e2e6ea', text: '#14181c', muted: '#5d6670', accent: '#2563eb', accent2: '#14181c' }
   };
+  // Vorschau der Kachel-Varianten: Mosaik aus Farbflächen (nur in den Auswahl-Kacheln der Einstellungen)
+  function ktPrev(c) {
+    return 'linear-gradient(' + c[0] + ',' + c[0] + ') no-repeat 8% 14% / 40% 34%, linear-gradient(' + c[1] + ',' + c[1] + ') no-repeat 54% 14% / 18% 34%, ' +
+      'linear-gradient(' + c[2] + ',' + c[2] + ') no-repeat 92% 14% / 18% 34%, linear-gradient(' + c[3] + ',' + c[3] + ') no-repeat 8% 86% / 18% 34%, ' +
+      'linear-gradient(' + c[4] + ',' + c[4] + ') no-repeat 92% 86% / 40% 34%, linear-gradient(#101418, #101418)';
+  }
 
   // Hauptdesigns (ab 2.20.0-beta.36): Die Auswahl ist zweistufig – erst das Design, dann seine Farbvariante.
   // Die Varianten sind die Themes oben (IDs bleiben gleich). Anpassungen werden je Design gemerkt (S.designState).
   var DESIGNS = {
     flix: { name: 'Flix', desc: 'Glasfläche über weichen Farbflächen, Symbol-Leiste links, Media Bar „Duo“',
-      variants: ['flix', 'flixdark', 'flixmidnight', 'flixember', 'flixbordeaux', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' }
+      variants: ['flix', 'flixdark', 'flixmidnight', 'flixember', 'flixbordeaux', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' },
+    kachel: { name: 'Kacheln', desc: 'Flache Farbkacheln ohne Rundung, Bibliotheken als bunte Kacheln neben der Media Bar',
+      variants: ['kachel', 'kachelruhig', 'kachelhell'], def: 'kachel' }
   };
   function designOf(themeId) { return (THEMES[themeId] && THEMES[themeId].design) || 'flix'; }
 
@@ -476,6 +504,7 @@
     r.classList.toggle('jdx-ornament', !!S.headingOrnament);
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
+    r.classList.toggle('jdx-kachel', !!(THEMES[S.theme] && THEMES[S.theme].kachel));
     r.setAttribute('data-jdx-theme', S.theme || '');
     r.classList.toggle('jdx-epanel', !!(S.player.theme && S.player.episodePanel));
     r.classList.toggle('jdx-hide-osd-actions', !!S.player.hideTopActions);
@@ -2186,7 +2215,105 @@
     e.setAttribute('data-height', m.height);
     e.style.setProperty('--jdx-mb-interval', m.interval + 's');
     e.style.setProperty('--jdx-mb-dur', (m.transition || 1.2) + 's');
+    renderTiles();
     updatePull();
+  }
+
+  // ---------------------------------------------- Design „Kacheln“: Seitentitel links in der Kopfleiste
+  // Startseite: Gruß je nach Tageszeit; sonst der Name der aktiven Bibliothek bzw. der Seitentitel.
+  function ktHead() {
+    var r = document.documentElement;
+    if (!r.classList.contains('jdx-kachel')) return;
+    var h = location.hash || '';
+    var t;
+    if (/^#\/(home|)(\?|$)/.test(h) && !/tab=1/.test(h)) {
+      var hr = new Date().getHours();
+      t = hr < 5 ? 'Gute Nacht' : hr < 11 ? 'Guten Morgen' : hr < 17 ? 'Guten Tag' : hr < 22 ? 'Guten Abend' : 'Gute Nacht';
+    } else if (/tab=1/.test(h)) t = 'Favoriten';
+    else if (/^#\/search/.test(h)) t = 'Suche';
+    else {
+      var act = document.querySelector('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-root.jdx-nav-active, .MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-colorPrimary');
+      t = (act && act.textContent.trim()) || (document.title || '').replace(/\s*[|–-]\s*Jellyfin.*$/i, '').trim();
+      if (/^jellyfin$/i.test(t)) t = '';
+    }
+    var v = JSON.stringify(t || '');
+    if (r.style.getPropertyValue('--jdx-kt-title') !== v) r.style.setProperty('--jdx-kt-title', v);
+  }
+
+  // ---------------------------------------------- Media-Bar-Stil „Kacheln“: Bibliotheken als Farbkacheln
+  // Rechts neben der Media Bar: je Bibliothek eine farbige Kachel (Name, Anzahl), dazu Favoriten und Suche.
+  // Die Liste kommt einmal je Benutzer vom Server (Users/{id}/Views), die Anzahl je Bibliothek ebenso.
+  var KT = { uid: '', views: null, loading: false, counts: {} };
+  var KT_TYPES = {
+    movies: ['movie', 'Movie', 'Filme'], tvshows: ['tv', 'Series', 'Serien'], music: ['library_music', 'MusicAlbum', 'Alben'],
+    boxsets: ['video_library', 'BoxSet', 'Sammlungen'], homevideos: ['photo_library', '', ''], livetv: ['live_tv', '', ''],
+    books: ['menu_book', 'Book', 'Bücher'], musicvideos: ['music_video', 'MusicVideo', 'Musikvideos'], playlists: ['queue_music', 'Playlist', 'Playlists'],
+    photos: ['photo_library', '', '']
+  };
+  function ktHref(v) {
+    var id = encodeURIComponent(v.Id), t = v.CollectionType || '';
+    // gleiche Ziele wie Jellyfins eigene Navigation
+    var nav = Array.prototype.find.call(document.querySelectorAll('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-root[href]'), function (b) {
+      return (b.getAttribute('href') || '').indexOf(v.Id) >= 0;
+    });
+    if (nav) return nav.getAttribute('href');
+    if (t === 'movies') return '#/movies?topParentId=' + id + '&collectionType=movies';
+    if (t === 'tvshows') return '#/tv?topParentId=' + id + '&collectionType=tvshows';
+    if (t === 'music') return '#/music?topParentId=' + id + '&collectionType=music';
+    if (t === 'boxsets') return '#/boxsets?topParentId=' + id + '&collectionType=boxsets';
+    if (t === 'homevideos') return '#/homevideos?topParentId=' + id;
+    if (t === 'livetv') return '#/livetv?collectionType=livetv';
+    return '#/list?parentId=' + id;
+  }
+  function loadTiles(uid) {
+    var a = api();
+    if (!a || KT.loading) return;
+    KT.loading = true;
+    a.getJSON(a.getUrl('Users/' + uid + '/Views')).then(function (r) {
+      KT.uid = uid;
+      KT.views = (r && r.Items) || [];
+      KT.counts = {};
+      KT.views.forEach(function (v) {
+        var ty = KT_TYPES[v.CollectionType || ''];
+        if (!ty || !ty[1]) return;
+        a.getItems(uid, { ParentId: v.Id, Recursive: true, IncludeItemTypes: ty[1], Limit: 0 }).then(function (c) {
+          KT.counts[v.Id] = c && c.TotalRecordCount;
+          renderTiles();
+        }).catch(function () { /* ohne Anzahl */ });
+      });
+    }).catch(function (e) { console.warn('[JellyDrax] Bibliotheken', e); KT.views = []; KT.uid = uid; })
+      .then(function () { KT.loading = false; renderTiles(); });
+  }
+  function renderTiles() {
+    var box = MB.el && MB.el.querySelector('.jdx-kt');
+    if (!box) return;
+    if (S.mediaBar.style !== 'kachel') { if (box.firstChild) box.textContent = ''; box._key = ''; return; }
+    var uid = userId();
+    if (!uid) return;
+    if (KT.uid !== uid) { loadTiles(uid); return; }
+    var list = (KT.views || []).map(function (v) {
+      var ty = KT_TYPES[v.CollectionType || ''] || ['folder', '', ''];
+      var n = KT.counts[v.Id];
+      return { name: v.Name, href: ktHref(v), icon: ty[0], sub: n ? n + ' ' + ty[2] : '' };
+    });
+    list.push({ name: 'Favoriten', href: '#/home?tab=1', icon: 'favorite', sub: '' });
+    list.push({ name: 'Suche', href: '#/search', icon: 'search', sub: '' });
+    var key = JSON.stringify(list);
+    if (box._key === key) return;
+    box._key = key;
+    box.textContent = '';
+    // zwei Reihen; die erste Kachel ist doppelt breit, bei ungerader Zahl auch die letzte
+    var cells = list.length + 1;
+    if (cells % 2) cells++;
+    box.style.setProperty('--jdx-kt-cols', String(cells / 2));
+    list.forEach(function (t, i) {
+      var wide = i === 0 || (i === list.length - 1 && list.length % 2 === 0);
+      box.appendChild(el('a', { class: 'jdx-kt-tile' + (wide ? ' is-wide' : ''), href: t.href, 'data-c': String(i % 7), title: t.name }, [
+        icon(t.icon),
+        el('b', { text: t.name }),
+        t.sub ? el('small', { text: t.sub }) : null
+      ]));
+    });
   }
 
   // Diese Stile reichen bis unter die (dann transparente) Kopfleiste
@@ -2315,6 +2442,7 @@
     MB.el = el('section', { id: 'jdx-mediabar', class: 'jdx-mb', tabindex: '0', 'aria-roledescription': 'carousel', 'aria-label': 'Media Bar' }, [
       el('div', { class: 'jdx-reco', 'aria-label': 'Empfehlung' }),
       el('div', { class: 'jdx-mb-stage' }),
+      el('nav', { class: 'jdx-kt', 'aria-label': 'Bibliotheken' }),
       el('button', { class: 'jdx-mb-nav jdx-mb-prev', type: 'button', 'aria-label': 'Zurück', text: '‹' }),
       el('button', { class: 'jdx-mb-nav jdx-mb-next', type: 'button', 'aria-label': 'Weiter', text: '›' }),
       el('button', { class: 'jdx-mb-mute', type: 'button', title: 'Ton an/aus' }, [icon('volume_off')]),
@@ -2336,14 +2464,14 @@
       else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
     });
     MB.el.addEventListener('click', function (e) {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || e.target.closest('.jdx-kt')) return;
       if (e.target.closest('.jdx-reco')) { if (MB.reco) showDetails(MB.reco); return; }
       var item = MB.items[MB.idx];
       if (item) showDetails(item);
     });
     // Wischen per Touch/Maus
     var startX = null;
-    MB.el.addEventListener('pointerdown', function (e) { startX = e.target.closest('.jdx-reco') ? null : e.clientX; });
+    MB.el.addEventListener('pointerdown', function (e) { startX = e.target.closest('.jdx-reco, .jdx-kt') ? null : e.clientX; });
     MB.el.addEventListener('pointerup', function (e) {
       if (startX === null) return;
       var dx = e.clientX - startX; startX = null;
@@ -2941,7 +3069,8 @@
     ['card', 'Karte', 'Abgerundete Karte, Text unten links, Pfeile als Pillen unten rechts'],
     ['diagonal', 'Diagonal', 'Farbfläche mit schrägem Bildanschnitt'],
     ['minimal', 'Minimal', 'Deckend, nur Bild, Titel und Buttons – mittig unten'],
-    ['duo', 'Duo', 'Links eine feste Empfehlung als Poster, rechts die Media Bar – zwei abgerundete Karten nebeneinander']
+    ['duo', 'Duo', 'Links eine feste Empfehlung als Poster, rechts die Media Bar – zwei abgerundete Karten nebeneinander'],
+    ['kachel', 'Kacheln', 'Links die Media Bar als große Kachel, rechts deine Bibliotheken als farbige Kacheln']
   ];
 
   var MB_ANIMS = [
@@ -3110,6 +3239,14 @@
       bar({ left: '36%', top: '0', width: '64%', height: '100%', background: 'linear-gradient(135deg,#4b3a7a,#1f5a7a)', borderRadius: '0', clipPath: 'polygon(22% 0,100% 0,100% 100%,0 100%)' });
       bar({ left: '7%', top: '36%', width: '26%', height: '9px' }); bar({ left: '7%', top: '54%', width: '22%', height: '5px', opacity: '.6' });
       bar({ left: '7%', top: '70%', width: '13%', height: '8px', borderRadius: '6px' }, 's-btn');
+    } else if (style === 'kachel') {
+      s.style.background = '#101418';
+      bar({ left: '4%', top: '8%', width: '50%', height: '84%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '0' });
+      bar({ left: '8%', top: '62%', width: '24%', height: '8px', background: '#fff', borderRadius: '0' });
+      bar({ left: '8%', top: '76%', width: '11%', height: '7px', borderRadius: '0' }, 's-btn');
+      [['56%', '8%', '20%', '#2563eb'], ['78%', '8%', '18%', '#16a34a'], ['56%', '51%', '9%', '#ea580c'], ['67%', '51%', '9%', '#db2777'], ['78%', '51%', '18%', '#7c3aed']].forEach(function (t) {
+        bar({ left: t[0], top: t[1], width: t[2], height: '41%', background: t[3], borderRadius: '0' });
+      });
     } else if (style === 'duo') {
       s.style.background = '#0d0b14';
       bar({ left: '4%', top: '10%', width: '22%', height: '80%', background: 'rgba(255,255,255,.12)', borderRadius: '7px' });
@@ -3203,8 +3340,10 @@
   }
 
   function themePreview(t) {
-    var prevBg = t.bgImage ? t.bgImage + ', ' + t.bg : t.bg;
-    return el('div', { class: 'jdx-theme-prev', style: { background: prevBg } }, [
+    var img = t.prevImage || t.bgImage;
+    var prevBg = img ? img + ', ' + t.bg : t.bg;
+    // Kacheln: das Mosaik ist schon die Vorschau, ohne die Balken für Text und Akzent
+    return el('div', { class: 'jdx-theme-prev', style: { background: prevBg } }, t.prevImage ? [] : [
       el('b', { style: { background: t.text } }), el('em', { style: { background: t.muted } }),
       el('u', { style: { background: 'linear-gradient(135deg,' + t.accent + ',' + t.accent2 + ')' } })
     ]);
@@ -3661,6 +3800,7 @@
     decorateDetailPage();
     updateNavState();
     decorateNavIcons();
+    ktHead();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     refreshNextMovie();
     refreshAdmin();

@@ -4416,3 +4416,144 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
   .jdx-mb[data-style="kachel"] .jdx-mb-ind { right: 1.6em; bottom: auto; top: calc(var(--jdx-kt-h) - 2em); }
 }
 
+
+/* ==========================================================================================================
+   Design „Kacheln“, Startseite (ab 2.20.0-beta.40): jede Rubrik ist ein Kachelblock. Die Überschrift steht
+   senkrecht in einer schmalen Spalte links neben der ersten Karte (mittig zur Reihe, rechts an den Kacheln),
+   die Pfeile ‹ › liegen am Anfang und Ende der Reihe, zwischen den Blöcken bleibt nur der Kachel-Abstand.
+   Die Media Bar steht bündig mit den Reihen, links daneben senkrecht „Auswahl“.
+   ========================================================================================================== */
+html.jdx.jdx-kachel { --jdx-kt-lab: 40px; }
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) {
+  display: grid;
+  grid-template-columns: var(--jdx-kt-lab) minmax(0, 1fr);
+  column-gap: var(--jdx-kt-gap);
+  row-gap: var(--jdx-kt-gap);
+  align-items: stretch;
+  position: relative;
+  container-type: inline-size;
+  margin: 0 0 var(--jdx-kt-gap) !important;
+  padding: 0 0 0 var(--jdx-kt-x) !important;
+}
+/* Überschrift: senkrecht von unten nach oben gelesen, mittig zur Reihe, rechts an den Karten */
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > :is(.sectionTitleContainer, .sectionTitle) {
+  grid-column: 1;
+  writing-mode: sideways-lr;
+  contain: size;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible;
+}
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .sectionTitleContainer > :not(.jdx-genre-arrows, .jdx-cont-arrows) { min-width: 0; min-height: 0; margin: 0 !important; padding: 0 !important; flex: 0 1 auto; overflow: hidden; }
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .sectionTitleTextButton { display: flex !important; align-items: center; gap: 4px; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection:has(> .emby-scroller) .sectionTitle {
+  font-size: 1.05rem !important;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .sectionTitleTextButton .material-icons { font-size: 20px; flex: 0 0 auto; }
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .jdx-cont-count { flex: 0 0 auto; margin: 0 !important; }
+/* „Kürzlich hinzugefügt in Filme“ heißt hier kurz „Neue Filme“ (Text aus data-jdx-short, gesetzt von JellyDrax) */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection .sectionTitle[data-jdx-short] { font-size: 0 !important; }
+html.jdx.jdx-kachel #homeTab .verticalSection .sectionTitle[data-jdx-short]::before { content: attr(data-jdx-short); font-size: 1.05rem; }
+/* Karten: erste Karte bündig an der Spalte, unten kein Extra-Abstand; oben 4px Luft fürs Anheben beim Hover */
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .emby-scroller {
+  grid-column: 2;
+  margin: -4px 0 0 calc(var(--jdx-kt-gap) / -2) !important;
+  padding: 4px 0 0 !important;
+  min-width: 0;
+}
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { padding: 0 !important; margin: 0 !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection:has(> .emby-scroller) .card:not(.jdx-top-card) .cardBox { margin-bottom: 0 !important; }
+/* Pfeile von Jellyfin: über die ganze Reihe gelegt, ‹ links am Anfang, › rechts am Ende */
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .emby-scrollbuttons {
+  position: absolute !important;
+  inset: 0 0 0 calc(var(--jdx-kt-x) + var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important;
+  display: flex !important;
+  justify-content: flex-start;
+  align-items: center;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  pointer-events: none;
+  z-index: 3;
+}
+/* Pfeile von JellyDrax (Weiterschauen, Genres): stehen in der Überschrift, werden von dort über die Reihe gelegt */
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows) {
+  writing-mode: horizontal-tb;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + var(--jdx-kt-gap));
+  width: calc(100cqw - var(--jdx-kt-lab) - var(--jdx-kt-gap));
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
+}
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .jdx-cont-arrows .jdx-genre-arrows { position: static; width: 100%; height: 100%; }
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) {
+  pointer-events: auto;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff !important;
+  background: rgba(0, 0, 0, 0.55) !important;
+  box-shadow: none !important;
+}
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button):last-child { margin-left: auto !important; }
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button):hover { background: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) .material-icons { font-size: 24px; color: #fff !important; }
+html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .emby-scrollbuttons-button:is(.hide, [disabled]) { visibility: hidden; }
+/* Media Bar: bündig mit den Karten der Reihen, rechts bis an den Rand wie die Reihen; links senkrecht „Auswahl“ */
+html.jdx.jdx-kachel #homeTab .jdx-mb[data-style="kachel"] {
+  margin: 0.4em 0 var(--jdx-kt-gap) calc(var(--jdx-kt-x) + var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important;
+}
+html.jdx.jdx-kachel #homeTab .jdx-mb[data-style="kachel"]::before {
+  content: "Auswahl";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * (var(--jdx-kt-lab) + var(--jdx-kt-gap)));
+  width: var(--jdx-kt-lab);
+  writing-mode: sideways-lr;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--jdx-text);
+  pointer-events: none;
+}

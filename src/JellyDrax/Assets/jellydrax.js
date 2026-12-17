@@ -78,7 +78,7 @@
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60% 50% at 8% 0%, rgba(255, 255, 255, 0.035), transparent 70%), linear-gradient(#000, #000)',
       bg: '#000000', surface: '#0b0b0c', surface2: '#161618', text: '#f4f4f5', muted: '#a1a1a6', accent: '#f4f4f5', accent2: '#d4d4d8' },
-    // Kacheln (ab 2.20.0-beta.39): Layout von Flix (flix: true), aber flach und eckig – farbige Kacheln ohne Glas,
+    // Kacheln (ab 2.20.0-beta.39): eigenes Layout (nicht Flix), flach und eckig – farbige Kacheln ohne Glas,
     // Media-Bar-Stil „Kacheln“ (links die Media Bar, rechts die Bibliotheken als Farbkacheln). CSS: html.jdx-kachel
     kachel: { name: 'Kacheln', design: 'kachel', variantName: 'Bunt', kachel: true, kachelDark: true,
       preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
@@ -1421,6 +1421,11 @@
       if ((sec.getAttribute('data-jdx-size') || '') !== size) { if (size) sec.setAttribute('data-jdx-size', size); else sec.removeAttribute('data-jdx-size'); }
       sec.classList.toggle('jdx-notitles', !!(set && set.titles === false));
       sec.classList.toggle('jdx-merged-away', contOn() && !!CONT.el && (kind === 'resume' || kind === 'nextup'));
+      // Kurzname „Neue Filme“ für „Kürzlich hinzugefügt in Filme“ (zeigt das Design Kacheln per CSS)
+      if (kind === 'latest') {
+        var h = sec.querySelector('.sectionTitle'), m = h && /\sin\s+(.+)$/.exec(h.textContent.trim());
+        if (m && h.getAttribute('data-jdx-short') !== 'Neue ' + m[1]) h.setAttribute('data-jdx-short', 'Neue ' + m[1]);
+      }
     });
     latestFilter(tab);
     fitCards(tab);

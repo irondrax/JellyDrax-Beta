@@ -24,7 +24,7 @@
   // ------------------------------------------------------------- Themes
 
   var THEMES = {
-    // Seit 2.20 gibt es nur noch Flix-Designs: Flix (hell), Flix Dunkel und die dunklen Varianten
+    // Seit 2.20 gibt es Flix-Designs (ab beta.37 außerdem Bauhaus, unten): Flix (hell), Flix Dunkel und die dunklen Varianten
     // Mitternacht, Glut, Bordeaux, Neon, Graphit und AMOLED (gleiches Layout, nur andere Farben, siehe CSS data-jdx-theme).
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
@@ -77,14 +77,32 @@
       preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
       mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60% 50% at 8% 0%, rgba(255, 255, 255, 0.035), transparent 70%), linear-gradient(#000, #000)',
-      bg: '#000000', surface: '#0b0b0c', surface2: '#161618', text: '#f4f4f5', muted: '#a1a1a6', accent: '#f4f4f5', accent2: '#d4d4d8' }
+      bg: '#000000', surface: '#0b0b0c', surface2: '#161618', text: '#f4f4f5', muted: '#a1a1a6', accent: '#f4f4f5', accent2: '#d4d4d8' },
+    // Bauhaus (ab 2.20.0-beta.37): gleiches Layout wie Flix (flix: true), aber flach statt Glas – schwarze Linien,
+    // harte Schatten, Kreis, Quadrat und Dreieck in Rot, Gelb und Blau (CSS: html.jdx-bauhaus)
+    bauhaus: { name: 'Bauhaus', design: 'bauhaus', variantName: 'Papier', flix: true, bauhaus: true,
+      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(circle at 88% 4%, #e1251b 0 17vmax, transparent calc(17vmax + 1px)), linear-gradient(#f6c21b, #f6c21b) no-repeat 97% 54% / 15vmax 15vmax, conic-gradient(from 150deg at 50% 0%, #1f4fa8 0 60deg, transparent 60deg) no-repeat 86% 100% / 30vmax 26vmax, linear-gradient(#f2ead8, #f2ead8)',
+      bg: '#f2ead8', surface: '#fbf6ea', surface2: '#e9dfc8', text: '#121212', muted: '#4a4640', accent: '#e1251b', accent2: '#1f4fa8' },
+    bauhausnight: { name: 'Bauhaus Nacht', design: 'bauhaus', variantName: 'Nacht', flix: true, flixDark: true, bauhaus: true,
+      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(circle at 88% 4%, rgba(225, 37, 27, 0.55) 0 17vmax, transparent calc(17vmax + 1px)), linear-gradient(rgba(246, 194, 27, 0.45), rgba(246, 194, 27, 0.45)) no-repeat 97% 54% / 15vmax 15vmax, conic-gradient(from 150deg at 50% 0%, rgba(48, 96, 200, 0.55) 0 60deg, transparent 60deg) no-repeat 86% 100% / 30vmax 26vmax, linear-gradient(#121212, #121212)',
+      bg: '#121212', surface: '#1c1c1c', surface2: '#262626', text: '#f2ead8', muted: '#b4ad9f', accent: '#f6c21b', accent2: '#e1251b' },
+    bauhausblue: { name: 'Bauhaus Ultramarin', design: 'bauhaus', variantName: 'Ultramarin', flix: true, flixDark: true, bauhaus: true,
+      preset: { font: 'bahnschrift', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
+      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(circle at 88% 4%, rgba(225, 37, 27, 0.75) 0 17vmax, transparent calc(17vmax + 1px)), linear-gradient(rgba(246, 194, 27, 0.6), rgba(246, 194, 27, 0.6)) no-repeat 97% 54% / 15vmax 15vmax, conic-gradient(from 150deg at 50% 0%, rgba(10, 24, 64, 0.6) 0 60deg, transparent 60deg) no-repeat 86% 100% / 30vmax 26vmax, linear-gradient(#1f3f8f, #1f3f8f)',
+      bg: '#1f3f8f', surface: '#18337a', surface2: '#24489c', text: '#f2ead8', muted: '#c4c8d8', accent: '#f6c21b', accent2: '#f2ead8' }
   };
 
   // Hauptdesigns (ab 2.20.0-beta.36): Die Auswahl ist zweistufig – erst das Design, dann seine Farbvariante.
   // Die Varianten sind die Themes oben (IDs bleiben gleich). Anpassungen werden je Design gemerkt (S.designState).
   var DESIGNS = {
     flix: { name: 'Flix', desc: 'Glasfläche über weichen Farbflächen, Symbol-Leiste links, Media Bar „Duo“',
-      variants: ['flix', 'flixdark', 'flixmidnight', 'flixember', 'flixbordeaux', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' }
+      variants: ['flix', 'flixdark', 'flixmidnight', 'flixember', 'flixbordeaux', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' },
+    bauhaus: { name: 'Bauhaus', desc: 'Flache Flächen, schwarze Linien, Kreis, Quadrat und Dreieck in Rot, Gelb und Blau', variants: ['bauhaus', 'bauhausnight', 'bauhausblue'], def: 'bauhaus' }
   };
   function designOf(themeId) { return (THEMES[themeId] && THEMES[themeId].design) || 'flix'; }
 
@@ -468,6 +486,7 @@
     r.classList.toggle('jdx-ornament', !!S.headingOrnament);
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
+    r.classList.toggle('jdx-bauhaus', !!(THEMES[S.theme] && THEMES[S.theme].bauhaus));
     r.setAttribute('data-jdx-theme', S.theme || '');
     r.classList.toggle('jdx-epanel', !!(S.player.theme && S.player.episodePanel));
     r.classList.toggle('jdx-hide-osd-actions', !!S.player.hideTopActions);

@@ -81,20 +81,20 @@
     // Kacheln (ab 2.20.0-beta.39): eigenes Layout (nicht Flix), flach und eckig – farbige Kacheln ohne Glas,
     // Media-Bar-Stil „Kacheln“ (links die Media Bar, rechts die Bibliotheken als Farbkacheln). CSS: html.jdx-kachel
     kachel: { name: 'Kacheln', design: 'kachel', variantName: 'Bunt', kachel: true, kachelDark: true,
-      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'ktbar', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
       bgImage: 'linear-gradient(#101418, #101418)',
       prevImage: ktPrev(['#2563eb', '#16a34a', '#db2777', '#ea580c', '#7c3aed']),
       bg: '#101418', surface: '#1b222a', surface2: '#252e38', text: '#ffffff', muted: '#9aa4ae', accent: '#2563eb', accent2: '#ffffff' },
     // dezente Farbvarianten (2.20.0-beta.43): dunkel, gedämpfte Kachelfarben, ein Akzent
     kachelpetrol: { name: 'Kacheln Petrol', design: 'kachel', variantName: 'Petrol', kachel: true, kachelDark: true,
-      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'ktbar', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
       bgImage: 'linear-gradient(#101418, #101418)',
       prevImage: ktPrev(['#1f4f57', '#2d4d3f', '#3e3f5e', '#5a4a36', '#2f3e5c']),
       bg: '#0c1719', surface: '#152428', surface2: '#1e3136', text: '#ffffff', muted: '#9bb0b4', accent: '#4fb3c2', accent2: '#ffffff' },
     kachelsand: { name: 'Kacheln Sand', design: 'kachel', variantName: 'Sand', kachel: true, kachelDark: true,
-      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
+      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'ktbar', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
       bgImage: 'linear-gradient(#101418, #101418)',
       prevImage: ktPrev(['#5b4a32', '#4a4d3a', '#5a3e35', '#3f4a4e', '#58493a']),
@@ -3505,6 +3505,9 @@
     var px = function (v) { return v + ' px'; };
     var sec = function (v) { return v + ' s'; };
 
+    // Im Design Kacheln fest vorgegeben (CSS überstimmt sie): diese Einstellungen dort nicht anbieten
+    var ktFixed = !!(THEMES[S.theme] && THEMES[S.theme].kachel);
+    var ktTiles = ktFixed && S.mediaBar.style === 'kachel';
     if (activeTab === 'design') {
       add(el('h3', { text: 'Design' })); add(designGrid());
       add(el('h3', { text: 'Farbvariante' })); add(variantGrid());
@@ -3512,14 +3515,15 @@
         el('small', { class: 'jdx-buttons-hint', text: 'Deine Anpassungen (Schrift, Rundung, Media-Bar-Stil …) gelten für alle Farbvarianten eines Designs.' }),
         el('button', { class: 'jdx-b', type: 'button', text: 'Auf Vorgaben von ' + DESIGNS[designOf(S.theme)].name + ' zurücksetzen', onclick: resetThemeDesign })]));
       add(el('h3', { text: 'Darstellung' }));
-      add(row('Hintergrund', 'Keine Bilder aus der Mediathek – nur Farbe', selectCtl('bgStyle', BG_STYLES)));
-      add(row('Struktur', 'Feine Oberfläche für den Hintergrund – sehr dezent', selectCtl('texture', [['none', 'Keine (glatt)'], ['grain', 'Körnung (fein)'], ['film', 'Körnung (Film)'], ['dots', 'Punktraster'], ['lines', 'Feine Linien'], ['canvas', 'Leinen'], ['scan', 'Scanlines'], ['grid', 'Feines Raster'], ['vignette', 'Vignette (Ränder dunkler)']])));
-      add(row('Stärke der Struktur', null, rangeCtl('textureStrength', 5, 100, 5, function (v) { return v + ' %'; })));
-      add(row('Eckenradius', 'Karten, Schaltflächen und Dialoge', rangeCtl('radius', 0, 24, 1, px)));
+      if (ktFixed) add(el('small', { class: 'jdx-buttons-hint', text: 'Im Design Kacheln sind Hintergrund, Struktur, Eckenradius, Verzierung und das Layout der Film- und Serienseiten fest vorgegeben.' }));
+      if (!ktFixed) add(row('Hintergrund', 'Keine Bilder aus der Mediathek – nur Farbe', selectCtl('bgStyle', BG_STYLES)));
+      if (!ktFixed) add(row('Struktur', 'Feine Oberfläche für den Hintergrund – sehr dezent', selectCtl('texture', [['none', 'Keine (glatt)'], ['grain', 'Körnung (fein)'], ['film', 'Körnung (Film)'], ['dots', 'Punktraster'], ['lines', 'Feine Linien'], ['canvas', 'Leinen'], ['scan', 'Scanlines'], ['grid', 'Feines Raster'], ['vignette', 'Vignette (Ränder dunkler)']])));
+      if (!ktFixed) add(row('Stärke der Struktur', null, rangeCtl('textureStrength', 5, 100, 5, function (v) { return v + ' %'; })));
+      if (!ktFixed) add(row('Eckenradius', 'Karten, Schaltflächen und Dialoge', rangeCtl('radius', 0, 24, 1, px)));
       add(row('Schriftart', null, selectCtl('font', FONT_OPTS)));
-      add(row('Verzierung nach Überschriften', 'Feiner Punkt mit auslaufender Linie in der Akzentfarbe hinter den Rubriken der Startseite', toggleCtl('headingOrnament')));
+      if (!ktFixed) add(row('Verzierung nach Überschriften', 'Feiner Punkt mit auslaufender Linie in der Akzentfarbe hinter den Rubriken der Startseite', toggleCtl('headingOrnament')));
       add(row('SyncPlay und „Auf Gerät wiedergeben“ ausblenden', 'Die beiden Symbole in der Kopfleiste. Ein laufendes Streamen auf ein anderes Gerät bleibt sichtbar.', toggleCtl('hideCastSync')));
-      add(el('h3', { text: 'Film- und Serienseiten' })); add(tiles('detailLayout', DETAIL_LAYOUTS, detailSketch));
+      if (!ktFixed) { add(el('h3', { text: 'Film- und Serienseiten' })); add(tiles('detailLayout', DETAIL_LAYOUTS, detailSketch)); }
       add(row('Hintergrundbild des Titels', 'Das Hintergrundbild unscharf hinter der ganzen Seite. Aus: der Hintergrund des Themes', toggleCtl('backdrops')));
     } else if (activeTab === 'mediabar') {
       add(row('Media Bar anzeigen', 'Große Vorschau oben auf der Startseite', toggleCtl('mediaBar.enabled')));
@@ -3568,7 +3572,7 @@
       add(row('SyncPlay und Cast oben im Player ausblenden', 'Die beiden Symbole oben rechts im Player', toggleCtl('player.hideTopActions')));
       add(row('Größe der Steuerleiste', 'Kompakt nimmt weniger vom Bild ein: kleinere Buttons, schmalere Leiste', selectCtl('player.size', [['compact', 'Kompakt'], ['normal', 'Normal']])));
       add(row('Steuerung ausblenden nach', 'Wie lange nach der letzten Mausbewegung die Bedienelemente sichtbar bleiben (Jellyfin selbst: 3 Sekunden)', selectCtl('player.hideDelay', [['2', '2 Sekunden'], ['3', '3 Sekunden (Jellyfin)'], ['5', '5 Sekunden']])));
-      add(row('Steuerleiste als Glas', 'Die Bedienelemente schweben auf einer abgerundeten Glasfläche über dem Bild ', toggleCtl('player.glass')));
+      if (!ktFixed) add(row('Steuerleiste als Glas', 'Die Bedienelemente schweben auf einer abgerundeten Glasfläche über dem Bild ', toggleCtl('player.glass')));
       add(row('Medien-Buttons mittig', 'Wiedergabe, Spulen und Titelwechsel in der Mitte der Leiste; bei zu wenig Platz (schmales Fenster, viele Plugin-Buttons) automatisch wie bisher links', toggleCtl('player.centerControls')));
       add(row('Vorschlag am Filmende', 'Beim Abspann (oder 2 Minuten vor Ende) einen ähnlichen, noch nicht gesehenen Film vorschlagen. Das Video wird dabei verkleinert; „Schließen“ stellt die volle Größe wieder her.', toggleCtl('player.nextMovie')));
       add(row('Episodenliste (Plugin) anpassen', 'Das Fenster des Plugins „In-Player Episode Preview“ als Panel rechts im Player, im Design des Themes', toggleCtl('player.episodePanel')));
@@ -3605,12 +3609,12 @@
       add(row('Geschwindigkeit', 'Faktor für alle Animationen (kleiner = schneller)', rangeCtl('speed', 0.5, 2, 0.1, function (v) { return v.toFixed(1) + '×'; })));
     } else if (activeTab === 'home') {
       add(el('h3', { text: 'Darstellung' }));
-      add(row('Rubriken als Glas-Blöcke', 'Jede Rubrik steht auf einer eigenen abgerundeten Glasfläche statt durchgehend auf dem Hintergrund', toggleCtl('home.blocks')));
+      if (!ktFixed) add(row('Rubriken als Glas-Blöcke', 'Jede Rubrik steht auf einer eigenen abgerundeten Glasfläche statt durchgehend auf dem Hintergrund', toggleCtl('home.blocks')));
       add(row('Kompakt-Modus', 'Die ganze Startseite rückt enger zusammen: etwa 25 % kleinere Karten, kleinere Überschriften und Kartentexte, weniger Abstand zwischen den Rubriken. Mehr Titel pro Reihe.', toggleCtl('home.compact')));
       add(row('Scrollleiste ausblenden', 'Scrollen per Mausrad und Touchpad bleibt möglich', toggleCtl('hideScrollbar')));
       add(el('h3', { text: 'Meine Medien' }));
-      add(row('Rubriken-Reihe zentrieren', 'Die Bibliotheks-Buttons unter der Media Bar mittig ausrichten', toggleCtl('centerLibraries')));
-      add(row('Titel der ersten Rubrik ausblenden', 'z. B. „Meine Medien“', toggleCtl('hideFirstTitle')));
+      if (!ktTiles) add(row('Rubriken-Reihe zentrieren', 'Die Bibliotheks-Buttons unter der Media Bar mittig ausrichten', toggleCtl('centerLibraries')));
+      if (!ktTiles) add(row('Titel der ersten Rubrik ausblenden', 'z. B. „Meine Medien“', toggleCtl('hideFirstTitle')));
       sectionRows(add, 'libraries');
       add(el('h3', { text: 'Weiterschauen & Als Nächstes' }));
       add(row('Zu einem Block zusammenfassen', 'Angefangene Titel und die nächsten Folgen deiner Serien in einem Block statt in zwei Rubriken. Aus: Jellyfins eigene Rubriken.', toggleCtl('home.continue.merge', renderTab)));

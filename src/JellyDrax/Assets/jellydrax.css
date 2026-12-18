@@ -4842,3 +4842,94 @@ html.jdx[data-jdx-hover="ktframe"] .jdx-mb .jdx-kt .jdx-kt-tile:hover::before { 
 /* Bewegung reduzieren: keine Bewegung, nur der Endzustand */
 html.jdx-reduce-motion :is(.card .cardScalable, .card .cardBox, .jdx-kt-tile, .card .cardScalable::before, .jdx-kt-tile::before) { transition: none !important; }
 html.jdx-reduce-motion[data-jdx-hover="ktzoom"] :is(.card:hover .cardBox, .jdx-kt-tile:hover) { transform: none; }
+
+/* ==========================================================================================================
+   Kacheln (ab 2.20.0-beta.46): Serien- und Staffelseiten wie die übrigen Seiten – Bild oben über die volle
+   Breite, darunter Handlung und Rubriken („Staffeln“, „Als Nächstes“, Folgen) mit senkrechter Überschrift
+   ========================================================================================================== */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection) { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto auto !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection) .detailRibbon { grid-column: 1 !important; grid-row: 1 !important; min-height: clamp(320px, 46vh, 460px) !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection) .detailPagePrimaryContent { grid-column: 1 !important; grid-row: 2 !important; min-width: 0; padding-right: 0 !important; }
+/* Reihenfolge: Handlung, Staffeln, Als Nächstes, Folgen */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .detailVerticalSection { order: 2; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .nextUpSection { order: 3; }
+/* Handlung: in der Kartenspalte, gut lesbare Zeilenlänge */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection) .detailSectionContent { margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important; max-width: 980px; }
+/* Rubrik: senkrechte Überschrift links, Karten als Reihe daneben */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailVerticalSection:not(.hide) {
+  display: grid !important;
+  grid-template-columns: var(--jdx-kt-lab) minmax(0, 1fr);
+  column-gap: var(--jdx-kt-gap);
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailVerticalSection > .sectionTitle {
+  grid-column: 1;
+  writing-mode: sideways-lr;
+  contain: size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 1.05rem !important;
+  white-space: nowrap;
+  overflow: hidden;
+}
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailVerticalSection > :not(.sectionTitle) { grid-column: 2; min-width: 0; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .itemsContainer:not(.vertical-list) {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  gap: 0;
+  padding: 0 0 6px !important;
+  margin: 0 0 0 calc(var(--jdx-kt-gap) / -2) !important;
+}
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .itemsContainer:not(.vertical-list) > .card { flex: 0 0 auto; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .itemsContainer.vertical-list { margin-left: 0 !important; }
+
+/* ==========================================================================================================
+   Kacheln: Jellyfins Einstellungsseite (Profil, Anzeige, Startseite …) als Farbkacheln
+   ========================================================================================================== */
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent { max-width: none !important; margin: 0 !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--jdx-kt-gap);
+  margin: 0 0 calc(var(--jdx-kt-gap) * 2) !important;
+}
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > .sectionTitle { grid-column: 1 / -1; margin: 0.4em 0 0.2em !important; font-size: 1.35rem !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--jdx-kt-0) !important;
+  min-height: 118px;
+  text-decoration: none !important;
+}
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button:nth-of-type(7n+2) { background: var(--jdx-kt-1) !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button:nth-of-type(7n+3) { background: var(--jdx-kt-2) !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button:nth-of-type(7n+4) { background: var(--jdx-kt-3) !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button:nth-of-type(7n+5) { background: var(--jdx-kt-4) !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button:nth-of-type(7n+6) { background: var(--jdx-kt-5) !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button:nth-of-type(7n) { background: var(--jdx-kt-6) !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button .listItem {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  height: 100%;
+  min-height: 118px;
+  padding: 1em 1.1em !important;
+  background: none !important;
+  border: 0 !important;
+  color: #fff !important;
+}
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button .listItemIcon { font-size: 30px !important; color: #fff !important; background: none !important; padding: 0 !important; margin: 0 !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button .listItemBody { padding: 0 !important; margin-top: auto; flex: 0 0 auto; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button .listItemBodyText { font-size: 1.15rem; font-weight: 700; color: #fff !important; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button:hover { filter: brightness(1.12); }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button { height: auto !important; overflow: hidden; }
+html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button .listItem { box-sizing: border-box; height: auto !important; }

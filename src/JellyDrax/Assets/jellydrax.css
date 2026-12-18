@@ -4647,3 +4647,21 @@ html.jdx-reduce-motion.jdx-kachel .mainAnimatedPage .card:not(.jdx-top-card):hov
 .jdx-played-btn { position: absolute !important; right: 6px; bottom: 6px; z-index: 4; }
 /* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */
 html.jdx.jdx-kachel { --fx-drax: #9b7bff; }
+
+/* Videoplayer im Design Kacheln (ab 2.20.0-beta.43): flach und eckig, Akzent des Themas, kein Glas.
+   Die Flix-Regeln für den Player gelten nur bei Flix; hier steht die Kacheln-Fassung. */
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom { background: linear-gradient(0deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0) 100%) !important; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom::before { display: none !important; }
+html.jdx.jdx-kachel.jdx-player .skinHeader-withBackground.osdHeader { background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 100%) !important; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .mdl-slider-background-lower:not(.mdl-slider-background-lower-clear) { background: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .mdl-slider-background-upper { background: rgba(255, 255, 255, 0.35) !important; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .mdl-slider::-webkit-slider-thumb { background: var(--jdx-kt-nav); border-radius: 0; box-shadow: none; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .sliderBubble { border-radius: 0; background: var(--jdx-surface); color: var(--jdx-text); box-shadow: none; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .buttons .paper-icon-button-light:not(.btnPause) { border-radius: 0 !important; background: var(--jdx-surface) !important; filter: none !important; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .buttons .btnPause { border-radius: 0 !important; background: #fff !important; color: #111 !important; box-shadow: none !important; }
+html.jdx.jdx-kachel.jdx-player .osdHeader .MuiIconButton-root,
+html.jdx.jdx-kachel.jdx-player .osdHeader .headerButton { border-radius: 0 !important; }
+html.jdx.jdx-kachel.jdx-player .skip-button { border-radius: 0 !important; background: var(--jdx-kt-nav) !important; color: #fff !important; }
+html.jdx.jdx-kachel.jdx-player .upNextDialog { border-radius: 0 !important; background: var(--jdx-surface) !important; }
+html.jdx.jdx-kachel.jdx-player .upNextDialog-button { border-radius: 0 !important; }
+html.jdx.jdx-kachel.jdx-player .upNextDialog-button.btnStartNow { background: var(--jdx-kt-nav) !important; color: #fff !important; }

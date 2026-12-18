@@ -4552,3 +4552,24 @@ html.jdx.jdx-kachel #homeTab .jdx-mb[data-style="kachel"]::before {
   color: var(--jdx-text);
   pointer-events: none;
 }
+
+/* Kacheln (ab 2.20.0-beta.42): auf der Startseite steht das Logo bündig mit Media Bar und Karten */
+html.jdx.jdx-kachel:has(#indexPage:not(.hide) #homeTab.is-active):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
+  margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap));
+}
+/* Fensterknöpfe (ohne Windows-Titelleiste): im Fluss rechts neben Profil und Symbolen, mit Abstand und Trennstrich,
+   quadratisch wie die Navigation. Die allgemeine Regel setzt sie absolut in reservierte 150 px – die gibt es hier nicht. */
+html.jdx-frameless.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .jdx-winctl {
+  position: static;
+  order: 99;   /* ganz rechts, hinter Navigation und Profil */
+  height: auto;
+  margin: 0 0 0 18px;
+  padding-left: 12px;
+  gap: 6px;
+  border-left: 1px solid rgba(var(--jdx-text-rgb), 0.18);
+  color: var(--jdx-text);
+}
+html.jdx-frameless.jdx-kachel .MuiAppBar-root .jdx-winctl button { width: 36px; height: 36px; border-radius: 0 !important; background: var(--jdx-surface) !important; color: var(--jdx-text); }
+html.jdx-frameless.jdx-kachel .MuiAppBar-root .jdx-winctl button svg { width: 12px; height: 12px; }
+html.jdx-frameless.jdx-kachel .MuiAppBar-root .jdx-winctl button:hover { background: var(--jdx-surface2) !important; }
+html.jdx-frameless.jdx-kachel .MuiAppBar-root .jdx-winctl .jdx-win-close:hover { background: #c42b1c !important; color: #fff; }

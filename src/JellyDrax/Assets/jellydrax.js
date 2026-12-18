@@ -1792,7 +1792,7 @@
     var r = tb.getBoundingClientRect();
     var w = parseFloat(ps.width) || 0, h = parseFloat(ps.height) || 0;
     // Flix: Logo mittig (position: absolute); Kacheln: Logo links im Fluss, nach dem Innenabstand der Leiste
-    var x0 = ps.position === 'absolute' ? r.left + (r.width - w) / 2 : r.left + (parseFloat(getComputedStyle(tb).paddingLeft) || 0);
+    var x0 = ps.position === 'absolute' ? r.left + (r.width - w) / 2 : r.left + (parseFloat(getComputedStyle(tb).paddingLeft) || 0) + (parseFloat(ps.marginLeft) || 0);
     var y0 = r.top + (r.height - h) / 2;
     return e.clientX >= x0 && e.clientX <= x0 + w && e.clientY >= y0 && e.clientY <= y0 + h;
   }

@@ -4074,7 +4074,8 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card
   padding: 0 !important;
 }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox):has(> :is(.cardText, .cardFooter)) > .cardScalable { grid-row: 1 / -1; grid-column: 1; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox):has(> :is(.cardText, .cardFooter)) > .cardScalable::after {
+/* Verlauf für die Schrift im Bildcontainer (ab beta.47): so liegt der Fortschrittsbalken (Footer, z-index 3) darüber und der Verlauf reicht bis zur Unterkante */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox:not(.visualCardBox):has(> :is(.cardText, .cardFooter)) > .cardScalable .cardImageContainer::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -4712,7 +4713,6 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemProgressBar { height: 7px !important; background: rgba(255, 255, 255, 0.45) !important; }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemProgressBarForeground { background: #ffc857 !important; }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .itemProgressBar { position: relative; z-index: 6; opacity: 1 !important; filter: none !important; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable::after { z-index: 0 !important; }
 
 /* Kacheln (ab 2.20.0-beta.45): Symbol „Anime & Cartoons“ aus dem Design Flix, als Maske in der Schriftfarbe */
 html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile .material-icons.jdx-anime {
@@ -4727,8 +4727,6 @@ html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile .material-icons.jd
 html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-big > .material-icons.jdx-anime { font-size: clamp(56px, 6.5vw, 104px); }
 html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small > .material-icons.jdx-anime { font-size: 20px; }
 
-/* Karten: der Verlauf für die Schrift endet über dem Fortschrittsbalken, damit der Balken hell bleibt */
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable::after { bottom: 16px !important; }
 /* Karten: Knöpfe auf dem Bild (Abspielen, Gesehen, Favorit) eckig wie die übrigen Kacheln */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .cardOverlayButton,
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn { border-radius: 0 !important; }

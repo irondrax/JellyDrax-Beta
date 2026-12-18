@@ -331,7 +331,7 @@
       st.mediaBar.animation = anims[st.mediaBar.animation];
     }
     // Kachelanimationen: nur noch „3D-Neigung“ oder keine (ab 2.20.0-beta.9), auch in den pro Theme gemerkten Werten
-    var okHover = function (h) { return h === 'lift' || h === 'tilt3d' || h === 'none'; };
+    var okHover = function (h) { return ['lift', 'tilt3d', 'ktbar', 'ktzoom', 'ktframe', 'none'].indexOf(h) >= 0; };
     if (!okHover(st.hover)) st.hover = 'lift';
     if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
       var ts = st.themeState[k];
@@ -2331,7 +2331,7 @@
     box.textContent = '';
     list.forEach(function (t, i) {
       box.appendChild(el('a', { class: 'jdx-kt-tile ' + (t.big ? 'is-big' : 'is-small'), href: t.href, 'data-c': String(i % 7), title: t.name,
-        style: '--i:' + i + ';grid-column:' + t.pos[0] + ' / ' + t.pos[1] + ';grid-row:' + t.pos[2] + ' / ' + t.pos[3] }, [
+        style: 'grid-column:' + t.pos[0] + ' / ' + t.pos[1] + ';grid-row:' + t.pos[2] + ' / ' + t.pos[3] }, [
         icon(t.icon),
         el('b', { text: t.name }),
         t.sub ? el('small', { text: t.sub }) : null
@@ -3109,6 +3109,10 @@
   var HOVERS = [
     ['lift', 'Anheben', 'Die Karte hebt sich leicht an – ruhig, ohne Kippen'],
     ['tilt3d', '3D-Neigung', 'Die Karte neigt sich zur Maus – ohne sich zu heben, das Bild bleibt unverändert'],
+    // passend zum Design Kacheln: flach, eckig, ohne Schatten
+    ['ktbar', 'Kachel-Balken', 'Unten läuft ein weißer Balken von links durch die Karte'],
+    ['ktzoom', 'Kachel-Zoom', 'Die Karte wächst flach nach vorn, ohne Schatten und ohne Anheben'],
+    ['ktframe', 'Kachel-Rahmen', 'Ein Rahmen in der Akzentfarbe legt sich innen um die Karte'],
     ['none', 'Keine', 'Keine Hover-Animation']
   ];
   var PAGE_ANIMS = [['rise', 'Von unten einblenden'], ['fade', 'Einblenden'], ['scale', 'Heranzoomen'], ['slide', 'Seitlich hereingleiten'], ['none', 'Keine']];

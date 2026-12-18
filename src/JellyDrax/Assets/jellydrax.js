@@ -86,18 +86,19 @@
       bgImage: 'linear-gradient(#101418, #101418)',
       prevImage: ktPrev(['#2563eb', '#16a34a', '#db2777', '#ea580c', '#7c3aed']),
       bg: '#101418', surface: '#1b222a', surface2: '#252e38', text: '#ffffff', muted: '#9aa4ae', accent: '#2563eb', accent2: '#ffffff' },
-    kachelruhig: { name: 'Kacheln Ruhig', design: 'kachel', variantName: 'Ruhig', kachel: true, kachelDark: true,
+    // dezente Farbvarianten (2.20.0-beta.43): dunkel, gedämpfte Kachelfarben, ein Akzent
+    kachelpetrol: { name: 'Kacheln Petrol', design: 'kachel', variantName: 'Petrol', kachel: true, kachelDark: true,
       preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
       bgImage: 'linear-gradient(#101418, #101418)',
-      prevImage: ktPrev(['#2b3440', '#2f3a33', '#3a2f3a', '#3d3329', '#312d42']),
-      bg: '#101418', surface: '#1b222a', surface2: '#252e38', text: '#ffffff', muted: '#9aa4ae', accent: '#5b8def', accent2: '#ffffff' },
-    kachelhell: { name: 'Kacheln Hell', design: 'kachel', variantName: 'Hell', kachel: true,
+      prevImage: ktPrev(['#1f4f57', '#2d4d3f', '#3e3f5e', '#5a4a36', '#2f3e5c']),
+      bg: '#0c1719', surface: '#152428', surface2: '#1e3136', text: '#ffffff', muted: '#9bb0b4', accent: '#4fb3c2', accent2: '#ffffff' },
+    kachelsand: { name: 'Kacheln Sand', design: 'kachel', variantName: 'Sand', kachel: true, kachelDark: true,
       preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
-      bgImage: 'linear-gradient(#eef0f2, #eef0f2)',
-      prevImage: ktPrev(['#2563eb', '#16a34a', '#db2777', '#ea580c', '#7c3aed']).replace('#101418', '#eef0f2'),
-      bg: '#eef0f2', surface: '#ffffff', surface2: '#e2e6ea', text: '#14181c', muted: '#5d6670', accent: '#2563eb', accent2: '#14181c' }
+      bgImage: 'linear-gradient(#101418, #101418)',
+      prevImage: ktPrev(['#5b4a32', '#4a4d3a', '#5a3e35', '#3f4a4e', '#58493a']),
+      bg: '#15120e', surface: '#211c16', surface2: '#2d261e', text: '#f3ede4', muted: '#a79d8e', accent: '#c9a46a', accent2: '#f3ede4' }
   };
   // Vorschau der Kachel-Varianten: Mosaik aus Farbflächen (nur in den Auswahl-Kacheln der Einstellungen)
   function ktPrev(c) {
@@ -112,7 +113,7 @@
     flix: { name: 'Flix', desc: 'Glasfläche über weichen Farbflächen, Symbol-Leiste links, Media Bar „Duo“',
       variants: ['flix', 'flixdark', 'flixmidnight', 'flixember', 'flixbordeaux', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' },
     kachel: { name: 'Kacheln', desc: 'Flache Farbkacheln ohne Rundung, Bibliotheken als bunte Kacheln neben der Media Bar',
-      variants: ['kachel', 'kachelruhig', 'kachelhell'], def: 'kachel' }
+      variants: ['kachel', 'kachelpetrol', 'kachelsand'], def: 'kachel' }
   };
   function designOf(themeId) { return (THEMES[themeId] && THEMES[themeId].design) || 'flix'; }
 
@@ -286,6 +287,8 @@
 
   // Entfernte Themes, Stile und Animationen auf ähnliche Varianten umstellen
   function migrate(st) {
+    // Kacheln Ruhig und Hell entfielen (2.20.0-beta.43): wer sie gewählt hatte, landet bei Kacheln Bunt
+    if (st.theme === 'kachelruhig' || st.theme === 'kachelhell') st.theme = 'kachel';
     // alle übrigen Themes wurden in 2.20 entfernt: hell blieb nur „Flix“, alles andere wird „Flix Dunkel“.
     // Ein Wechsel übernimmt die Vorgaben von Flix (Schrift, Rundung, Media Bar „Duo“ …) wie beim ersten Auswählen.
     // 2.20.0-beta.39: die Designs Bauhaus und Schweiz entfallen; wer sie nutzte, bekommt seinen gemerkten Flix-Stand zurück.
@@ -712,6 +715,27 @@
   }
 
   // Karte im Aufbau von Jellyfins eigenen Karten. o: { shape: 'portrait'|'backdrop', chip }
+  // Gesehen-Häkchen auf JellyDrax-Karten (z. B. „Weiterschauen“): markiert Filme und Folgen über Jellyfins Schnittstelle
+  // und lässt die Reihe „Weiterschauen“ danach neu laden (eine fertige Folge verschwindet dort)
+  function playedButton(item, ud) {
+    if (item.IsFolder) return null;
+    var b = el('button', { type: 'button', class: 'cardOverlayButton cardOverlayButton-hover paper-icon-button-light jdx-played-btn',
+      title: ud.Played ? 'Als ungesehen markieren' : 'Als gesehen markieren' }, [el('span', { class: 'material-icons cardOverlayButtonIcon', 'aria-hidden': 'true', text: ud.Played ? 'remove_done' : 'check' })]);
+    b.addEventListener('click', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      var a = api(), uid = userId();
+      if (!a || !uid) return;
+      var done = ud.Played ? a.markUnplayed(uid, item.Id) : a.markPlayed(uid, item.Id, new Date());
+      Promise.resolve(done).then(function () {
+        ud.Played = !ud.Played;
+        b.title = ud.Played ? 'Als ungesehen markieren' : 'Als gesehen markieren';
+        b.firstChild.textContent = ud.Played ? 'remove_done' : 'check';
+        CONT.stale = true; CONT.at = 0;
+        setTimeout(tick, 50);
+      }).catch(function (err) { console.warn('[JellyDrax] Gesehen', err); });
+    });
+    return b;
+  }
   function mediaCard(item, o) {
     o = o || {};
     var shape = o.shape === 'backdrop' ? 'backdrop' : 'portrait';
@@ -737,7 +761,7 @@
               el('div', { class: 'itemProgressBar' }, [el('div', { class: 'itemProgressBarForeground', style: { width: pct.toFixed(1) + '%' } })])]) : null
           ]),
           o.chip ? el('span', { class: 'jdx-card-chip', text: o.chip }) : null,
-          el('div', { class: 'cardOverlayContainer' }, [play])
+          el('div', { class: 'cardOverlayContainer' }, [play, playedButton(item, ud)])
         ]),
         el('div', { class: 'cardText cardTextCentered cardText-first' }, [el('bdi', { text: title })]),
         el('div', { class: 'cardText cardTextCentered cardText-secondary' }, [el('bdi', { text: sub || ' ' })])
@@ -2281,7 +2305,8 @@
     var list = (KT.views || []).map(function (v) {
       var ty = KT_TYPES[v.CollectionType || ''] || ['folder', '', ''];
       var n = KT.counts[v.Id];
-      return { name: v.Name, href: ktHref(v), icon: ty[0], sub: n ? n + ' ' + (n === 1 && ty[3] ? ty[3] : ty[2]) : '' };
+      var img = imageUrl(v, 'Backdrop', { maxWidth: 600 }) || imageUrl(v, 'Primary', { maxWidth: 600 });
+      return { name: v.Name, href: ktHref(v), icon: ty[0], img: img || '', sub: n ? n + ' ' + (n === 1 && ty[3] ? ty[3] : ty[2]) : '' };
     });
     list.push({ name: 'Favoriten', href: '#/home?tab=1', icon: 'favorite', sub: '' });
     list.push({ name: 'Suche', href: '#/search', icon: 'search', sub: '' });
@@ -2295,7 +2320,9 @@
     box.style.setProperty('--jdx-kt-cols', String(cells / 2));
     list.forEach(function (t, i) {
       var wide = i === 0 || (i === list.length - 1 && list.length % 2 === 0);
-      box.appendChild(el('a', { class: 'jdx-kt-tile' + (wide ? ' is-wide' : ''), href: t.href, 'data-c': String(i % 7), title: t.name }, [
+      // Bild der Bibliothek hinter der Farbe (die Farbe liegt als Schicht darüber); --i staffelt das Einblenden
+      var st = '--i:' + i + (t.img ? ';--jdx-tile-img:url("' + t.img.replace(/"/g, '%22') + '")' : '');
+      box.appendChild(el('a', { class: 'jdx-kt-tile' + (wide ? ' is-wide' : '') + (t.img ? ' has-img' : ''), href: t.href, 'data-c': String(i % 7), title: t.name, style: st }, [
         icon(t.icon),
         el('b', { text: t.name }),
         t.sub ? el('small', { text: t.sub }) : null

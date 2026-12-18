@@ -1780,7 +1780,7 @@
     }
   }
 
-  // Liegt der Mausklick auf dem Logo in der Mitte der Leiste? Es ist das Pseudo-Element ::before der ersten
+  // Liegt der Mausklick auf dem Logo der Leiste (Flix: in der Mitte, Kacheln: links)? Es ist das Pseudo-Element ::before der ersten
   // Kopfzeilen-Leiste, der Klick meldet daher die Leiste selbst; das Logo steht waagerecht und senkrecht mittig.
   function logoHit(e) {
     // In der Mitte liegt die gestreckte Box der Symbole rechts über der Leiste: auch ein Klick auf sie zählt,
@@ -1791,7 +1791,9 @@
     if (!ps.content || ps.content === 'none' || ps.display === 'none') return false;
     var r = tb.getBoundingClientRect();
     var w = parseFloat(ps.width) || 0, h = parseFloat(ps.height) || 0;
-    var x0 = r.left + (r.width - w) / 2, y0 = r.top + (r.height - h) / 2;
+    // Flix: Logo mittig (position: absolute); Kacheln: Logo links im Fluss, nach dem Innenabstand der Leiste
+    var x0 = ps.position === 'absolute' ? r.left + (r.width - w) / 2 : r.left + (parseFloat(getComputedStyle(tb).paddingLeft) || 0);
+    var y0 = r.top + (r.height - h) / 2;
     return e.clientX >= x0 && e.clientX <= x0 + w && e.clientY >= y0 && e.clientY <= y0 + h;
   }
 
@@ -2224,35 +2226,15 @@
     updatePull();
   }
 
-  // ---------------------------------------------- Design „Kacheln“: Seitentitel links in der Kopfleiste
-  // Startseite: Gruß je nach Tageszeit; sonst der Name der aktiven Bibliothek bzw. der Seitentitel.
-  function ktHead() {
-    var r = document.documentElement;
-    if (!r.classList.contains('jdx-kachel')) return;
-    var h = location.hash || '';
-    var t;
-    if (/^#\/(home|)(\?|$)/.test(h) && !/tab=1/.test(h)) {
-      var hr = new Date().getHours();
-      t = hr < 5 ? 'Gute Nacht' : hr < 11 ? 'Guten Morgen' : hr < 17 ? 'Guten Tag' : hr < 22 ? 'Guten Abend' : 'Gute Nacht';
-    } else if (/tab=1/.test(h)) t = 'Favoriten';
-    else if (/^#\/search/.test(h)) t = 'Suche';
-    else {
-      var act = document.querySelector('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-root.jdx-nav-active, .MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-colorPrimary');
-      t = (act && act.textContent.trim()) || (document.title || '').replace(/\s*[|–-]\s*Jellyfin.*$/i, '').trim();
-      if (/^jellyfin$/i.test(t)) t = '';
-    }
-    var v = JSON.stringify(t || '');
-    if (r.style.getPropertyValue('--jdx-kt-title') !== v) r.style.setProperty('--jdx-kt-title', v);
-  }
-
   // ---------------------------------------------- Media-Bar-Stil „Kacheln“: Bibliotheken als Farbkacheln
   // Rechts neben der Media Bar: je Bibliothek eine farbige Kachel (Name, Anzahl), dazu Favoriten und Suche.
   // Die Liste kommt einmal je Benutzer vom Server (Users/{id}/Views), die Anzahl je Bibliothek ebenso.
   var KT = { uid: '', views: null, loading: false, counts: {} };
+  // je Bibliotheksart: Symbol, Elementtyp zum Zählen, Mehrzahl, Einzahl
   var KT_TYPES = {
-    movies: ['movie', 'Movie', 'Filme'], tvshows: ['tv', 'Series', 'Serien'], music: ['library_music', 'MusicAlbum', 'Alben'],
-    boxsets: ['video_library', 'BoxSet', 'Sammlungen'], homevideos: ['photo_library', '', ''], livetv: ['live_tv', '', ''],
-    books: ['menu_book', 'Book', 'Bücher'], musicvideos: ['music_video', 'MusicVideo', 'Musikvideos'], playlists: ['queue_music', 'Playlist', 'Playlists'],
+    movies: ['movie', 'Movie', 'Filme', 'Film'], tvshows: ['tv', 'Series', 'Serien', 'Serie'], music: ['library_music', 'MusicAlbum', 'Alben', 'Album'],
+    boxsets: ['video_library', 'BoxSet', 'Sammlungen', 'Sammlung'], homevideos: ['photo_library', '', ''], livetv: ['live_tv', '', ''],
+    books: ['menu_book', 'Book', 'Bücher', 'Buch'], musicvideos: ['music_video', 'MusicVideo', 'Musikvideos', 'Musikvideo'], playlists: ['queue_music', 'Playlist', 'Playlists', 'Playlist'],
     photos: ['photo_library', '', '']
   };
   function ktHref(v) {
@@ -2299,7 +2281,7 @@
     var list = (KT.views || []).map(function (v) {
       var ty = KT_TYPES[v.CollectionType || ''] || ['folder', '', ''];
       var n = KT.counts[v.Id];
-      return { name: v.Name, href: ktHref(v), icon: ty[0], sub: n ? n + ' ' + ty[2] : '' };
+      return { name: v.Name, href: ktHref(v), icon: ty[0], sub: n ? n + ' ' + (n === 1 && ty[3] ? ty[3] : ty[2]) : '' };
     });
     list.push({ name: 'Favoriten', href: '#/home?tab=1', icon: 'favorite', sub: '' });
     list.push({ name: 'Suche', href: '#/search', icon: 'search', sub: '' });
@@ -3805,7 +3787,6 @@
     decorateDetailPage();
     updateNavState();
     decorateNavIcons();
-    ktHead();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     refreshNextMovie();
     refreshAdmin();

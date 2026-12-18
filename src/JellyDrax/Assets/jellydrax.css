@@ -4311,12 +4311,12 @@ html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .
 /* Kopfleiste: die Symbol-Gruppe wächst nicht, damit die Navigation rechts steht */
 html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root { flex: 0 0 auto !important; }
 /* Startseite: Überschriften und Kacheln bündig am Seitenrand (wie die Media Bar) */
-html.jdx.jdx-kachel #homeTab .verticalSection .sectionTitleContainer { padding-left: var(--jdx-kt-x) !important; }
-html.jdx.jdx-kachel #homeTab .verticalSection .sectionTitleContainer .sectionTitle { padding-left: 0 !important; margin-left: 0 !important; }
-html.jdx.jdx-kachel #homeTab .verticalSection .emby-scroller { padding-left: calc(var(--jdx-kt-x) - var(--jdx-kt-gap) / 2) !important; }
-html.jdx.jdx-kachel #homeTab .jdx-genre-section .itemsContainer { padding-left: 0 !important; margin-left: 0 !important; }
-html.jdx.jdx-kachel #homeTab .jdx-genre-section .emby-scroller { margin-left: 0 !important; }
-html.jdx.jdx-kachel #homeTab .verticalSection.jdx-cont { margin-left: 0 !important; margin-right: 0 !important; padding: 0 !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection .sectionTitleContainer { padding-left: var(--jdx-kt-x) !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection .sectionTitleContainer .sectionTitle { padding-left: 0 !important; margin-left: 0 !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection .emby-scroller { padding-left: calc(var(--jdx-kt-x) - var(--jdx-kt-gap) / 2) !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .jdx-genre-section .itemsContainer { padding-left: 0 !important; margin-left: 0 !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .jdx-genre-section .emby-scroller { margin-left: 0 !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection.jdx-cont { margin-left: 0 !important; margin-right: 0 !important; padding: 0 !important; }
 /* Filmseite: leere Bereiche der rechten Spalte ausblenden */
 html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup:not(:has(.detailsGroupItem:not(.hide):not(.jdx-dg-genres))) { display: none !important; }
 html.jdx.jdx-kachel .itemDetailPage .detailSectionContent > :is(:empty, .hide) { display: none !important; }
@@ -4355,8 +4355,8 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
   right: 0;
   width: calc(50% - var(--jdx-kt-gap) / 2);
   display: grid;
-  grid-template-columns: repeat(var(--jdx-kt-cols, 4), minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 1.35fr 1fr;   /* oben drei große Rechtecke, unten drei Drittel */
   gap: var(--jdx-kt-gap);
 }
 .jdx-kt-tile {
@@ -4372,7 +4372,6 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
   background: var(--jdx-kt-0, #2563eb);
   transition: filter 0.15s ease, transform 0.15s ease;
 }
-.jdx-kt-tile.is-wide { grid-column: span 2; }
 .jdx-kt-tile[data-c="1"] { background: var(--jdx-kt-1, #16a34a); }
 .jdx-kt-tile[data-c="2"] { background: var(--jdx-kt-2, #db2777); }
 .jdx-kt-tile[data-c="3"] { background: var(--jdx-kt-3, #ea580c); }
@@ -4428,7 +4427,7 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
    Die Media Bar steht bündig mit den Reihen, links daneben senkrecht „Auswahl“.
    ========================================================================================================== */
 html.jdx.jdx-kachel { --jdx-kt-lab: 32px; }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) {
   display: grid;
   grid-template-columns: var(--jdx-kt-lab) minmax(0, 1fr);
   column-gap: var(--jdx-kt-gap);
@@ -4440,7 +4439,7 @@ html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) {
   padding: 0 var(--jdx-kt-x) !important;
 }
 /* Überschrift: senkrecht von unten nach oben gelesen, mittig zur Reihe, rechts an den Karten */
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > :is(.sectionTitleContainer, .sectionTitle) {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) > :is(.sectionTitleContainer, .sectionTitle) {
   grid-column: 1;
   writing-mode: sideways-lr;
   contain: size;
@@ -4458,9 +4457,9 @@ html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > :is(.secti
   padding: 0 !important;
   overflow: visible;
 }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .sectionTitleContainer > :not(.jdx-genre-arrows, .jdx-cont-arrows) { min-width: 0; min-height: 0; margin: 0 !important; padding: 0 !important; flex: 0 1 auto; overflow: hidden; }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .sectionTitleTextButton { display: flex !important; align-items: center; gap: 4px; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection:has(> .emby-scroller) .sectionTitle {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) > .sectionTitleContainer > :not(.jdx-genre-arrows, .jdx-cont-arrows) { min-width: 0; min-height: 0; margin: 0 !important; padding: 0 !important; flex: 0 1 auto; overflow: hidden; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) .sectionTitleTextButton { display: flex !important; align-items: center; gap: 4px; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) .sectionTitle {
   font-size: 1.05rem !important;
   line-height: 1.2;
   white-space: nowrap;
@@ -4471,22 +4470,22 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSecti
   margin: 0 !important;
   padding: 0 !important;
 }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .sectionTitleTextButton .material-icons { font-size: 20px; flex: 0 0 auto; }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .jdx-cont-count { flex: 0 0 auto; margin: 0 !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) .sectionTitleTextButton .material-icons { font-size: 20px; flex: 0 0 auto; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) .jdx-cont-count { flex: 0 0 auto; margin: 0 !important; }
 /* „Kürzlich hinzugefügt in Filme“ heißt hier kurz „Neue Filme“ (Text aus data-jdx-short, gesetzt von JellyDrax) */
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection .sectionTitle[data-jdx-short] { font-size: 0 !important; }
-html.jdx.jdx-kachel #homeTab .verticalSection .sectionTitle[data-jdx-short]::before { content: attr(data-jdx-short); font-size: 1.05rem; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection .sectionTitle[data-jdx-short] { font-size: 0 !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection .sectionTitle[data-jdx-short]::before { content: attr(data-jdx-short); font-size: 1.05rem; }
 /* Karten: erste Karte bündig an der Spalte, unten kein Extra-Abstand; oben 4px Luft fürs Anheben beim Hover */
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .emby-scroller {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) > .emby-scroller {
   grid-column: 2;
   margin: -4px 0 0 calc(var(--jdx-kt-gap) / -2) !important;
   padding: 4px 0 0 !important;
   min-width: 0;
 }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { padding: 0 !important; margin: 0 !important; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection:has(> .emby-scroller) .card:not(.jdx-top-card) .cardBox { margin-bottom: 0 !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { padding: 0 !important; margin: 0 !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) .card:not(.jdx-top-card) .cardBox { margin-bottom: 0 !important; }
 /* Pfeile von Jellyfin: über die ganze Reihe gelegt, ‹ links am Anfang, › rechts am Ende */
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .emby-scrollbuttons {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) > .emby-scrollbuttons {
   position: absolute !important;
   inset: 0 0 0 calc(var(--jdx-kt-x) + var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important;
   display: flex !important;
@@ -4503,7 +4502,7 @@ html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .emby-scro
   z-index: 3;
 }
 /* Pfeile von JellyDrax (Weiterschauen, Genres): stehen in der Überschrift, werden von dort über die Reihe gelegt */
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows) {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) > .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows) {
   writing-mode: horizontal-tb;
   position: absolute;
   top: 0;
@@ -4520,8 +4519,8 @@ html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) > .sectionTi
   z-index: 3;
   overflow: visible;
 }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .jdx-cont-arrows .jdx-genre-arrows { position: static; width: 100%; height: 100%; }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) .jdx-cont-arrows .jdx-genre-arrows { position: static; width: 100%; height: 100%; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) {
   pointer-events: auto;
   width: 38px !important;
   height: 38px !important;
@@ -4537,15 +4536,15 @@ html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-sc
   background: rgba(0, 0, 0, 0.55) !important;
   box-shadow: none !important;
 }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button):last-child { margin-left: auto !important; }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button):hover { background: var(--jdx-kt-nav) !important; }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) .material-icons { font-size: 24px; color: #fff !important; }
-html.jdx.jdx-kachel #homeTab .verticalSection:has(> .emby-scroller) .emby-scrollbuttons-button:is(.hide, [disabled]) { visibility: hidden; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button):last-child { margin-left: auto !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button):hover { background: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) .material-icons { font-size: 24px; color: #fff !important; }
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .verticalSection:has(> .emby-scroller) .emby-scrollbuttons-button:is(.hide, [disabled]) { visibility: hidden; }
 /* Media Bar: bündig mit den Karten der Reihen, rechts bis an den Rand wie die Reihen; links senkrecht „Auswahl“ */
-html.jdx.jdx-kachel #homeTab .jdx-mb[data-style="kachel"] {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .jdx-mb[data-style="kachel"] {
   margin: 0.4em var(--jdx-kt-x) var(--jdx-kt-gap) calc(var(--jdx-kt-x) + var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important;
 }
-html.jdx.jdx-kachel #homeTab .jdx-mb[data-style="kachel"]::before {
+html.jdx.jdx-kachel :is(#homeTab, .homePage .sections) .jdx-mb[data-style="kachel"]::before {
   content: "Auswahl";
   position: absolute;
   top: 0;
@@ -4593,13 +4592,6 @@ html.jdx-frameless.jdx-kachel .MuiAppBar-root .jdx-winctl .jdx-win-close:hover {
    ========================================================================================================== */
 @keyframes jdx-kt-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* Bibliothekskacheln: Bild hinter der Farbe, die Farbe färbt das Bild (multiply) */
-html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.has-img {
-  background-image: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.72)), var(--jdx-tile-img);
-  background-size: cover;
-  background-position: center;
-  background-blend-mode: multiply, normal;
-}
 html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile:hover { transform: scale(1.03); filter: none; }
 html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile {
   animation: jdx-kt-in 0.5s ease both;
@@ -4612,12 +4604,12 @@ html.jdx.jdx-kachel .jdx-mb[data-style="kachel"].dir-prev .jdx-slide.is-active {
 html.jdx.jdx-kachel .jdx-mb[data-style="kachel"].dir-prev .jdx-slide.is-leaving { animation-name: jdx-out-slide-prev; }
 
 /* Karten: gestaffelt einblenden (nur die ersten Karten jeder Reihe) und beim Überfahren leicht vergrößern */
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection .itemsContainer > .card { animation: jdx-kt-in 0.5s ease both; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection .itemsContainer > .card:nth-child(2) { animation-delay: 60ms; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection .itemsContainer > .card:nth-child(3) { animation-delay: 120ms; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection .itemsContainer > .card:nth-child(4) { animation-delay: 180ms; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection .itemsContainer > .card:nth-child(5) { animation-delay: 240ms; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) #homeTab .verticalSection .itemsContainer > .card:nth-child(n+6) { animation-delay: 300ms; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection .itemsContainer > .card { animation: jdx-kt-in 0.5s ease both; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection .itemsContainer > .card:nth-child(2) { animation-delay: 60ms; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection .itemsContainer > .card:nth-child(3) { animation-delay: 120ms; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection .itemsContainer > .card:nth-child(4) { animation-delay: 180ms; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection .itemsContainer > .card:nth-child(5) { animation-delay: 240ms; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) :is(#homeTab, .homePage .sections) .verticalSection .itemsContainer > .card:nth-child(n+6) { animation-delay: 300ms; }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):hover .cardScalable { transform: scale(1.03) !important; }
 
 /* TOP 10: bündig mit den Reihen (linker Rand wie die Karten) */
@@ -4674,3 +4666,39 @@ html.jdx.jdx-kachel.jdx-player.jdx-player-glass .videoOsdBottom .osdControls {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* Sammlung (ab 2.20.0-beta.44): die Filme der Sammlung als Raster mit großen Postern, nicht als winzige Reihe */
+html.jdx.jdx-kachel .itemDetailPage .collectionItemsContainer {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 11vw, 170px), 1fr));
+  gap: var(--jdx-kt-gap);
+  padding: 0 !important;
+}
+html.jdx.jdx-kachel .itemDetailPage .collectionItemsContainer > .card { width: auto !important; min-width: 0; margin: 0 !important; }
+/* Staffel (ab 2.20.0-beta.44): Folgen als waagerechte Reihe unter dem Staffelbild, Bild oben, Text und Knöpfe darunter */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailVerticalSection .listItem) { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto auto !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailVerticalSection .listItem) .detailRibbon { grid-column: 1 !important; grid-row: 1 !important; min-height: min(46vh, 420px); }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailVerticalSection .listItem) .detailPagePrimaryContent { grid-column: 1 !important; grid-row: 2 !important; min-width: 0; }
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .itemsContainer.vertical-list {
+  display: flex !important;
+  gap: var(--jdx-kt-gap);
+  overflow-x: auto;
+  padding: 0 0 10px !important;
+  margin: 0 !important;
+}
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listItem {
+  flex: 0 0 clamp(210px, 19vw, 290px);
+  height: auto !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: var(--jdx-surface) !important;
+  box-shadow: none !important;
+}
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listItem-content { display: flex !important; flex-direction: column !important; height: auto !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listItemImage { width: 100% !important; height: auto !important; aspect-ratio: 16 / 9; border-radius: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listItemBody { padding: 0.6em 0.8em 0.2em !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listItemBodyText { font-size: 0.92rem; }
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listViewUserDataButtons { display: flex !important; justify-content: flex-end; gap: 2px; padding: 0 0.4em 0.5em !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listViewUserDataButtons .paper-icon-button-light { width: 34px !important; height: 34px !important; border-radius: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listItem { width: clamp(210px, 19vw, 290px) !important; min-width: 0 !important; max-width: none !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .itemsContainer.vertical-list { flex-direction: row !important; flex-wrap: nowrap !important; align-items: flex-start; }

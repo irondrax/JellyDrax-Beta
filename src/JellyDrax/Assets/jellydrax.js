@@ -2304,27 +2304,30 @@
     var uid = userId();
     if (!uid) return;
     if (KT.uid !== uid) { loadTiles(uid); return; }
-    var list = (KT.views || []).map(function (v) {
+    // Drei große Rechtecke: Filme, Serien, Anime & Cartoons. Darunter drei Drittel: Sammlungen, Heimvideos, Favoriten.
+    // Andere Bibliotheken bleiben über die Navigation erreichbar; Suche steht in der Kopfleiste.
+    var big = [], small = [];
+    (KT.views || []).forEach(function (v) {
       var ty = KT_TYPES[v.CollectionType || ''] || ['folder', '', ''];
       var n = KT.counts[v.Id];
-      var img = imageUrl(v, 'Backdrop', { maxWidth: 600 }) || imageUrl(v, 'Primary', { maxWidth: 600 });
-      return { name: v.Name, href: ktHref(v), icon: ty[0], img: img || '', sub: n ? n + ' ' + (n === 1 && ty[3] ? ty[3] : ty[2]) : '' };
+      var item = { name: v.Name, href: ktHref(v), icon: ty[0], sub: n ? n + ' ' + (n === 1 && ty[3] ? ty[3] : ty[2]) : '' };
+      var anime = /anime|cartoon/i.test(v.Name || '');
+      if (anime && (v.CollectionType === 'tvshows' || v.CollectionType === 'movies')) big[2] = item;
+      else if (v.CollectionType === 'movies') big[0] = item;
+      else if (v.CollectionType === 'tvshows') big[1] = item;
+      else if (v.CollectionType === 'boxsets' || v.CollectionType === 'homevideos') small.push(item);
     });
-    list.push({ name: 'Favoriten', href: '#/home?tab=1', icon: 'favorite', sub: '' });
-    list.push({ name: 'Suche', href: '#/search', icon: 'search', sub: '' });
+    big = big.filter(Boolean);
+    small.push({ name: 'Favoriten', href: '#/home?tab=1', icon: 'favorite', sub: '' });
+    small = small.slice(0, 3);
+    var list = big.map(function (t) { return Object.assign({ big: true }, t); })
+      .concat(small.map(function (t) { return Object.assign({ big: false }, t); }));
     var key = JSON.stringify(list);
     if (box._key === key) return;
     box._key = key;
     box.textContent = '';
-    // zwei Reihen; die erste Kachel ist doppelt breit, bei ungerader Zahl auch die letzte
-    var cells = list.length + 1;
-    if (cells % 2) cells++;
-    box.style.setProperty('--jdx-kt-cols', String(cells / 2));
     list.forEach(function (t, i) {
-      var wide = i === 0 || (i === list.length - 1 && list.length % 2 === 0);
-      // Bild der Bibliothek hinter der Farbe (die Farbe liegt als Schicht darüber); --i staffelt das Einblenden
-      var st = '--i:' + i + (t.img ? ';--jdx-tile-img:url("' + t.img.replace(/"/g, '%22') + '")' : '');
-      box.appendChild(el('a', { class: 'jdx-kt-tile' + (wide ? ' is-wide' : '') + (t.img ? ' has-img' : ''), href: t.href, 'data-c': String(i % 7), title: t.name, style: st }, [
+      box.appendChild(el('a', { class: 'jdx-kt-tile ' + (t.big ? 'is-big' : 'is-small'), href: t.href, 'data-c': String(i % 7), title: t.name, style: '--i:' + i }, [
         icon(t.icon),
         el('b', { text: t.name }),
         t.sub ? el('small', { text: t.sub }) : null

@@ -2312,6 +2312,7 @@
       var n = KT.counts[v.Id];
       var item = { name: v.Name, href: ktHref(v), icon: ty[0], sub: n ? n + ' ' + (n === 1 && ty[3] ? ty[3] : ty[2]) : '' };
       var anime = /anime|cartoon/i.test(v.Name || '');
+      if (anime) item.icon = 'jdx-anime';   // Symbol aus dem Design Flix (Maske, siehe CSS)
       if (anime && (v.CollectionType === 'tvshows' || v.CollectionType === 'movies')) big[2] = item;
       else if (v.CollectionType === 'movies') big[0] = item;
       else if (v.CollectionType === 'tvshows') big[1] = item;

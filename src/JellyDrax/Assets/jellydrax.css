@@ -4725,3 +4725,74 @@ html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-big > :is(.mate
   opacity: 0.92;
 }
 html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small > :is(.material-icons, svg) { position: static; top: auto; left: auto; }
+
+/* Kacheln (ab 2.20.0-beta.45): Symbole auf den Karten weiß und deutlich, Fortschritt in hellem Gelb */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .cardOverlayButton {
+  color: #fff !important;
+  background: rgba(0, 0, 0, 0.55) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .cardOverlayButtonIcon { color: #fff !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .playstatebutton-icon-unplayed,
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .playstatebutton-icon-played { color: #fff !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemProgressBar { height: 7px !important; background: rgba(255, 255, 255, 0.45) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemProgressBarForeground { background: #ffc857 !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .itemProgressBar { position: relative; z-index: 6; opacity: 1 !important; filter: none !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable::after { z-index: 0 !important; }
+
+/* Kacheln (ab 2.20.0-beta.45): Symbol „Anime & Cartoons“ aus dem Design Flix, als Maske in der Schriftfarbe */
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile .material-icons.jdx-anime {
+  font-size: 0;
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  background: currentColor;
+  -webkit-mask: var(--jdx-ico-anime) center / contain no-repeat;
+  mask: var(--jdx-ico-anime) center / contain no-repeat;
+}
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-big > .material-icons.jdx-anime { font-size: clamp(56px, 6.5vw, 104px); }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small > .material-icons.jdx-anime { font-size: 20px; }
+
+/* Hover-Animation Kacheln: die Kachel hebt sich, und ein weißer Balken läuft unten von links durch */
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+  pointer-events: none;
+}
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 14px 26px -14px rgba(0, 0, 0, 0.8); filter: none; }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile:hover::after { transform: scaleX(1); }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile { transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.28s ease; }
+
+/* Hover-Animation Karten: gleicher Balken unten am Bild, das Bild wird leicht heller */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable { position: relative; overflow: hidden; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  z-index: 4;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+  pointer-events: none;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):hover .cardScalable::before { transform: scaleX(1); }
+html.jdx-reduce-motion.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile::after,
+html.jdx-reduce-motion.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable::before { transition: none; }
+html.jdx-reduce-motion.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile:hover { transform: none; }
+/* Karten: der Verlauf für die Schrift endet über dem Fortschrittsbalken, damit der Balken hell bleibt */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable::after { bottom: 16px !important; }
+/* Karten: Knöpfe auf dem Bild (Abspielen, Gesehen, Favorit) eckig wie die übrigen Kacheln */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .cardOverlayButton,
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn { border-radius: 0 !important; }

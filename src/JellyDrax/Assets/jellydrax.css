@@ -4645,3 +4645,5 @@ html.jdx-reduce-motion.jdx-kachel .mainAnimatedPage .card:not(.jdx-top-card):hov
 
 /* Gesehen-Häkchen auf JellyDrax-Karten (beta.43): unten rechts auf dem Bild */
 .jdx-played-btn { position: absolute !important; right: 6px; bottom: 6px; z-index: 4; }
+/* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */
+html.jdx.jdx-kachel { --fx-drax: #9b7bff; }

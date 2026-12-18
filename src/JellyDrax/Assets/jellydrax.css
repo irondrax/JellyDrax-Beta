@@ -4796,3 +4796,7 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card
 /* Karten: Knöpfe auf dem Bild (Abspielen, Gesehen, Favorit) eckig wie die übrigen Kacheln */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .cardOverlayButton,
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn { border-radius: 0 !important; }
+
+/* Kacheln (ab 2.20.0-beta.46): Hauptknöpfe flach in der Akzentfarbe, kein Verlauf */
+html.jdx.jdx-kachel #jdx-settings .jdx-b.primary,
+html.jdx.jdx-kachel #jdx-update-toast button.primary { background: var(--jdx-kt-nav) !important; background-image: none !important; color: #fff !important; }

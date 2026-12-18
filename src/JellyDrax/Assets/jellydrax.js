@@ -695,7 +695,9 @@
     var it = item.ImageTags || {};
     if (shape === 'backdrop') {
       var o = { maxWidth: 720 };
-      return url(item.Id, 'Thumb', it.Thumb, o) || url(item.Id, 'Backdrop', (item.BackdropImageTags || [])[0], o) ||
+      // Folgen: ihr eigenes Bild (Thumb, sonst Primary) vor dem Bild der Serie
+      return url(item.Id, 'Thumb', it.Thumb, o) || (item.Type === 'Episode' ? url(item.Id, 'Primary', it.Primary, o) : null) ||
+        url(item.Id, 'Backdrop', (item.BackdropImageTags || [])[0], o) ||
         url(item.ParentThumbItemId, 'Thumb', item.ParentThumbImageTag, o) ||
         url(item.ParentBackdropItemId, 'Backdrop', (item.ParentBackdropImageTags || [])[0], o) ||
         url(item.Id, 'Primary', it.Primary, o);

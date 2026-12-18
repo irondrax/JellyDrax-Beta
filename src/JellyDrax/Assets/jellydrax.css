@@ -4344,7 +4344,7 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
 }
 .jdx-mb[data-style="kachel"] .jdx-mb-stage {
   inset: 0 auto 0 0;
-  width: calc(50% - var(--jdx-kt-gap) / 2);
+  width: calc(47% - var(--jdx-kt-gap) / 2);
   overflow: hidden;
   background: var(--jdx-surface);
 }
@@ -4353,10 +4353,10 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
   top: 0;
   bottom: 0;
   right: 0;
-  width: calc(50% - var(--jdx-kt-gap) / 2);
+  width: calc(53% - var(--jdx-kt-gap) / 2);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: 1.35fr 1fr;   /* oben drei große Rechtecke, unten drei Drittel */
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 3fr 1fr 1fr 1fr;   /* Skizze: oben Filme und Serien, links unten Anime, rechts unten drei Felder */
   gap: var(--jdx-kt-gap);
 }
 .jdx-kt-tile {
@@ -4702,3 +4702,14 @@ html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listViewUserDataButt
 html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listViewUserDataButtons .paper-icon-button-light { width: 34px !important; height: 34px !important; border-radius: 0 !important; }
 html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .listItem { width: clamp(210px, 19vw, 290px) !important; min-width: 0 !important; max-width: none !important; }
 html.jdx.jdx-kachel .itemDetailPage .detailVerticalSection .itemsContainer.vertical-list { flex-direction: row !important; flex-wrap: nowrap !important; align-items: flex-start; }
+
+/* Skizze Media Bar (ab 2.20.0-beta.44): die Pfeile der Media Bar bleiben im linken Bereich, nicht über den Kacheln */
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-mb-nav { right: calc(53% + 1.2em); }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-mb-prev { right: calc(53% + 1.2em + 46px); }
+/* kleine Felder (Heimvideos, Favoriten, Sammlung): Symbol links neben dem Namen, nicht darüber */
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small { flex-direction: row; align-items: center; gap: 0.6em; padding: 0.4em 0.9em; }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small .material-icons,
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small svg { font-size: 20px; flex: 0 0 auto; }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small b { font-size: clamp(0.95rem, 1.2vw, 1.2rem); }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small small { display: none; }
+html.jdx.jdx-kachel .jdx-mb[data-style="kachel"] .jdx-kt-tile.is-small { justify-content: flex-start; }

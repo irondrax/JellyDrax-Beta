@@ -4845,14 +4845,14 @@ html.jdx-reduce-motion[data-jdx-hover="ktzoom"] :is(.card:hover .cardBox, .jdx-k
    Kacheln (ab 2.20.0-beta.46): Serien- und Staffelseiten wie die übrigen Seiten – Bild oben über die volle
    Breite, darunter Handlung und Rubriken („Staffeln“, „Als Nächstes“, Folgen) mit senkrechter Überschrift
    ========================================================================================================== */
-html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection) { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto auto !important; }
-html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection) .detailRibbon { grid-column: 1 !important; grid-row: 1 !important; min-height: clamp(320px, 46vh, 460px) !important; }
-html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection) .detailPagePrimaryContent { grid-column: 1 !important; grid-row: 2 !important; min-width: 0; padding-right: 0 !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection:not(.hide)) { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto auto !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection:not(.hide)) .detailRibbon { grid-column: 1 !important; grid-row: 1 !important; min-height: clamp(320px, 46vh, 460px) !important; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection:not(.hide)) .detailPagePrimaryContent { grid-column: 1 !important; grid-row: 2 !important; min-width: 0; padding-right: 0 !important; }
 /* Reihenfolge: Handlung, Staffeln, Als Nächstes, Folgen */
 html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .detailVerticalSection { order: 2; }
 html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailSection > .nextUpSection { order: 3; }
 /* Handlung: in der Kartenspalte, gut lesbare Zeilenlänge */
-html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection) .detailSectionContent { margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important; max-width: 980px; }
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection:not(.hide)) .detailSectionContent { margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important; max-width: 980px; }
 /* Rubrik: senkrechte Überschrift links, Karten als Reihe daneben */
 html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContent .detailVerticalSection:not(.hide) {
   display: grid !important;
@@ -4931,3 +4931,30 @@ html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.e
 html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button:hover { filter: brightness(1.12); }
 html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button { height: auto !important; overflow: hidden; }
 html.jdx.jdx-kachel .userPreferencesPage .readOnlyContent .verticalSection > a.emby-button .listItem { box-sizing: border-box; height: auto !important; }
+
+/* ==========================================================================================================
+   Kacheln (ab 2.20.0-beta.47): Angaben (Regie, Autoren, Studios …) als kompakte Kacheln statt großer Flächen.
+   Jellyfin legt jede Angabe in eine eigene, oft leere Hülle – die Hüllen lösen sich auf, die Kacheln fließen
+   nebeneinander; die Farbe richtet sich nach der Position der Angabe.
+   ========================================================================================================== */
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup { display: flex !important; flex-wrap: wrap; align-items: stretch; gap: var(--jdx-kt-gap); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup > :not(.detailsGroupItem) { display: contents; }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem {
+  flex: 0 1 auto;
+  min-width: 170px;
+  max-width: 420px;
+  min-height: 0 !important;
+  padding: 0.7em 1em !important;
+  justify-content: center !important;
+  grid-column: auto !important;
+}
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup > :nth-child(1) .detailsGroupItem { background: var(--jdx-kt-3); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup > :nth-child(2) .detailsGroupItem { background: var(--jdx-kt-4); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup > :nth-child(3) .detailsGroupItem { background: var(--jdx-kt-5); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup > :nth-child(4) .detailsGroupItem { background: var(--jdx-kt-2); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup > :nth-child(5) .detailsGroupItem { background: var(--jdx-kt-1); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup > :nth-child(n+6) .detailsGroupItem { background: var(--jdx-kt-0); }
+html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem .content { font-size: 0.98rem !important; }
+/* volle Breite (Serien, Staffeln): Angaben und Spurauswahl bündig mit der Handlung in der Kartenspalte */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection:not(.hide)) :is(.itemDetailsGroup, .trackSelections) { margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important; max-width: 980px; }
+

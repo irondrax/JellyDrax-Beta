@@ -4820,10 +4820,18 @@ html.jdx[data-jdx-hover="ktbar"] :is(.card .cardScalable, .jdx-kt-tile)::before 
 html.jdx[data-jdx-hover="ktbar"] :is(.card:hover .cardScalable, .jdx-kt-tile:hover)::before { transform: scaleX(1); }
 /* Kachel-Zoom: flach nach vorn, ohne Schatten */
 /* (die ganze Karte samt Titel, sonst verdeckt das Bild die Schrift) */
-html.jdx[data-jdx-hover="ktzoom"] :is(.card .cardBox, .jdx-kt-tile) { transition: transform calc(0.25s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); }
-html.jdx[data-jdx-hover="ktzoom"] .card:hover { position: relative; z-index: 3; }
-html.jdx[data-jdx-hover="ktzoom"] :is(.card:hover .cardBox, .jdx-kt-tile:hover) { transform: scale(1.045); box-shadow: none !important; }
-html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { z-index: 3; }
+/* Dock-Effekt (ab beta.50): die überfahrene Karte wächst deutlich, die Nachbarn abgestuft mit (wie im macOS-Dock) */
+/* (die ganze Karte wird vergrößert: Jellyfin gibt Karten „contain: content“, eine vergrößerte Innenfläche würde abgeschnitten) */
+html.jdx[data-jdx-hover="ktzoom"] :is(.card, .jdx-kt-tile) { transition: transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 60%; }
+html.jdx[data-jdx-hover="ktzoom"] .card:is(:hover, :has(+ .card:hover), .card:hover + *, :has(+ .card + .card:hover), .card:hover + * + *) { position: relative; }
+html.jdx[data-jdx-hover="ktzoom"] .card:hover { z-index: 4; }
+html.jdx[data-jdx-hover="ktzoom"] .card:is(:has(+ .card:hover), .card:hover + *) { z-index: 3; }
+html.jdx[data-jdx-hover="ktzoom"] .card:is(:has(+ .card + .card:hover), .card:hover + * + *) { z-index: 2; }
+html.jdx[data-jdx-hover="ktzoom"] .card:hover { transform: scale(1.22); }
+html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
+html.jdx[data-jdx-hover="ktzoom"] .card:is(:has(+ .card:hover), .card:hover + .card) { transform: scale(1.1); }
+html.jdx[data-jdx-hover="ktzoom"] .card:is(:has(+ .card + .card:hover), .card:hover + .card + .card) { transform: scale(1.04); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(1.06); z-index: 3; box-shadow: none !important; }
 /* Kachel-Rahmen: Rahmen in der Akzentfarbe innen um die Karte */
 html.jdx[data-jdx-hover="ktframe"] :is(.card .cardScalable, .jdx-kt-tile)::before {
   content: "";
@@ -4839,7 +4847,7 @@ html.jdx[data-jdx-hover="ktframe"] :is(.card:hover .cardScalable, .jdx-kt-tile:h
 html.jdx[data-jdx-hover="ktframe"] .jdx-mb .jdx-kt .jdx-kt-tile:hover::before { box-shadow: inset 0 0 0 4px #fff; }
 /* Bewegung reduzieren: keine Bewegung, nur der Endzustand */
 html.jdx-reduce-motion :is(.card .cardScalable, .card .cardBox, .jdx-kt-tile, .card .cardScalable::before, .jdx-kt-tile::before) { transition: none !important; }
-html.jdx-reduce-motion[data-jdx-hover="ktzoom"] :is(.card:hover .cardBox, .jdx-kt-tile:hover) { transform: none; }
+html.jdx-reduce-motion[data-jdx-hover="ktzoom"] :is(.card, .jdx-kt-tile) { transform: none !important; }
 
 /* ==========================================================================================================
    Kacheln (ab 2.20.0-beta.46): Serien- und Staffelseiten wie die übrigen Seiten – Bild oben über die volle
@@ -4992,3 +5000,17 @@ html.jdx.jdx-kachel #jdx-settings .jdx-update-card { border-radius: 0 !important
 html.jdx.jdx-kachel #jdx-settings .jdx-progress { border-radius: 0 !important; background: rgba(255, 255, 255, 0.15) !important; }
 html.jdx.jdx-kachel #jdx-settings .jdx-progress i { background: var(--jdx-kt-nav) !important; background-image: none !important; border-radius: 0 !important; }
 html.jdx.jdx-kachel #jdx-settings .jdx-update-notes { border-radius: 0 !important; }
+
+/* Kachel-Zoom (ab beta.50): Platz in den Reihen, damit die vergrößerten Karten nicht abgeschnitten werden.
+   Der Rand ist unsichtbar und lässt Klicks auf die Reihe darüber durch. */
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller {
+  padding: 40px 26px 34px !important;
+  margin: -40px -26px -34px calc(-26px - var(--jdx-kt-gap) / 2) !important;
+  pointer-events: none;
+}
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { pointer-events: auto; }
+
+/* Kachel-Varianten (ab beta.50): beim Überfahren nicht abdunkeln; Knöpfe mit Schatten, damit sie lesbar bleiben */
+html.jdx:is([data-jdx-hover="ktbar"], [data-jdx-hover="ktzoom"], [data-jdx-hover="ktframe"]) .card:hover .cardOverlayContainer { background: transparent !important; }
+html.jdx:is([data-jdx-hover="ktbar"], [data-jdx-hover="ktzoom"], [data-jdx-hover="ktframe"]) .card:hover .cardOverlayContainer :is(.cardOverlayButton, .cardOverlayButton-br) { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8)); }
+

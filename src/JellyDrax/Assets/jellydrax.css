@@ -4503,7 +4503,7 @@ html.jdx.jdx-kachel :is(#homeTab, .homePage .sections, .searchResults, .itemDeta
   width: auto !important;
   height: auto !important;
   pointer-events: none;
-  z-index: 3;
+  z-index: 6;   /* über der gezoomten Karte (z-index 4) */
 }
 /* Pfeile von JellyDrax (Weiterschauen, Genres): stehen in der Überschrift, werden von dort über die Reihe gelegt */
 html.jdx.jdx-kachel :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .sectionTitleContainer :is(.jdx-genre-arrows, .jdx-cont-arrows) {
@@ -4520,7 +4520,7 @@ html.jdx.jdx-kachel :is(#homeTab, .homePage .sections, .searchResults, .itemDeta
   margin: 0 !important;
   padding: 0 !important;
   pointer-events: none;
-  z-index: 3;
+  z-index: 6;
   overflow: visible;
 }
 html.jdx.jdx-kachel :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) .jdx-cont-arrows .jdx-genre-arrows { position: static; width: 100%; height: 100%; }
@@ -4822,7 +4822,7 @@ html.jdx[data-jdx-hover="ktbar"] :is(.card:hover .cardScalable, .jdx-kt-tile:hov
 /* (die ganze Karte samt Titel, sonst verdeckt das Bild die Schrift) */
 /* Kachel-Zoom (ab beta.51): nur die überfahrene Karte wächst deutlich, die Nachbarn bleiben unverändert */
 /* (die ganze Karte wird vergrößert: Jellyfin gibt Karten „contain: content“, eine vergrößerte Innenfläche würde abgeschnitten) */
-html.jdx[data-jdx-hover="ktzoom"] :is(.card, .jdx-kt-tile) { transition: transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 60%; }
+html.jdx[data-jdx-hover="ktzoom"] :is(.card, .jdx-kt-tile) { transition: transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 0; }   /* wächst nach unten und zur Seite, nie unter die Leisten oben */
 html.jdx[data-jdx-hover="ktzoom"] .card:hover { position: relative; z-index: 4; transform: scale(1.22); }
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(1.06); z-index: 3; box-shadow: none !important; }
@@ -5008,3 +5008,21 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, 
 html.jdx:is([data-jdx-hover="ktbar"], [data-jdx-hover="ktzoom"], [data-jdx-hover="ktframe"]) .card:hover .cardOverlayContainer { background: transparent !important; }
 html.jdx:is([data-jdx-hover="ktbar"], [data-jdx-hover="ktzoom"], [data-jdx-hover="ktframe"]) .card:hover .cardOverlayContainer :is(.cardOverlayButton, .cardOverlayButton-br) { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8)); }
 
+/* Kachel-Zoom (ab beta.52): die Reihe mit der überfahrenen Karte liegt vor den folgenden Reihen,
+   damit die nach unten wachsende Karte nicht von der nächsten Reihe überdeckt wird */
+html.jdx[data-jdx-hover="ktzoom"] .verticalSection:has(.card:hover) { position: relative; z-index: 5; }
+
+/* Gesehen-Häkchen (ab beta.52): gesehene Titel in der Akzentfarbe, ungesehene weiß – überall im Design Kacheln */
+html.jdx.jdx-kachel .playstatebutton-icon-played,
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .playstatebutton-icon-played,
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.is-played .material-icons { color: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel .playstatebutton-icon-unplayed { color: #fff !important; }
+/* Filmseite: Knopf „Gesehen“ neutral, wenn ungesehen; in der Akzentfarbe, wenn gesehen */
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate { background: rgba(255, 255, 255, 0.18) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate.playstatebutton-played { background: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate .playstatebutton-icon-played { color: var(--jdx-kt-on-nav) !important; }
+
+/* Jellyfins neue Karten (SVG-Symbole): „Bereits gesehen“ und Favorit sind dort dunkelrot (colorError) – auf dem Bild kaum
+   zu sehen. Gesehen-Häkchen in der Akzentfarbe, Favoriten-Herz in hellem Rot */
+html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :first-child, button[title="Bereits gesehen"], button[title="Played"]) svg.MuiSvgIcon-colorError { color: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :not(:first-child), button[title="Favorit"], button[title="Favorite"]) svg.MuiSvgIcon-colorError { color: #ff5a6e !important; }

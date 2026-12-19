@@ -729,8 +729,9 @@
   // und lässt die Reihe „Weiterschauen“ danach neu laden (eine fertige Folge verschwindet dort)
   function playedButton(item, ud) {
     if (item.IsFolder) return null;
-    var b = el('button', { type: 'button', class: 'cardOverlayButton cardOverlayButton-hover paper-icon-button-light jdx-played-btn',
-      title: ud.Played ? 'Als ungesehen markieren' : 'Als gesehen markieren' }, [el('span', { class: 'material-icons cardOverlayButtonIcon', 'aria-hidden': 'true', text: ud.Played ? 'remove_done' : 'check' })]);
+    // gesehen: Häkchen in der Akzentfarbe (Klasse is-played), ungesehen: weißes Häkchen
+    var b = el('button', { type: 'button', class: 'cardOverlayButton cardOverlayButton-hover paper-icon-button-light jdx-played-btn' + (ud.Played ? ' is-played' : ''),
+      title: ud.Played ? 'Als ungesehen markieren' : 'Als gesehen markieren' }, [el('span', { class: 'material-icons cardOverlayButtonIcon', 'aria-hidden': 'true', text: 'check' })]);
     b.addEventListener('click', function (e) {
       e.stopPropagation(); e.preventDefault();
       var a = api(), uid = userId();
@@ -739,7 +740,7 @@
       Promise.resolve(done).then(function () {
         ud.Played = !ud.Played;
         b.title = ud.Played ? 'Als ungesehen markieren' : 'Als gesehen markieren';
-        b.firstChild.textContent = ud.Played ? 'remove_done' : 'check';
+        b.classList.toggle('is-played', !!ud.Played);
         CONT.stale = true; CONT.at = 0;
         setTimeout(tick, 50);
       }).catch(function (err) { console.warn('[JellyDrax] Gesehen', err); });

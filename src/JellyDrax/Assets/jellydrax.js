@@ -2127,6 +2127,9 @@
     page.classList.toggle('jdx-detail-logo', hasLogo);
     // Logo statt Titel nur bei Filmen und Serien (bei Episoden steht dort der Serien-Name, der Titel bleibt)
     page.classList.toggle('jdx-detail-titlelogo', hasLogo && /^(Movie|Series|BoxSet)$/.test(page.getAttribute('data-jdx-type') || ''));
+    // Logo-Adresse für das Design Kacheln: dort ersetzt das Logo den Titeltext im großen Bild
+    var lv = hasLogo ? logo.style.backgroundImage : '';
+    if (page.style.getPropertyValue('--jdx-title-logo') !== lv) { if (lv) page.style.setProperty('--jdx-title-logo', lv); else page.style.removeProperty('--jdx-title-logo'); }
     var play = page.querySelector('.mainDetailButtons .btnPlay');
     if (play) { var lb = play.title || 'Abspielen'; if (play.getAttribute('data-jdx-label') !== lb) play.setAttribute('data-jdx-label', lb); }
     // Genres aus Jellyfins Detailgruppe als Chips unter die Infozeile

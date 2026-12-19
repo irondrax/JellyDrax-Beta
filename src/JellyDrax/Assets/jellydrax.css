@@ -4958,3 +4958,15 @@ html.jdx.jdx-kachel .itemDetailPage .itemDetailsGroup .detailsGroupItem .content
 /* volle Breite (Serien, Staffeln): Angaben und Spurauswahl bündig mit der Handlung in der Kartenspalte */
 html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection:not(.hide)) :is(.itemDetailsGroup, .trackSelections) { margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important; max-width: 980px; }
 
+
+/* Kacheln (ab 2.20.0-beta.48): Logo des Films/der Serie statt Titeltext im großen Bild (nur wenn ein Logo vorhanden ist) */
+html.jdx.jdx-kachel .itemDetailPage.jdx-detail-titlelogo .detailRibbon .itemName.infoText {
+  display: block !important;
+  width: min(560px, 92%);
+  height: clamp(80px, 10vw, 150px);
+  margin: 0 0 0.35em !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  background: var(--jdx-title-logo) left bottom / contain no-repeat;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.55));
+}

@@ -5104,3 +5104,8 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episod
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter, .cardBox > .cardText) :is(a, button, bdi) { color: #fff !important; }
 /* Knöpfe unten rechts stehen über der Leiste, nicht auf dem Text */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) .cardOverlayButton-br { bottom: calc(var(--jdx-ep-bar) + 2px) !important; }
+
+/* Pfeile der Reihen (ab 2.20.0-beta.59): am Anfang verschwindet „Zurück“, am Ende „Weiter“ – in jedem Design,
+   für Jellyfins Rubriken (gesperrte Knöpfe) und für die eigenen Reihen von JellyDrax (Genres, Weiterschauen) */
+html.jdx :is(.jdx-genre-arrows button, .emby-scrollbuttons-button)[disabled],
+html.jdx .emby-scrollbuttons-button.hide { visibility: hidden !important; }

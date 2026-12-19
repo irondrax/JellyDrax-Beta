@@ -789,11 +789,26 @@
   function genreCard(item) { return mediaCard(item, { shape: S.home.sections.genres.shape }); }
 
   // Pfeile zum Blättern einer Reihe
+  // Am Anfang der Reihe ist „Zurück“ gesperrt (und per CSS unsichtbar), am Ende „Weiter“. Neu geprüft beim Scrollen,
+  // bei neuen Karten und bei geänderter Größe der Reihe – nicht im Takt.
   function rowArrows(scroller) {
     var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * (scroller.classList.contains('jdx-fit') ? 1 : 0.85), behavior: 'smooth' }); };
-    return el('div', { class: 'jdx-genre-arrows' }, [
-      el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]),
-      el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')])]);
+    var prev = el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]);
+    var next = el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')]);
+    var queued = false;
+    var upd = function () {
+      queued = false;
+      var max = scroller.scrollWidth - scroller.clientWidth, x = scroller.scrollLeft;
+      var back = max > 1 && x > 1, fwd = max > 1 && x < max - 1;
+      if (prev.disabled === back) prev.disabled = !back;
+      if (next.disabled === fwd) next.disabled = !fwd;
+    };
+    var later = function () { if (!queued) { queued = true; requestAnimationFrame(upd); } };
+    scroller.addEventListener('scroll', later, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(later).observe(scroller);
+    if (window.MutationObserver) new MutationObserver(later).observe(scroller, { childList: true, subtree: true });
+    later();
+    return el('div', { class: 'jdx-genre-arrows' }, [prev, next]);
   }
   // ---------------------------------------------------- Kachel-Zoom: Ursprung je Karte
   // Die Karte wächst von der Mitte aus. Würde sie dabei oben unter die Kopfleiste, unten aus dem Fenster oder seitlich
@@ -965,12 +980,8 @@
     var link = el('a', { class: 'sectionTitleTextButton', href: '#/list?genreId=' + encodeURIComponent(g.ids[0]) + '&serverId=' + encodeURIComponent(serverId || '') }, [
       el('h2', { class: 'sectionTitle sectionTitle-cards', text: g.label }), el('span', { class: 'material-icons chevron_right', 'aria-hidden': 'true' })]);
     var scroller = el('div', { class: 'jdx-genre-scroller emby-scroller' }, [itemsBox()]);
-    var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * (scroller.classList.contains('jdx-fit') ? 1 : 0.85), behavior: 'smooth' }); };
     var section = el('div', { class: 'verticalSection jdx-genre-section', 'data-genre': g.key }, [
-      el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [link,
-        el('div', { class: 'jdx-genre-arrows' }, [
-          el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]),
-          el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')])])]),
+      el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [link, rowArrows(scroller)]),
       scroller
     ]);
     return section;
@@ -1652,6 +1663,17 @@
       if (t) for (var i = 0; i < own.length; i++) if (when(own[i].getAttribute('data-id')) < t) { before = own[i]; break; }
       box.insertBefore(k, before);
       if (t) own.splice(before ? own.indexOf(before) : own.length, 0, k);
+    });
+    refreshJfScroller(target.querySelector('.emby-scroller'));
+  }
+  // Jellyfins Scroller merkt sich die Breite der Reihe beim Aufbau und begrenzt Pfeile und Position darauf.
+  // Nach eingefügten Karten neu vermessen lassen; das scroll-Ereignis aktualisiert Jellyfins Pfeile.
+  function refreshJfScroller(sc) {
+    if (!sc || !sc.scroller || typeof sc.scroller.reload !== 'function') return;
+    requestAnimationFrame(function () {
+      if (!sc.isConnected) return;
+      try { sc.scroller.reload(); } catch (e) { console.warn('[JellyDrax] Reihe neu vermessen', e); }
+      sc.dispatchEvent(new Event('scroll'));
     });
   }
 

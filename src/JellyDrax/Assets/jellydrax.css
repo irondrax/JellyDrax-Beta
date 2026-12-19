@@ -5042,3 +5042,63 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card
    sofort ausblenden, nicht erst nach der Prüfung der Startseite – sonst stehen sie beim Laden kurz doppelt da */
 html.jdx-cont-merge #homeTab .verticalSection:not(#jdx-continue):is(:has(.itemsContainer[data-monitor^="videoplayback"]), :has(> .sectionTitleContainer a[href*="type=nextup"])) { display: none !important; }
 
+
+/* ==========================================================================================================
+   Kacheln (ab 2.20.0-beta.57)
+   ========================================================================================================== */
+/* Play-Knopf auf den Folgen (Staffelseite, Listen) nur beim Überfahren – sonst bleibt das Bild frei */
+html.jdx.jdx-kachel .listItem .listItemImageButton {
+  opacity: 0;
+  border-radius: 0 !important;
+  background: rgba(0, 0, 0, 0.55) !important;
+  transition: opacity calc(0.15s * var(--jdx-speed, 1)) ease;
+}
+html.jdx.jdx-kachel .listItem:is(:hover, :focus-within) .listItemImageButton { opacity: 1; }
+html.jdx-reduce-motion.jdx-kachel .listItem .listItemImageButton { transition: none; }
+
+/* Banner der Detailseiten links bündig mit dem Inhalt darunter (nach der Spalte der senkrechten Überschriften) */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .itemDetailPage .detailRibbon,
+html.jdx.jdx-kachel .itemDetailPage.mainAnimatedPage:not(#videoOsdPage) .detailRibbon { margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap)) !important; }
+
+/* „Neue Serien“: weitere Serien-Bibliotheken (z. B. Anime & Cartoons) stehen in derselben Reihe (latestMergeTv) */
+html.jdx.jdx-kachel #homeTab .verticalSection.jdx-latest-merged { display: none !important; }
+
+/* Folgen ohne Titel: beim Überfahren Serie und Folgentitel als flache Leiste unten im Bild. Jellyfin setzt die
+   Zeilen je nach Seite direkt in die Karte (.cardText) oder in eine .cardFooter; beides liegt dann über dem Bild */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) { --jdx-ep-bar: 50px; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) .cardBox:not(.visualCardBox) { position: relative; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > :is(.cardFooter, .cardText) {
+  display: block !important;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 0 0.8em !important;
+  min-height: 0 !important;
+  background: rgba(0, 0, 0, 0.8) !important;
+  color: #fff !important;
+  text-align: left !important;
+  pointer-events: none;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardFooter { height: var(--jdx-ep-bar); padding-top: 4px !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText { height: calc(var(--jdx-ep-bar) / 2); }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText-first { bottom: calc(var(--jdx-ep-bar) / 2); padding-top: 4px !important; height: calc(var(--jdx-ep-bar) / 2); }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText:not(.cardText-first):not(.cardText-secondary) { display: none !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter .cardText, .cardBox > .cardText) {
+  margin: 0 !important;
+  padding-left: 0;
+  padding-right: 0;
+  font-size: 0.9rem;
+  line-height: 21px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left !important;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter .cardText, .cardBox > .cardText):is(.cardText-first) { font-weight: 700; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter, .cardBox > .cardText) :is(a, button, bdi) { color: #fff !important; }
+/* Knöpfe unten rechts stehen über der Leiste, nicht auf dem Text */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) .cardOverlayButton-br { bottom: calc(var(--jdx-ep-bar) + 2px) !important; }

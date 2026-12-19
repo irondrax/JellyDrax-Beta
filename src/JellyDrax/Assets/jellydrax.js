@@ -1376,7 +1376,7 @@
   function latestFilter(tab) {
     var days = +(S.home.sections.latest && S.home.sections.latest.maxDays) || 0;
     tab.querySelectorAll('.verticalSection[data-jdx-kind="latest"]').forEach(function (sec) {
-      var cards = sec.querySelectorAll('.card[data-id]');
+      var cards = sec.querySelectorAll('.card[data-id]:not(.jdx-merged-card)');
       var d = null;
       if (days) {
         var a = sec.querySelector('a[href*="topParentId="]');
@@ -1406,14 +1406,18 @@
     a.getItems(uid, { ParentId: lib, Recursive: true, SortBy: 'DateCreated', SortOrder: 'Descending', Limit: 300, Fields: 'DateCreated',
       ExcludeItemTypes: 'Season,Series,BoxSet,Folder,CollectionFolder,Playlist', EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false })
       .then(function (r) {
-        var ids = {};
+        // ids: in den letzten X Tagen hinzugefügt; dates: je Titel (auch Serie, Staffel) der neueste Zeitpunkt,
+        // nach dem „Neue Serien“ die Karten mehrerer Bibliotheken ordnet (latestMergeTv)
+        var ids = {}, dates = {};
         (r && r.Items || []).forEach(function (it) {
-          if (!(Date.parse(it.DateCreated) >= cutoff)) return;
-          [it.Id, it.SeriesId, it.SeasonId, it.AlbumId].forEach(function (x) { if (x) ids[x] = 1; });
+          var t = Date.parse(it.DateCreated) || 0, keys = [it.Id, it.SeriesId, it.SeasonId, it.AlbumId];
+          keys.forEach(function (x) { if (x && !dates[x]) dates[x] = t; });
+          if (!(t >= cutoff)) return;
+          keys.forEach(function (x) { if (x) ids[x] = 1; });
         });
-        LATEST.data[lib] = { at: Date.now(), days: days, ids: ids };
+        LATEST.data[lib] = { at: Date.now(), days: days, ids: ids, dates: dates };
       })
-      .catch(function (e) { console.warn('[JellyDrax] Kürzlich hinzugefügt', e); LATEST.data[lib] = { at: Date.now(), days: days, ids: null }; })
+      .catch(function (e) { console.warn('[JellyDrax] Kürzlich hinzugefügt', e); LATEST.data[lib] = { at: Date.now(), days: days, ids: null, dates: null }; })
       .then(function () { LATEST.loading[lib] = false; tick(); });
   }
 
@@ -1510,6 +1514,77 @@
     });
   }
 
+  // Design Kacheln (ohne gemeinsame Reihe „Kürzlich hinzugefügt“): alle Serien-Bibliotheken, z. B. „Serien“ und
+  // „Anime & Cartoons“, als eine Reihe „Neue Serien“. Jellyfins Rubriken bleiben, wo sie sind; die erste sichtbare
+  // bekommt Kopien der Karten der übrigen (nach Hinzufügedatum einsortiert), die übrigen werden ausgeblendet.
+  // Klick und Kontextmenü der Kopien behandelt Jellyfins Container anhand von data-id/-type wie bei eigenen Karten.
+  function latestTvLib(sec) {
+    var a = sec.querySelector('a[href*="topParentId="]'), href = a ? a.getAttribute('href') || '' : '';
+    var m = /topParentId=([0-9a-f]+)/i.exec(href);
+    if (!m) return '';
+    if (/collectionType=tvshows/i.test(href)) return m[1];
+    var cards = sec.querySelectorAll('.card[data-type]:not(.jdx-merged-card)');
+    if (!cards.length) return '';
+    for (var i = 0; i < cards.length; i++) if (!/^(Series|Season|Episode)$/.test(cards[i].getAttribute('data-type'))) return '';
+    return m[1];
+  }
+  function latestMergeTv(tab) {
+    var all = tab.querySelectorAll('.verticalSection[data-jdx-kind="latest"]');
+    var on = document.documentElement.classList.contains('jdx-kachel') && !S.home.blocks;
+    var secs = [], libs = [];
+    if (on) Array.prototype.forEach.call(all, function (sec) {
+      var lib = latestTvLib(sec);
+      if (lib && !sec.classList.contains('hide') && !sec.classList.contains('jdx-latest-empty')) { secs.push(sec); libs.push(lib); }
+    });
+    var target = secs.length >= 2 ? secs[0] : null, box = target && target.querySelector('.itemsContainer');
+    if (!box) target = null;
+    // Aufräumen: Kopien und Klassen dort entfernen, wo sie nicht mehr hingehören
+    Array.prototype.forEach.call(all, function (sec) {
+      var merged = !!target && sec !== target && secs.indexOf(sec) >= 0;
+      if (sec.classList.contains('jdx-latest-merged') !== merged) sec.classList.toggle('jdx-latest-merged', merged);
+      if (sec !== target) {
+        sec.querySelectorAll('.jdx-merged-card').forEach(function (c) { c.remove(); });
+        sec.__jdxMergeSig = ''; sec.__jdxShort = '';
+      }
+    });
+    if (!target) return;
+    target.__jdxShort = 'Neue Serien';
+    var h = target.querySelector('.sectionTitle');
+    if (h && h.getAttribute('data-jdx-short') !== 'Neue Serien') h.setAttribute('data-jdx-short', 'Neue Serien');
+    // Hinzufügedaten aller beteiligten Bibliotheken (auch bei „Unbegrenzt“ laden)
+    var days = +(S.home.sections.latest && S.home.sections.latest.maxDays) || 0, dates = {}, have = true;
+    libs.forEach(function (lib) {
+      var d = LATEST.data[lib];
+      if (!d || d.days !== days || Date.now() - d.at > 5 * 60 * 1000) loadLatestIds(lib, days);
+      if (d && d.dates) Object.keys(d.dates).forEach(function (k) { dates[k] = d.dates[k]; }); else have = false;
+    });
+    var src = [];
+    secs.slice(1).forEach(function (sec) {
+      sec.querySelectorAll('.card[data-id]:not(.jdx-old):not(.jdx-merged-card)').forEach(function (c) { src.push(c); });
+    });
+    var sig = (have ? 'd|' : 'n|') + src.map(function (c) { return c.getAttribute('data-id'); }).join(',');
+    var mine = box.querySelectorAll('.jdx-merged-card');
+    if (target.__jdxMergeSig === sig && mine.length === src.length) return;
+    target.__jdxMergeSig = sig;
+    mine.forEach(function (c) { c.remove(); });
+    var own = Array.prototype.filter.call(box.querySelectorAll('.card[data-id]'), function (c) { return c.parentElement === box; });
+    var when = function (c) { return dates[c.getAttribute('data-id')] || 0; };
+    src.forEach(function (c) {
+      var k = c.cloneNode(true);
+      k.classList.add('jdx-merged-card');
+      k.removeAttribute('data-index');
+      // Bilder der ausgeblendeten Rubrik sind evtl. noch nicht geladen
+      k.querySelectorAll('.lazy[data-src]').forEach(function (x) {
+        if (!x.style.backgroundImage) x.style.backgroundImage = 'url("' + x.getAttribute('data-src') + '")';
+        x.classList.remove('lazy');
+      });
+      var t = when(c), before = null;
+      if (t) for (var i = 0; i < own.length; i++) if (when(own[i]) < t) { before = own[i]; break; }
+      box.insertBefore(k, before);
+      if (t) own.splice(before ? own.indexOf(before) : own.length, 0, k);
+    });
+  }
+
   // Alle Rubriken „Kürzlich hinzugefügt in …“ stehen zusammen in einem Block „Kürzlich hinzugefügt“ in einer Reihe
   // zum Blättern, jede Bibliothek als Gruppe mit ihrem Namen. Jellyfins Rubriken bleiben dabei an ihrem Platz
   // (verschoben würden sich ihre Pfeile neu einhängen und Fehler werfen): Ihr gemeinsamer Container wird per CSS
@@ -1598,10 +1673,12 @@
       // Kurzname „Neue Filme“ für „Kürzlich hinzugefügt in Filme“ (zeigt das Design Kacheln per CSS)
       if (kind === 'latest') {
         var h = sec.querySelector('.sectionTitle'), m = h && /\sin\s+(.+)$/.exec(h.textContent.trim());
-        if (m && h.getAttribute('data-jdx-short') !== 'Neue ' + m[1]) h.setAttribute('data-jdx-short', 'Neue ' + m[1]);
+        var short = sec.__jdxShort || (m ? 'Neue ' + m[1] : '');
+        if (short && h.getAttribute('data-jdx-short') !== short) h.setAttribute('data-jdx-short', short);
       }
     });
     latestFilter(tab);
+    latestMergeTv(tab);
     fitCards(tab);
     latestCombo(tab);
     decorateLibraryIcons(tab);

@@ -516,6 +516,8 @@
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
     r.classList.toggle('jdx-kachel', !!(THEMES[S.theme] && THEMES[S.theme].kachel));
+    // „Weiterschauen“ von JellyDrax: Jellyfins eigene Rubriken sofort per CSS ausblenden (nicht erst beim nächsten tick)
+    r.classList.toggle('jdx-cont-merge', !!S.home.continue.merge);
     r.setAttribute('data-jdx-theme', S.theme || '');
     r.classList.toggle('jdx-epanel', !!(S.player.theme && S.player.episodePanel));
     r.classList.toggle('jdx-hide-osd-actions', !!S.player.hideTopActions);
@@ -790,6 +792,23 @@
       el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]),
       el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')])]);
   }
+  // ---------------------------------------------------- Kachel-Zoom: Ursprung je Karte
+  // Die Karte wächst von der Mitte aus. Würde sie dabei oben unter die Kopfleiste, unten aus dem Fenster oder seitlich
+  // über den Rand ragen, wächst sie von der jeweiligen Kante weg (Ursprung oben/unten/links/rechts).
+  var ZOOM = 1.22;
+  document.addEventListener('pointerover', function (e) {
+    if (document.documentElement.getAttribute('data-jdx-hover') !== 'ktzoom') return;
+    var card = e.target && e.target.closest && e.target.closest('.card');
+    if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
+    var r = card.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2, gx = w * (ZOOM - 1) / 2, gy = h * (ZOOM - 1) / 2;
+    var bar = document.querySelector('.MuiAppBar-root'), top = bar ? bar.getBoundingClientRect().bottom : 0;
+    var ox = cx - w / 2 - gx < 4 ? '0%' : cx + w / 2 + gx > window.innerWidth - 4 ? '100%' : '50%';
+    var oy = cy - h / 2 - gy < top + 4 ? '0%' : cy + h / 2 + gy > window.innerHeight - 4 ? '100%' : '50%';
+    var o = ox + ' ' + oy;
+    if (card.style.transformOrigin !== o) card.style.transformOrigin = o;
+  }, true);
+
   // ---------------------------------------------------- Reihen mit gedrückter Maustaste wischen
   // Linke Maustaste gedrückt halten und ziehen: die Kartenreihe folgt der Maus direkt und läuft nach dem Loslassen mit
   // Schwung weiter (bremst ab wie beim Touchpad). Erst ab 6 px Bewegung wird gezogen, ein normaler Klick öffnet weiter
@@ -1295,17 +1314,44 @@
   }
 
   function contKey() { var c = S.home.continue; return [c.style, c.shape].join('|'); }
+  // Fingerabdruck der Daten (Titel, Fortschritt, gesehen): nur bei einer Änderung wird die Reihe neu gebaut
+  function contSig(d) {
+    if (!d) return '';
+    var f = function (l) { return (l || []).map(function (it) { var u = it.UserData || {}; return it.Id + ':' + Math.round(u.PlayedPercentage || 0) + (u.Played ? 'p' : ''); }).join(','); };
+    return f(d.resume) + '|' + f(d.nextAll);
+  }
+  // letzter Stand im Zwischenspeicher: beim Start steht „Weiterschauen“ sofort da, frische Daten folgen
+  var CONT_CACHE = 'jdx-cont-cache';
+  function contCacheRead(uid) {
+    try { var c = JSON.parse(localStorage.getItem(CONT_CACHE) || 'null'); return c && c.uid === uid && Date.now() - c.at < 864e5 ? c.d : null; } catch (e) { return null; }
+  }
+  function contCacheWrite(uid, d) { try { localStorage.setItem(CONT_CACHE, JSON.stringify({ uid: uid, at: Date.now(), d: d })); } catch (e) { /* Speicher voll: ohne Zwischenspeicher */ } }
 
   function refreshContinue() {
     var tab = homeTab(), uid = userId();
     if (!contOn() || !uid || !api()) { if (CONT.el) CONT.el.remove(); CONT.el = null; CONT.key = ''; return; }
     if (!tab) return;
-    // neu laden: anderer Benutzer, oder die Startseite wird wieder angezeigt (z. B. nach der Wiedergabe)
+    if (!CONT.data && CONT.cacheUid !== uid) { CONT.cacheUid = uid; var cached = contCacheRead(uid); if (cached) { CONT.data = cached; CONT.sig = contSig(cached); } }
+    // neu laden: anderer Benutzer, oder die Startseite wird wieder angezeigt (z. B. nach der Wiedergabe).
+    // Bis die Daten da sind, bleibt der bisherige (oder zwischengespeicherte) Stand stehen.
     if ((uid !== CONT.key.split('#')[0] || (CONT.stale && Date.now() - CONT.at > 4000 && tabShown(tab))) && !CONT.loading) {
       CONT.loading = true; CONT.stale = false;
-      loadContinue().then(function (d) { CONT.data = d; }).catch(function (e) { console.warn('[JellyDrax] Weiterschauen', e); CONT.data = null; })
-        .then(function () { CONT.loading = false; CONT.at = Date.now(); CONT.key = uid + '#'; if (CONT.el) CONT.el.remove(); CONT.el = null; });
-      return;
+      loadContinue().then(function (d) {
+        var sig = contSig(d);
+        if (sig !== CONT.sig || !CONT.data) { if (CONT.el) CONT.el.remove(); CONT.el = null; }
+        CONT.data = d; CONT.sig = sig; contCacheWrite(uid, d);
+        document.documentElement.classList.toggle('jdx-cont-merge', contOn());
+      }).catch(function (e) {
+        console.warn('[JellyDrax] Weiterschauen', e); CONT.data = null; CONT.sig = '';
+        if (CONT.el) CONT.el.remove(); CONT.el = null;
+        // ohne eigene Daten bleiben Jellyfins Rubriken sichtbar
+        document.documentElement.classList.remove('jdx-cont-merge');
+      }).then(function () {
+        CONT.loading = false; CONT.at = Date.now();
+        if (!CONT.el) CONT.key = uid + '#';
+        refreshContinue();
+      });
+      if (!CONT.data) return;
     }
     if (!CONT.data) return;
     var key = uid + '#' + contKey();

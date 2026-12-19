@@ -4822,7 +4822,7 @@ html.jdx[data-jdx-hover="ktbar"] :is(.card:hover .cardScalable, .jdx-kt-tile:hov
 /* (die ganze Karte samt Titel, sonst verdeckt das Bild die Schrift) */
 /* Kachel-Zoom (ab beta.51): nur die überfahrene Karte wächst deutlich, die Nachbarn bleiben unverändert */
 /* (die ganze Karte wird vergrößert: Jellyfin gibt Karten „contain: content“, eine vergrößerte Innenfläche würde abgeschnitten) */
-html.jdx[data-jdx-hover="ktzoom"] :is(.card, .jdx-kt-tile) { transition: transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 0; }   /* wächst nach unten und zur Seite, nie unter die Leisten oben */
+html.jdx[data-jdx-hover="ktzoom"] :is(.card, .jdx-kt-tile) { transition: transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 50%; }   /* von der Mitte aus; am Rand setzt JellyDrax den Ursprung an die Kante */
 html.jdx[data-jdx-hover="ktzoom"] .card:hover { position: relative; z-index: 4; transform: scale(1.22); }
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(1.06); z-index: 3; box-shadow: none !important; }
@@ -5037,3 +5037,8 @@ html.jdx-dragging, html.jdx-dragging * { cursor: grabbing !important; user-selec
    ========================================================================================================== */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:is([data-type="Person"], [data-type="Actor"], [data-type="Director"], [data-type="Writer"], [data-type="Producer"], [data-type="GuestStar"], [data-type="Composer"], [data-type="Creator"])):not(:has(.defaultCardBackground)) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter) { display: none !important; }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:is([data-type="Person"], [data-type="Actor"], [data-type="Director"], [data-type="Writer"], [data-type="Producer"], [data-type="GuestStar"], [data-type="Composer"], [data-type="Creator"])):not(:has(.defaultCardBackground)) .cardImageContainer::before { content: none !important; }
+
+/* „Weiterschauen“ von JellyDrax (ab 2.20.0-beta.56): Jellyfins eigene Rubriken „Weiterschauen“ und „Als Nächstes“
+   sofort ausblenden, nicht erst nach der Prüfung der Startseite – sonst stehen sie beim Laden kurz doppelt da */
+html.jdx-cont-merge #homeTab .verticalSection:not(#jdx-continue):is(:has(.itemsContainer[data-monitor^="videoplayback"]), :has(> .sectionTitleContainer a[href*="type=nextup"])) { display: none !important; }
+

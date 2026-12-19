@@ -4970,3 +4970,25 @@ html.jdx.jdx-kachel .itemDetailPage.jdx-detail-titlelogo .detailRibbon .itemName
   background: var(--jdx-title-logo) left bottom / contain no-repeat;
   filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.55));
 }
+
+/* ==========================================================================================================
+   Kacheln (ab 2.20.0-beta.49): keine Farbverläufe – Akzentflächen flach in --jdx-kt-nav, eckig
+   ========================================================================================================== */
+html.jdx.jdx-kachel :is(.mainAnimatedPage:not(#videoOsdPage), .dialogContainer) .button-submit,
+html.jdx.jdx-kachel :is(.mainAnimatedPage:not(#videoOsdPage), .dialogContainer) .button-submit:hover {
+  background: var(--jdx-kt-nav) !important;
+  background-image: none !important;
+  color: var(--jdx-kt-on-nav) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.jdx.jdx-kachel :is(.mainAnimatedPage:not(#videoOsdPage), .dialogContainer) .button-submit:hover { filter: brightness(1.1); }
+html.jdx.jdx-kachel .jdx-seg button.is-active { background: var(--jdx-kt-nav) !important; background-image: none !important; color: var(--jdx-kt-on-nav) !important; }
+html.jdx.jdx-kachel :is(.jdx-ind-bar, .jdx-ind-line) i { background: var(--jdx-kt-nav) !important; background-image: none !important; }
+html.jdx.jdx-kachel.jdx-epanel #previewPopup .itemProgressBarForeground { background: var(--jdx-kt-nav) !important; background-image: none !important; }
+html.jdx.jdx-kachel #jdx-fab { background: var(--jdx-kt-nav) !important; background-image: none !important; color: var(--jdx-kt-on-nav) !important; border-radius: 0 !important; }
+/* Update-Karte in den Einstellungen: Fläche wie die übrigen Zeilen, Balken flach und eckig */
+html.jdx.jdx-kachel #jdx-settings .jdx-update-card { border-radius: 0 !important; border: 0 !important; background: var(--jdx-surface) !important; }
+html.jdx.jdx-kachel #jdx-settings .jdx-progress { border-radius: 0 !important; background: rgba(255, 255, 255, 0.15) !important; }
+html.jdx.jdx-kachel #jdx-settings .jdx-progress i { background: var(--jdx-kt-nav) !important; background-image: none !important; border-radius: 0 !important; }
+html.jdx.jdx-kachel #jdx-settings .jdx-update-notes { border-radius: 0 !important; }

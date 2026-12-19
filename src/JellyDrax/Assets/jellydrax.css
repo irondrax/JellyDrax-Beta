@@ -5026,3 +5026,6 @@ html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystat
    zu sehen. Gesehen-Häkchen in der Akzentfarbe, Favoriten-Herz in hellem Rot */
 html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :first-child, button[title="Bereits gesehen"], button[title="Played"]) svg.MuiSvgIcon-colorError { color: var(--jdx-kt-nav) !important; }
 html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :not(:first-child), button[title="Favorit"], button[title="Favorite"]) svg.MuiSvgIcon-colorError { color: #ff5a6e !important; }
+
+/* Wischen in Kartenreihen (ab 2.20.0-beta.53): während des Ziehens keine Textauswahl, Greif-Cursor */
+html.jdx-dragging, html.jdx-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }

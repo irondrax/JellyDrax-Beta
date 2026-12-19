@@ -790,6 +790,59 @@
       el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]),
       el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')])]);
   }
+  // ---------------------------------------------------- Reihen mit gedrückter Maustaste wischen
+  // Linke Maustaste gedrückt halten und ziehen: die Kartenreihe scrollt mit. Erst ab 6 px Bewegung wird gezogen,
+  // ein normaler Klick öffnet weiter den Titel; nach dem Ziehen wird der folgende Klick verschluckt.
+  // Jellyfins Reihen (<emby-scroller>) scrollen je nach Modus per Transform – dann über ihre eigene Schnittstelle.
+  function dragRow(t) {
+    var s = t.closest && t.closest('.emby-scroller');
+    if (s && typeof s.scrollToPosition === 'function' && typeof s.getScrollPosition === 'function') return { el: s, jf: true };
+    var n = s || (t.closest && t.closest('.itemsContainer'));
+    while (n && n !== document.body) {
+      var ox = getComputedStyle(n).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 1) return { el: n, jf: false };
+      n = n.parentElement;
+    }
+    return null;
+  }
+  var DRAG = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    var t = e.target;
+    if (!t || !t.closest || !t.closest('.card, .listItem') || t.closest('input, select, textarea, .jdx-genre-arrows, .emby-scrollbuttons')) return;
+    var row = dragRow(t);
+    if (!row) return;
+    DRAG = { row: row, x: e.clientX, start: row.jf ? row.el.getScrollPosition() : row.el.scrollLeft, moved: false };
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (!DRAG) return;
+    if (!(e.buttons & 1)) { DRAG = null; return; }
+    var dx = e.clientX - DRAG.x;
+    if (!DRAG.moved) {
+      if (Math.abs(dx) < 6) return;
+      DRAG.moved = true;
+      document.documentElement.classList.add('jdx-dragging');
+    }
+    var pos = Math.max(0, DRAG.start - dx);
+    if (DRAG.row.jf) DRAG.row.el.scrollToPosition(pos, true); else DRAG.row.el.scrollLeft = pos;
+    e.preventDefault();
+  }, true);
+  var endDrag = function () {
+    if (!DRAG) return;
+    if (DRAG.moved) {
+      document.documentElement.classList.remove('jdx-dragging');
+      // der Klick, der auf das Loslassen folgt, öffnet nicht den Titel
+      var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener('click', swallow, true);
+      setTimeout(function () { document.removeEventListener('click', swallow, true); }, 0);
+    }
+    DRAG = null;
+  };
+  document.addEventListener('pointerup', endDrag, true);
+  document.addEventListener('pointercancel', endDrag, true);
+  // Bilder und Links nicht als Datei ziehen, solange in einer Reihe gewischt wird
+  document.addEventListener('dragstart', function (e) { if (e.target && e.target.closest && e.target.closest('.emby-scroller .card, .itemsContainer .card')) e.preventDefault(); }, true);
+
   function cardRow(cards) {
     var box = itemsBox();
     box.textContent = '';

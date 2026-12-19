@@ -4565,8 +4565,9 @@ html.jdx.jdx-kachel :is(#homeTab, .homePage .sections, .searchResults, .itemDeta
   pointer-events: none;
 }
 
-/* Kacheln (ab 2.20.0-beta.42): auf der Startseite steht das Logo bündig mit Media Bar und Karten */
-html.jdx.jdx-kachel.jdx-route-home:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
+/* Kacheln (ab 2.20.0-beta.42): das Logo steht bündig mit Media Bar und Karten – ab 2.20.0-beta.60 auf allen Seiten
+   (alle Seiten haben die Spalte der senkrechten Überschriften), damit es beim Seitenwechsel nicht springt */
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
   margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap));
 }
 /* Fensterknöpfe (ohne Windows-Titelleiste): im Fluss rechts neben Profil und Symbolen, mit Abstand und Trennstrich,
@@ -5109,3 +5110,22 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episod
    für Jellyfins Rubriken (gesperrte Knöpfe) und für die eigenen Reihen von JellyDrax (Genres, Weiterschauen) */
 html.jdx :is(.jdx-genre-arrows button, .emby-scrollbuttons-button)[disabled],
 html.jdx .emby-scrollbuttons-button.hide { visibility: hidden !important; }
+
+/* ==========================================================================================================
+   Kacheln (ab 2.20.0-beta.60)
+   ========================================================================================================== */
+/* Serien- und Staffelseite: Handlung, Markierungen, Angaben und Tonspuren über die volle Breite (wie Banner und Reihen) */
+html.jdx.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:has(.detailPagePrimaryContent .detailVerticalSection:not(.hide)) :is(.detailSectionContent, .itemDetailsGroup, .trackSelections) { max-width: none !important; }
+/* Titel-Logo nur einmal: einen weiteren Namen (Originaltitel) zeigt Jellyfin als zweite Zeile – dort Text statt Logo */
+html.jdx.jdx-kachel .itemDetailPage.jdx-detail-titlelogo .detailRibbon .nameContainer .itemName.infoText ~ .itemName.infoText {
+  width: auto;
+  height: auto;
+  margin: 0 0 0.3em !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0;
+  color: #fff !important;
+  background: none !important;
+  filter: none;
+}

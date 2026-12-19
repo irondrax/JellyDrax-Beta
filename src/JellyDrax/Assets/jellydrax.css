@@ -5029,3 +5029,11 @@ html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :not(:firs
 
 /* Wischen in Kartenreihen (ab 2.20.0-beta.53): während des Ziehens keine Textauswahl, Greif-Cursor */
 html.jdx-dragging, html.jdx-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+
+/* ==========================================================================================================
+   Kacheln (ab 2.20.0-beta.55): Poster und Miniaturen ohne Titel und ohne dunklen Verlauf – das Bild bleibt
+   unverändert, der Titel steht ohnehin im Bild. Titel (mit Verlauf) nur noch in „Weiterschauen“ und „Als Nächstes“;
+   außerdem bei Personen (Besetzung) und bei Karten ohne eigenes Bild, wo kein Name im Bild steht.
+   ========================================================================================================== */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:is([data-type="Person"], [data-type="Actor"], [data-type="Director"], [data-type="Writer"], [data-type="Producer"], [data-type="GuestStar"], [data-type="Composer"], [data-type="Creator"])):not(:has(.defaultCardBackground)) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter) { display: none !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:is([data-type="Person"], [data-type="Actor"], [data-type="Director"], [data-type="Writer"], [data-type="Producer"], [data-type="GuestStar"], [data-type="Composer"], [data-type="Creator"])):not(:has(.defaultCardBackground)) .cardImageContainer::before { content: none !important; }

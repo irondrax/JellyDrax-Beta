@@ -4566,7 +4566,7 @@ html.jdx.jdx-kachel :is(#homeTab, .homePage .sections, .searchResults, .itemDeta
 }
 
 /* Kacheln (ab 2.20.0-beta.42): auf der Startseite steht das Logo bündig mit Media Bar und Karten */
-html.jdx.jdx-kachel:has(#indexPage:not(.hide) #homeTab.is-active):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
+html.jdx.jdx-kachel.jdx-route-home:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
   margin-left: calc(var(--jdx-kt-lab) + var(--jdx-kt-gap));
 }
 /* Fensterknöpfe (ohne Windows-Titelleiste): im Fluss rechts neben Profil und Symbolen, mit Abstand und Trennstrich,

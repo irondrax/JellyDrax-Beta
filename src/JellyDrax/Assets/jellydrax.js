@@ -490,8 +490,16 @@
       '#jdx-settings, .jdx-mb {\n' + body + '\n}\n';
   }
 
+  // Startseite schon an der Adresse erkennen (nicht erst, wenn Jellyfin den Reiter aktiv setzt): so steht z. B. das
+  // eingerückte Logo im Design Kacheln von Anfang an richtig und springt nicht beim Laden
+  function routeClass() {
+    var h = location.hash || '';
+    var home = /^(#\/?)?(home(\.html)?)?(\?|$)/.test(h) && !/[?&]tab=1(&|$)/.test(h);
+    if (document.documentElement.classList.contains('jdx-route-home') !== home) document.documentElement.classList.toggle('jdx-route-home', home);
+  }
   function applyClasses() {
     var r = document.documentElement;
+    routeClass();
     r.classList.add('jdx');
     r.classList.toggle('jdx-nobackdrop', !S.backdrops);
     r.classList.add('jdx-glassmode');
@@ -3872,7 +3880,7 @@
   }
   document.addEventListener('DOMContentLoaded', tick);
   document.addEventListener('viewshow', function () { CONT.stale = true; setTimeout(tick, 50); }, true);
-  window.addEventListener('hashchange', function () { setTimeout(tick, 120); });
+  window.addEventListener('hashchange', function () { routeClass(); setTimeout(tick, 120); });
   // Klick auf das Logo oben links (Pseudo-Element ::before der ersten Kopfzeilen-Leiste): Startseite neu laden
   document.addEventListener('click', function (e) {
     if (!logoHit(e)) return;
@@ -3881,7 +3889,7 @@
     location.hash = '#/home';
     location.reload();
   }, true);
-  window.addEventListener('popstate', function () { setTimeout(tick, 120); });
+  window.addEventListener('popstate', function () { routeClass(); setTimeout(tick, 120); });
   window.addEventListener('scroll', updateHeroHeader, { passive: true });
   window.addEventListener('resize', function () { updatePull(); var ht = homeTab(); if (ht) fitCards(ht); });
   document.addEventListener('visibilitychange', syncPause);

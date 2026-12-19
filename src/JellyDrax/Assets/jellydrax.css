@@ -5062,6 +5062,8 @@ html.jdx.jdx-kachel .itemDetailPage.mainAnimatedPage:not(#videoOsdPage) .detailR
 
 /* „Neue Serien“: weitere Serien-Bibliotheken (z. B. Anime & Cartoons) stehen in derselben Reihe (latestMergeTv) */
 html.jdx.jdx-kachel #homeTab .verticalSection.jdx-latest-merged { display: none !important; }
+/* Staffel- und Folgenkarten in „Neue Serien“: an ihrer Stelle steht die Karte der Serie (ab 2.20.0-beta.58) */
+html.jdx.jdx-kachel #homeTab .card.jdx-ser-hide { display: none !important; }
 
 /* Folgen ohne Titel: beim Überfahren Serie und Folgentitel als flache Leiste unten im Bild. Jellyfin setzt die
    Zeilen je nach Seite direkt in die Karte (.cardText) oder in eine .cardFooter; beides liegt dann über dem Bild */

@@ -770,6 +770,9 @@
         el('div', { class: 'cardScalable' }, [
           el('div', { class: 'cardPadder ' + (shape === 'backdrop' ? 'cardPadder-overflowBackdrop' : 'cardPadder-overflowPortrait') }),
           el('div', { class: 'cardImageContainer coveredImage cardContent', style: img ? { backgroundImage: 'url("' + img + '")' } : null }, [
+            // o.count: Zahl ungesehener Folgen (wie Jellyfins Zähler), sonst bei gesehenen Ordnern ein Häkchen
+            o.count > 0 ? el('div', { class: 'cardIndicators' }, [el('div', { class: 'countIndicator indicator', text: o.count > 99 ? '99+' : String(o.count) })]) :
+              o.count === 0 && ud.Played ? el('div', { class: 'cardIndicators' }, [el('div', { class: 'playedIndicator indicator' }, [el('span', { class: 'material-icons indicatorIcon check', 'aria-hidden': 'true' })])]) : null,
             pct > 0 && pct < 100 ? el('div', { class: 'innerCardFooter fullInnerCardFooter innerCardFooterClear' }, [
               el('div', { class: 'itemProgressBar' }, [el('div', { class: 'itemProgressBarForeground', style: { width: pct.toFixed(1) + '%' } })])]) : null
           ]),
@@ -1518,6 +1521,7 @@
   // „Anime & Cartoons“, als eine Reihe „Neue Serien“. Jellyfins Rubriken bleiben, wo sie sind; die erste sichtbare
   // bekommt Kopien der Karten der übrigen (nach Hinzufügedatum einsortiert), die übrigen werden ausgeblendet.
   // Klick und Kontextmenü der Kopien behandelt Jellyfins Container anhand von data-id/-type wie bei eigenen Karten.
+  // Jellyfin zeigt dort je nach Neuem eine Folge, eine Staffel oder die Serie; hier steht immer die Serie (einmal).
   function latestTvLib(sec) {
     var a = sec.querySelector('a[href*="topParentId="]'), href = a ? a.getAttribute('href') || '' : '';
     var m = /topParentId=([0-9a-f]+)/i.exec(href);
@@ -1528,6 +1532,34 @@
     for (var i = 0; i < cards.length; i++) if (!/^(Series|Season|Episode)$/.test(cards[i].getAttribute('data-type'))) return '';
     return m[1];
   }
+  // Serie zu Staffel- und Folgenkarten (für „Neue Serien“ im Design Kacheln): byCard[Staffel-/Folgen-Id] = Serien-Id,
+  // series[Serien-Id] = Serie mit Bild und Ungesehen-Zahl. Nach 5 Minuten neu (die Zahl ändert sich beim Schauen).
+  var SER = { byCard: {}, series: {}, at: 0, loading: false };
+  function loadSeriesFor(ids) {
+    var a = api(), uid = userId();
+    if (SER.loading || !a || !uid) return;
+    var fresh = Date.now() - SER.at < 5 * 60 * 1000;
+    var miss = ids.filter(function (id) { return !(id in SER.byCard); });
+    if (fresh && !miss.length) return;
+    SER.loading = true;
+    var need = fresh ? miss : ids;
+    a.getItems(uid, { Ids: need.join(','), Fields: 'SeriesId', EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false })
+      .then(function (r) {
+        need.forEach(function (id) { SER.byCard[id] = ''; });
+        (r && r.Items || []).forEach(function (it) { SER.byCard[it.Id] = it.SeriesId || ''; });
+        var sids = [];
+        Object.keys(SER.byCard).forEach(function (id) { var s = SER.byCard[id]; if (s && sids.indexOf(s) < 0) sids.push(s); });
+        if (!sids.length) return null;
+        return a.getItems(uid, { Ids: sids.join(','), Fields: 'PrimaryImageAspectRatio,ProductionYear,EndDate,Status', ImageTypeLimit: 1,
+          EnableImageTypes: 'Primary,Backdrop,Thumb', EnableUserData: true, EnableTotalRecordCount: false });
+      })
+      .then(function (r) {
+        if (r) (r.Items || []).forEach(function (it) { SER.series[it.Id] = it; });
+        SER.at = Date.now();
+      })
+      .catch(function (e) { console.warn('[JellyDrax] Neue Serien', e); SER.at = Date.now(); })
+      .then(function () { SER.loading = false; tick(); });
+  }
   function latestMergeTv(tab) {
     var all = tab.querySelectorAll('.verticalSection[data-jdx-kind="latest"]');
     var on = document.documentElement.classList.contains('jdx-kachel') && !S.home.blocks;
@@ -1536,21 +1568,24 @@
       var lib = latestTvLib(sec);
       if (lib && !sec.classList.contains('hide') && !sec.classList.contains('jdx-latest-empty')) { secs.push(sec); libs.push(lib); }
     });
-    var target = secs.length >= 2 ? secs[0] : null, box = target && target.querySelector('.itemsContainer');
+    var target = secs[0] || null, box = target && target.querySelector('.itemsContainer');
     if (!box) target = null;
-    // Aufräumen: Kopien und Klassen dort entfernen, wo sie nicht mehr hingehören
+    // Aufräumen: Kopien, Serienkarten und Klassen dort entfernen, wo sie nicht mehr hingehören
     Array.prototype.forEach.call(all, function (sec) {
       var merged = !!target && sec !== target && secs.indexOf(sec) >= 0;
       if (sec.classList.contains('jdx-latest-merged') !== merged) sec.classList.toggle('jdx-latest-merged', merged);
       if (sec !== target) {
         sec.querySelectorAll('.jdx-merged-card').forEach(function (c) { c.remove(); });
+        sec.querySelectorAll('.jdx-ser-hide').forEach(function (c) { c.classList.remove('jdx-ser-hide'); });
         sec.__jdxMergeSig = ''; sec.__jdxShort = '';
       }
     });
     if (!target) return;
-    target.__jdxShort = 'Neue Serien';
-    var h = target.querySelector('.sectionTitle');
-    if (h && h.getAttribute('data-jdx-short') !== 'Neue Serien') h.setAttribute('data-jdx-short', 'Neue Serien');
+    if (secs.length >= 2) {
+      target.__jdxShort = 'Neue Serien';
+      var h = target.querySelector('.sectionTitle');
+      if (h && h.getAttribute('data-jdx-short') !== 'Neue Serien') h.setAttribute('data-jdx-short', 'Neue Serien');
+    } else target.__jdxShort = '';
     // Hinzufügedaten aller beteiligten Bibliotheken (auch bei „Unbegrenzt“ laden)
     var days = +(S.home.sections.latest && S.home.sections.latest.maxDays) || 0, dates = {}, have = true;
     libs.forEach(function (lib) {
@@ -1558,28 +1593,63 @@
       if (!d || d.days !== days || Date.now() - d.at > 5 * 60 * 1000) loadLatestIds(lib, days);
       if (d && d.dates) Object.keys(d.dates).forEach(function (k) { dates[k] = d.dates[k]; }); else have = false;
     });
-    var src = [];
-    secs.slice(1).forEach(function (sec) {
-      sec.querySelectorAll('.card[data-id]:not(.jdx-old):not(.jdx-merged-card)').forEach(function (c) { src.push(c); });
+    // Plan (ohne das DOM zu ändern): jede Serie genau einmal; Staffeln und Folgen werden zu ihrer Serie,
+    // sobald diese geladen ist; Karten der übrigen Rubriken kommen als Kopie dazu
+    var cards = [];
+    secs.forEach(function (sec, i) {
+      sec.querySelectorAll('.card[data-id]:not(.jdx-old):not(.jdx-merged-card)').forEach(function (c) { cards.push({ c: c, own: i === 0 }); });
     });
-    var sig = (have ? 'd|' : 'n|') + src.map(function (c) { return c.getAttribute('data-id'); }).join(',');
-    var mine = box.querySelectorAll('.jdx-merged-card');
-    if (target.__jdxMergeSig === sig && mine.length === src.length) return;
+    var seen = {}, hide = [], add = [], ask = [];
+    cards.forEach(function (x) { if (x.c.getAttribute('data-type') === 'Series') seen[x.c.getAttribute('data-id')] = seen[x.c.getAttribute('data-id')] || (x.own ? 'own' : 'other'); });
+    var cloned = {};
+    cards.forEach(function (x) {
+      var id = x.c.getAttribute('data-id'), type = x.c.getAttribute('data-type');
+      if (type === 'Season' || type === 'Episode') {
+        var sid = SER.byCard[id], s = sid && SER.series[sid];
+        if (!(id in SER.byCard)) ask.push(id);
+        if (s) {
+          if (x.own) hide.push(x.c);
+          if (!seen[sid]) { seen[sid] = 'new'; add.push({ ser: s, id: sid }); }
+          return;
+        }
+      }
+      if (x.own) return;
+      // Serie aus einer anderen Bibliothek, die schon als eigene Karte dasteht: nicht doppelt
+      if (type === 'Series' && seen[id] === 'own') return;
+      if (cloned[id]) return;
+      cloned[id] = 1;
+      add.push({ src: x.c, id: id });
+    });
+    if (ask.length || cards.some(function (x) { return x.c.getAttribute('data-type') === 'Season' || x.c.getAttribute('data-type') === 'Episode'; })) {
+      loadSeriesFor(ask.length ? ask : cards.filter(function (x) { return /^(Season|Episode)$/.test(x.c.getAttribute('data-type')); }).map(function (x) { return x.c.getAttribute('data-id'); }));
+    }
+    var sig = (have ? 'd|' : 'n|') + hide.map(function (c) { return c.getAttribute('data-id'); }).join(',') + '|' +
+      add.map(function (x) { return (x.ser ? 's' : 'c') + x.id + (x.ser ? ':' + ((x.ser.UserData || {}).UnplayedItemCount || 0) + ((x.ser.UserData || {}).Played ? 'p' : '') : ''); }).join(',');
+    if (target.__jdxMergeSig === sig && box.querySelectorAll('.jdx-merged-card').length === add.length &&
+      box.querySelectorAll('.jdx-ser-hide').length === hide.length) return;
     target.__jdxMergeSig = sig;
-    mine.forEach(function (c) { c.remove(); });
-    var own = Array.prototype.filter.call(box.querySelectorAll('.card[data-id]'), function (c) { return c.parentElement === box; });
-    var when = function (c) { return dates[c.getAttribute('data-id')] || 0; };
-    src.forEach(function (c) {
-      var k = c.cloneNode(true);
+    box.querySelectorAll('.jdx-merged-card').forEach(function (c) { c.remove(); });
+    box.querySelectorAll('.jdx-ser-hide').forEach(function (c) { c.classList.remove('jdx-ser-hide'); });
+    hide.forEach(function (c) { c.classList.add('jdx-ser-hide'); });
+    var own = Array.prototype.filter.call(box.querySelectorAll('.card[data-id]'), function (c) { return c.parentElement === box && !c.classList.contains('jdx-ser-hide'); });
+    var when = function (id) { return dates[id] || 0; };
+    add.forEach(function (x) {
+      var k;
+      if (x.ser) {
+        var ud = x.ser.UserData || {};
+        k = mediaCard(x.ser, { shape: 'portrait', count: ud.UnplayedItemCount || 0 });
+      } else {
+        k = x.src.cloneNode(true);
+        k.removeAttribute('data-index');
+        // Bilder der ausgeblendeten Rubrik sind evtl. noch nicht geladen
+        k.querySelectorAll('.lazy[data-src]').forEach(function (z) {
+          if (!z.style.backgroundImage) z.style.backgroundImage = 'url("' + z.getAttribute('data-src') + '")';
+          z.classList.remove('lazy');
+        });
+      }
       k.classList.add('jdx-merged-card');
-      k.removeAttribute('data-index');
-      // Bilder der ausgeblendeten Rubrik sind evtl. noch nicht geladen
-      k.querySelectorAll('.lazy[data-src]').forEach(function (x) {
-        if (!x.style.backgroundImage) x.style.backgroundImage = 'url("' + x.getAttribute('data-src') + '")';
-        x.classList.remove('lazy');
-      });
-      var t = when(c), before = null;
-      if (t) for (var i = 0; i < own.length; i++) if (when(own[i]) < t) { before = own[i]; break; }
+      var t = when(x.id), before = null;
+      if (t) for (var i = 0; i < own.length; i++) if (when(own[i].getAttribute('data-id')) < t) { before = own[i]; break; }
       box.insertBefore(k, before);
       if (t) own.splice(before ? own.indexOf(before) : own.length, 0, k);
     });

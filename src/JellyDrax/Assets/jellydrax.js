@@ -791,9 +791,10 @@
       el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')])]);
   }
   // ---------------------------------------------------- Reihen mit gedrückter Maustaste wischen
-  // Linke Maustaste gedrückt halten und ziehen: die Kartenreihe scrollt mit. Erst ab 6 px Bewegung wird gezogen,
-  // ein normaler Klick öffnet weiter den Titel; nach dem Ziehen wird der folgende Klick verschluckt.
-  // Jellyfins Reihen (<emby-scroller>) scrollen je nach Modus per Transform – dann über ihre eigene Schnittstelle.
+  // Linke Maustaste gedrückt halten und ziehen: die Kartenreihe folgt der Maus direkt und läuft nach dem Loslassen mit
+  // Schwung weiter (bremst ab wie beim Touchpad). Erst ab 6 px Bewegung wird gezogen, ein normaler Klick öffnet weiter
+  // den Titel; nach dem Ziehen wird der folgende Klick verschluckt. Jellyfins Reihen (<emby-scroller>) scrollen je nach
+  // Modus per Transform – dann über ihre eigene Schnittstelle.
   function dragRow(t) {
     var s = t.closest && t.closest('.emby-scroller');
     if (s && typeof s.scrollToPosition === 'function' && typeof s.getScrollPosition === 'function') return { el: s, jf: true };
@@ -805,41 +806,80 @@
     }
     return null;
   }
-  var DRAG = null;
+  function rowPos(row) { return row.jf ? row.el.getScrollPosition() : row.el.scrollLeft; }
+  function rowMax(row) {
+    var el = row.el;
+    if (!row.jf) return Math.max(0, el.scrollWidth - el.clientWidth);
+    if (typeof el.getScrollSize === 'function') { var sz = el.getScrollSize(); if (sz > 0) return Math.max(0, sz - el.clientWidth); }
+    var box = el.querySelector('.itemsContainer');
+    return box ? Math.max(0, box.scrollWidth - el.clientWidth) : Infinity;
+  }
+  function rowSet(row, pos) {
+    pos = Math.max(0, Math.min(rowMax(row), pos));
+    if (row.jf) row.el.scrollToPosition(pos, true); else row.el.scrollLeft = pos;
+    return pos;
+  }
+  var DRAG = null, FLING = null;
+  // weiches Scrollen (für die Pfeile) beim Ziehen und beim Schwung ausschalten, sonst hinkt die Reihe der Maus hinterher
+  function smoothOff(row) { if (!row.jf && row.el.style.scrollBehavior !== 'auto') { row.prevSb = row.el.style.scrollBehavior; row.el.style.scrollBehavior = 'auto'; } }
+  function smoothOn(row) { if (!row.jf && row.prevSb !== undefined) { row.el.style.scrollBehavior = row.prevSb; delete row.prevSb; } }
+  function stopFling() { if (FLING) { cancelAnimationFrame(FLING.raf); smoothOn(FLING.row); FLING = null; } }
+  function startFling(row, v) {
+    var pos = rowPos(row), last = performance.now();
+    FLING = { row: row, raf: 0 };
+    var step = function (now) {
+      var dt = Math.min(48, now - last); last = now;
+      pos -= v * dt;
+      var set = rowSet(row, pos);
+      v *= Math.pow(0.95, dt / 16);
+      if (Math.abs(v) < 0.02 || set !== pos) { pos = set; stopFling(); return; }
+      FLING.raf = requestAnimationFrame(step);
+    };
+    FLING.raf = requestAnimationFrame(step);
+  }
   document.addEventListener('pointerdown', function (e) {
+    stopFling();
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     var t = e.target;
     if (!t || !t.closest || !t.closest('.card, .listItem') || t.closest('input, select, textarea, .jdx-genre-arrows, .emby-scrollbuttons')) return;
     var row = dragRow(t);
     if (!row) return;
-    DRAG = { row: row, x: e.clientX, start: row.jf ? row.el.getScrollPosition() : row.el.scrollLeft, moved: false };
+    DRAG = { row: row, x: e.clientX, start: rowPos(row), moved: false, track: [[performance.now(), e.clientX]] };
   }, true);
   document.addEventListener('pointermove', function (e) {
     if (!DRAG) return;
     if (!(e.buttons & 1)) { DRAG = null; return; }
-    var dx = e.clientX - DRAG.x;
+    var dx = e.clientX - DRAG.x, now = performance.now();
+    DRAG.track.push([now, e.clientX]);
+    while (DRAG.track.length > 2 && now - DRAG.track[0][0] > 100) DRAG.track.shift();
     if (!DRAG.moved) {
       if (Math.abs(dx) < 6) return;
       DRAG.moved = true;
+      smoothOff(DRAG.row);
       document.documentElement.classList.add('jdx-dragging');
     }
-    var pos = Math.max(0, DRAG.start - dx);
-    if (DRAG.row.jf) DRAG.row.el.scrollToPosition(pos, true); else DRAG.row.el.scrollLeft = pos;
+    rowSet(DRAG.row, DRAG.start - dx);
     e.preventDefault();
   }, true);
   var endDrag = function () {
     if (!DRAG) return;
-    if (DRAG.moved) {
-      document.documentElement.classList.remove('jdx-dragging');
-      // der Klick, der auf das Loslassen folgt, öffnet nicht den Titel
-      var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
-      document.addEventListener('click', swallow, true);
-      setTimeout(function () { document.removeEventListener('click', swallow, true); }, 0);
-    }
-    DRAG = null;
+    var d = DRAG; DRAG = null;
+    if (!d.moved) return;
+    document.documentElement.classList.remove('jdx-dragging');
+    // der Klick, der auf das Loslassen folgt, öffnet nicht den Titel
+    var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener('click', swallow, true);
+    setTimeout(function () { document.removeEventListener('click', swallow, true); }, 0);
+    // Schwung aus der Geschwindigkeit der letzten ~100 ms (px/ms); bei „Bewegung reduzieren“ keiner
+    var tr = d.track, a = tr[0], z = tr[tr.length - 1], dt = z[0] - a[0];
+    var v = dt > 0 && performance.now() - z[0] < 80 ? (z[1] - a[1]) / dt : 0;
+    if (Math.abs(v) > 0.15 && !document.documentElement.classList.contains('jdx-reduce-motion')) startFling(d.row, v);
+    else smoothOn(d.row);
   };
   document.addEventListener('pointerup', endDrag, true);
   document.addEventListener('pointercancel', endDrag, true);
+  document.addEventListener('wheel', stopFling, { capture: true, passive: true });
+  document.addEventListener('keydown', stopFling, true);
   // Bilder und Links nicht als Datei ziehen, solange in einer Reihe gewischt wird
   document.addEventListener('dragstart', function (e) { if (e.target && e.target.closest && e.target.closest('.emby-scroller .card, .itemsContainer .card')) e.preventDefault(); }, true);
 

@@ -5060,20 +5060,6 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, 
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { pointer-events: auto; }
-/* Buchstabenleiste in der oberen Leiste (von JellyDrax verschoben): waagerecht, dezent, ohne eigenen Hintergrund */
-html.jdx .alphaPicker-fixed-right.jdx-alpha-inline {
-  position: static !important; transform: none !important; inset: auto !important;
-  display: flex !important; align-items: center;
-  width: auto !important; height: auto !important; max-height: none !important;
-  margin: 0 10px 0 0 !important; padding: 0 !important; background: none !important; box-shadow: none !important;
-  opacity: 0.75;
-}
-html.jdx .alphaPicker-fixed-right.jdx-alpha-inline:hover { opacity: 1; }
-html.jdx .alphaPicker-fixed-right.jdx-alpha-inline .MuiToggleButtonGroup-root { flex-direction: row !important; flex-wrap: nowrap; }
-html.jdx .alphaPicker-fixed-right.jdx-alpha-inline .MuiToggleButton-root {
-  font-size: 10px !important; line-height: 1.2 !important; padding: 2px 3px !important; min-width: 0 !important; min-height: 0 !important;
-  width: auto !important; height: auto !important; border: 0 !important; border-radius: 0 !important;
-}
 /* Genre-Rubriken (JellyDrax-Reihen, werden beim Sichtbarwerden gefüllt): gleicher Platz wie oben */
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller {
   height: auto !important; max-height: none !important;   /* feste Höhe schnitt die Karte unten ab */

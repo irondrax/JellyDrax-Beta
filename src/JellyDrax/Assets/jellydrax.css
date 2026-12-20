@@ -4858,7 +4858,11 @@ html.jdx[data-jdx-hover="ktzoom"] .card[data-kt="2"] { --jdx-tile-c: var(--jdx-k
 html.jdx[data-jdx-hover="ktzoom"] .card[data-kt="3"] { --jdx-tile-c: var(--jdx-kt-3); }
 html.jdx[data-jdx-hover="ktzoom"] .card[data-kt="4"] { --jdx-tile-c: var(--jdx-kt-4); }
 html.jdx[data-jdx-hover="ktzoom"] .card[data-kt="5"] { --jdx-tile-c: var(--jdx-kt-5); }
-html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardImageContainer { box-shadow: inset 0 0 0 4px var(--jdx-tile-c, var(--jdx-kt-0)); }
+/* Der Rand liegt als Überlagerung über der ganzen Karte, damit Verläufe und Schatten ihn nicht verdecken */
+html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardScalable::after {
+  content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  box-shadow: inset 0 0 0 4px var(--jdx-tile-c, var(--jdx-kt-0));
+}
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(1.06); z-index: 3; box-shadow: none !important; }
 /* Kachel-Rahmen: Rahmen in der Akzentfarbe innen um die Karte */

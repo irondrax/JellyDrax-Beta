@@ -816,7 +816,7 @@
   // ---------------------------------------------------- Kachel-Zoom: Ursprung je Karte
   // Die Karte wächst von der Mitte aus. Würde sie dabei oben unter die Kopfleiste, unten aus dem Fenster oder seitlich
   // über den Rand ragen, wächst sie von der jeweiligen Kante weg (Ursprung oben/unten/links/rechts).
-  var ZOOM = 1.22;
+  var ZOOM = 1.32;   // muss der Vergrößerung im CSS (transform: scale) entsprechen
   document.addEventListener('pointerover', function (e) {
     if (document.documentElement.getAttribute('data-jdx-hover') !== 'ktzoom') return;
     var card = e.target && e.target.closest && e.target.closest('.card');

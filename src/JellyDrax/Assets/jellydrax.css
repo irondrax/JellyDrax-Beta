@@ -5060,6 +5060,21 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, 
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { pointer-events: auto; }
+/* Buchstabenleiste in der Kopfleiste: fixiert über der Kopfleiste (76 px hoch), im freien Raum zwischen Logo und
+   Navigation. Fixierte Elemente verändern das Seitenlayout nicht; die Leiste wird dafür nicht mehr verschoben. */
+html.jdx .alphaPicker-fixed-right {
+  position: fixed !important; top: 0 !important; right: auto !important; bottom: auto !important; left: 300px !important;
+  transform: none !important; height: 76px !important; width: auto !important; max-height: none !important;
+  display: flex !important; flex-direction: row !important; align-items: center !important;
+  background: none !important; box-shadow: none !important; z-index: 1300; opacity: 0.8;
+}
+html.jdx .alphaPicker-fixed-right:hover { opacity: 1; }
+html.jdx .alphaPicker-fixed-right > .MuiPaper-root { background: none !important; box-shadow: none !important; }
+html.jdx .alphaPicker-fixed-right .MuiToggleButtonGroup-root { flex-direction: row !important; flex-wrap: nowrap; }
+html.jdx .alphaPicker-fixed-right .MuiToggleButton-root {
+  font-size: 10px !important; line-height: 1.2 !important; padding: 2px 3px !important; min-width: 0 !important; min-height: 0 !important;
+  width: auto !important; height: auto !important; border: 0 !important; border-radius: 0 !important;
+}
 /* Genre-Rubriken (JellyDrax-Reihen, werden beim Sichtbarwerden gefüllt): gleicher Platz wie oben */
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller {
   height: auto !important; max-height: none !important;   /* feste Höhe schnitt die Karte unten ab */

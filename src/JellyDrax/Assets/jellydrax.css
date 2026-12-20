@@ -4425,6 +4425,11 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
 .jdx-kt-tile[data-c="4"] { background: var(--jdx-kt-4, #7c3aed); }
 .jdx-kt-tile[data-c="5"] { background: var(--jdx-kt-5, #0891b2); }
 .jdx-kt-tile[data-c="6"] { background: var(--jdx-kt-6, #334155); }
+/* Media Bar im Metro-Stil: neue Folie gleitet von rechts herein und blendet ein, die alte gleitet nach links hinaus */
+@keyframes jdx-metro-in { from { transform: translateX(14%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes jdx-metro-out { from { transform: none; opacity: 1; } to { transform: translateX(-10%); opacity: 0; } }
+html.jdx.jdx-kachel .jdx-mb .jdx-slide.is-active { animation: jdx-metro-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both !important; }
+html.jdx.jdx-kachel .jdx-mb .jdx-slide.is-leaving { animation: jdx-metro-out 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both !important; }
 /* Farbwechsel der Startkacheln: sanft überblenden statt springen (Metro-Stil) */
 html.jdx .jdx-kt-tile { transition: background-color calc(0.9s * var(--jdx-speed, 1)) ease, transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); }
 .jdx-kt-tile:hover { filter: brightness(1.12); }
@@ -4933,7 +4938,9 @@ html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardScalable::after {
   box-shadow: inset 0 0 0 4px var(--jdx-tile-c, var(--jdx-kt-0));
 }
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
-html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(1.06); z-index: 3; box-shadow: none !important; }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(var(--jdx-zoom)); z-index: 4; box-shadow: none !important; }
+/* Bunte Kacheln: gleicher Rahmen wie die Karten, damit der Zoom und der Rand überall gleich wirken */
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 4px #fff; }
 /* Kachel-Rahmen: Rahmen in der Akzentfarbe innen um die Karte */
 html.jdx[data-jdx-hover="ktframe"] :is(.card .cardScalable, .jdx-kt-tile)::before {
   content: "";

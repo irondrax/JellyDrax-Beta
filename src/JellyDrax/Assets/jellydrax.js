@@ -846,7 +846,7 @@
   }
   document.addEventListener('pointerover', function (e) {
     if (document.documentElement.getAttribute('data-jdx-hover') !== 'ktzoom') return;
-    var card = e.target && e.target.closest && e.target.closest('.card');
+    var card = e.target && e.target.closest && e.target.closest('.card, .jdx-kt-tile');
     if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
     // Lage im Ruhezustand: aus der Mitte des (evtl. schon wachsenden) Rechtecks und der unvergrößerten Größe
     var r = card.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
@@ -4353,6 +4353,6 @@
         tile.animate([{ transform: 'perspective(700px) rotateX(90deg)' }, { transform: 'perspective(700px) rotateX(0deg)' }], { duration: 260, easing: 'ease-out' });
       };
     });
-  }, 10000);
+  }, 30000);
   tick();
 })();

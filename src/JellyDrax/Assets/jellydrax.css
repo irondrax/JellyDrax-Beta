@@ -2637,10 +2637,14 @@ html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:n
 }
 /* Kacheln: kleines gelbes BETA rechts neben dem Schriftzug */
 html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::after {
-  content: "BETA"; position: absolute; left: 266px; top: 50%; transform: translateY(-50%);
-  padding: 1px 5px; background: #facc15; color: #111; font: 800 0.6rem var(--jdx-font); letter-spacing: 0.08em;
-  pointer-events: none; z-index: 1;
+  /* im Fluss der Kopfleiste direkt hinter dem Logo (beide vor der Navigation), statt absolut an einer geschätzten Stelle */
+  content: "BETA"; position: static; order: -1; flex: 0 0 auto; align-self: center;
+  margin: 0 auto 0 8px; transform: translateY(-8px);
+  padding: 1px 5px; background: #facc15; color: #111; font: 800 0.6rem/1.4 var(--jdx-font); letter-spacing: 0.08em;
+  pointer-events: none;
 }
+/* Logo vor dem BETA; den freien Raum zur Navigation schiebt jetzt das BETA (margin-right: auto) */
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before { order: -2; margin-right: 0 !important; }
 /* Flix: Logo in der Mitte der Leiste, unabhängig von den Knöpfen links und rechts */
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 /* Profilbild links (wo früher das Logo stand); Design-Knopf und Suche bleiben rechts */

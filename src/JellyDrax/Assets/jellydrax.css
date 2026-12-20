@@ -5164,7 +5164,7 @@ html.jdx:is([data-jdx-hover="ktbar"], [data-jdx-hover="ktzoom"], [data-jdx-hover
 
 /* Kachel-Zoom (ab beta.52): die Reihe mit der überfahrenen Karte liegt vor den folgenden Reihen,
    damit die nach unten wachsende Karte nicht von der nächsten Reihe überdeckt wird */
-html.jdx[data-jdx-hover="ktzoom"] .verticalSection:has(.card:hover) { position: relative; z-index: 5; }
+html.jdx[data-jdx-hover="ktzoom"] .verticalSection:has(.card:hover, .jdx-kt-tile:hover) { position: relative; z-index: 5; }
 
 /* Gesehen-Häkchen: gesehene Titel grün (--jdx-played, wie die Ecke), ungesehene weiß – überall im Design Kacheln */
 html.jdx.jdx-kachel .playstatebutton-icon-played,

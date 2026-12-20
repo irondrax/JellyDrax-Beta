@@ -4622,6 +4622,13 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton .material-icons,
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton.is-played .material-icons { color: #fff !important; font-size: 20px !important; }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton:hover { background: #17903c !important; }
+/* Dauerhafte Gesehen-Marke (Jellyfins „playedIndicator“, sichtbar ohne Hover): ebenso grün, bündig oben rechts */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .playedIndicator.indicator {
+  top: 0 !important; right: 0 !important; left: auto !important; bottom: auto !important; margin: 0 !important;
+  width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important;
+  border-radius: 0 !important; background: #1faa4a !important; box-shadow: none !important;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .playedIndicator.indicator .indicatorIcon { color: #fff !important; font-size: 20px !important; }
 /* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */
 html.jdx.jdx-kachel { --fx-drax: #9b7bff; }
 

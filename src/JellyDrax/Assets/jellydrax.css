@@ -5205,16 +5205,16 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayConta
   height: 44px !important;
   min-width: 0 !important;
   padding: 0 !important;
-  background: rgba(0, 0, 0, 0.2) !important;
+  background: rgba(0, 0, 0, 0.1) !important;
   box-shadow: none !important;
   text-shadow: none;
 }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary :is(.cardOverlayButtonIcon, .material-icons, svg) { font-size: 24px !important; width: 24px; height: 24px; color: rgba(255, 255, 255, 0.92) !important; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary:hover { transform: scale(1.06); background: rgba(0, 0, 0, 0.45) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary:hover { transform: scale(1.06); background: rgba(0, 0, 0, 0.3) !important; }
 /* Folgen der Staffelliste und Top-10-Liste: ebenso */
-html.jdx.jdx-kachel .listItem .listItemImageButton { width: 44px !important; height: 44px !important; min-width: 0 !important; padding: 0 !important; background: rgba(0, 0, 0, 0.2) !important; }
+html.jdx.jdx-kachel .listItem .listItemImageButton { width: 44px !important; height: 44px !important; min-width: 0 !important; padding: 0 !important; background: rgba(0, 0, 0, 0.1) !important; }
 html.jdx.jdx-kachel .listItem .listItemImageButton :is(.listItemImageButton-icon, .material-icons) { font-size: 24px !important; color: rgba(255, 255, 255, 0.92) !important; }
-html.jdx.jdx-kachel .listItem .listItemImageButton:hover { background: rgba(0, 0, 0, 0.45) !important; }
+html.jdx.jdx-kachel .listItem .listItemImageButton:hover { background: rgba(0, 0, 0, 0.3) !important; }
 
 /* ---- Drei-Punkte-Menü auf den Karten entfällt (das Menü öffnet die rechte Maustaste); Detailseite und Listen behalten es ---- */
 html.jdx.jdx-kachel .card .cardOverlayContainer .cardOverlayButton[data-action="menu"] { display: none !important; }

@@ -4313,6 +4313,22 @@ html.jdx.jdx-kachel .actionSheet .actionSheetMenuItem:is(:hover, :focus-visible)
 html.jdx.jdx-kachel .actionSheet .actionSheetMenuItem:is(:hover, :focus-visible) :is(.actionSheetItemText, .actionSheetItemAsideText, .actionsheetMenuItemIcon, .material-icons) { color: var(--jdx-kt-on-nav) !important; }
 html.jdx.jdx-kachel .actionSheet .actionSheetTitle { font-weight: 700; }
 
+/* ---- Dialoge und Auswahllisten im Design Kacheln: heben sich vom Hintergrund ab (Felder, Dropdowns) ---- */
+html.jdx.jdx-kachel .dialog:not(.dialog-fullscreen) { background: var(--jdx-surface2, var(--jdx-surface)) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; }
+html.jdx.jdx-kachel .dialog .dialogHeader, html.jdx.jdx-kachel .dialog .dialogFooter { background: var(--jdx-surface) !important; }
+html.jdx.jdx-kachel .dialog :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, .MuiSelect-select, .MuiFilledInput-root, .MuiOutlinedInput-root, .emby-input, .emby-select, .emby-textarea) {
+  background-color: rgba(255, 255, 255, 0.09) !important; border-radius: 0 !important; border: 0 !important;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.35) !important; box-shadow: none !important;
+}
+html.jdx.jdx-kachel .dialog :is(input, textarea, select, .emby-select):focus { border-bottom-color: var(--jdx-kt-nav) !important; outline: none; }
+html.jdx.jdx-kachel :is(.MuiMenu-paper, .MuiPopover-paper, .MuiPopover-root .MuiPaper-root, .selectMenu, .actionSheet) {
+  background: var(--jdx-surface2, var(--jdx-surface)) !important; border: 1px solid rgba(255, 255, 255, 0.16) !important; border-radius: 0 !important;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.85) !important;
+}
+html.jdx.jdx-kachel :is(.MuiMenu-paper, .MuiPopover-paper) .MuiMenuItem-root:hover,
+html.jdx.jdx-kachel :is(.MuiMenu-paper, .MuiPopover-paper) .MuiMenuItem-root.Mui-selected { background: var(--jdx-kt-nav) !important; color: var(--jdx-kt-on-nav) !important; }
+html.jdx.jdx-kachel :is(.MuiMenu-paper, .MuiPopover-paper) .MuiMenuItem-root { border-radius: 0 !important; }
+
 /* ---- Einstellungsfenster: flach und eckig ---- */
 html.jdx.jdx-kachel #jdx-settings .jdx-panel { border-radius: 0; background: var(--jdx-bg); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7); border: 0; }
 html.jdx.jdx-kachel #jdx-settings nav { background: var(--jdx-surface); }

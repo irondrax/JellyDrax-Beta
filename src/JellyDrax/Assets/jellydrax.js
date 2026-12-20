@@ -828,8 +828,6 @@
     var oy = cy - h / 2 - gy < top + 4 ? '0%' : cy + h / 2 + gy > window.innerHeight - 4 ? '100%' : '50%';
     var o = ox + ' ' + oy;
     if (card.style.transformOrigin !== o) card.style.transformOrigin = o;
-    // Liegt die Karte (teilweise) unter der Kopfleiste oder am unteren Rand, wird sie in den Blick gescrollt – wie bei den übrigen Kacheln
-    if (r.top < top + 8 || r.bottom > window.innerHeight - 8) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, true);
 
   // ---------------------------------------------------- Reihen mit gedrückter Maustaste wischen

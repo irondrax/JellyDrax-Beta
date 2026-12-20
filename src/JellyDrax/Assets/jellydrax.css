@@ -4613,6 +4613,15 @@ html.jdx.jdx-kachel .jdx-top-card .jdx-top-poster > * { position: absolute; inse
 
 /* Gesehen-Häkchen auf JellyDrax-Karten: oben rechts in der Ecke des Bildes */
 .jdx-played-btn { position: absolute !important; right: 6px; top: 6px; bottom: auto; z-index: 4; }
+/* Gesehen-Haken im Design Kacheln: bündig in der oberen rechten Ecke, eckig, grün mit weißem Häkchen */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton {
+  top: 0 !important; right: 0 !important; left: auto !important; bottom: auto !important;
+  width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important;
+  border-radius: 0 !important; background: #1faa4a !important; box-shadow: none !important;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton .material-icons,
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton.is-played .material-icons { color: #fff !important; font-size: 20px !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton:hover { background: #17903c !important; }
 /* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */
 html.jdx.jdx-kachel { --fx-drax: #9b7bff; }
 

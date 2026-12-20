@@ -4339,10 +4339,11 @@
     tiles.forEach(function (tile, ti) {
       var next = String(pool[ti % pool.length]);
       if (!tile.animate) { tile.setAttribute('data-c', next); return; }
-      var out = tile.animate([{ transform: 'perspective(700px) rotateX(0deg)' }, { transform: 'perspective(700px) rotateX(90deg)' }], { duration: 260 * (1 / (document.documentElement.style.getPropertyValue('--jdx-speed') || 1)), easing: 'ease-in', fill: 'forwards' });
+      // ohne fill: nach dem Kippen bleibt keine gedrehte Endlage hängen (sonst verschwindet die Kachel)
+      var out = tile.animate([{ transform: 'perspective(700px) rotateX(0deg)' }, { transform: 'perspective(700px) rotateX(90deg)' }], { duration: 260, easing: 'ease-in' });
       out.onfinish = function () {
         tile.setAttribute('data-c', next);
-        tile.animate([{ transform: 'perspective(700px) rotateX(-90deg)' }, { transform: 'perspective(700px) rotateX(0deg)' }], { duration: 260, easing: 'ease-out' });
+        tile.animate([{ transform: 'perspective(700px) rotateX(90deg)' }, { transform: 'perspective(700px) rotateX(0deg)' }], { duration: 260, easing: 'ease-out' });
       };
     });
   }, 30000);

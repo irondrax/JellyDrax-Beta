@@ -4671,6 +4671,15 @@ html.jdx.jdx-kachel.jdx-player .videoOsdBottom .buttons .paper-icon-button-light
 html.jdx.jdx-kachel.jdx-player .videoOsdBottom .buttons .btnPause { border-radius: 0 !important; background: #fff !important; color: #111 !important; box-shadow: none !important; }
 html.jdx.jdx-kachel.jdx-player .osdHeader .MuiIconButton-root,
 html.jdx.jdx-kachel.jdx-player .osdHeader .headerButton { border-radius: 0 !important; }
+/* Hover wie bei den Kacheln: Knöpfe wechseln in die Akzentfarbe und wachsen leicht, Regler werden dicker */
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .buttons .paper-icon-button-light {
+  transition: background-color calc(0.18s * var(--jdx-speed, 1)) ease, transform calc(0.18s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .buttons .paper-icon-button-light:not(.btnPause):hover { background: var(--jdx-kt-nav) !important; color: var(--jdx-kt-on-nav) !important; transform: scale(1.08); }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .buttons .btnPause:hover { background: var(--jdx-kt-nav) !important; color: var(--jdx-kt-on-nav) !important; transform: scale(1.08); }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .sliderContainer:hover .mdl-slider-background-flex { height: 0.7em !important; margin-top: -0.35em !important; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .mdl-slider::-webkit-slider-thumb { transition: transform calc(0.18s * var(--jdx-speed, 1)) ease; }
+html.jdx.jdx-kachel.jdx-player .videoOsdBottom .sliderContainer:hover .mdl-slider::-webkit-slider-thumb { transform: scale(1.25); }
 html.jdx.jdx-kachel.jdx-player .skip-button { border-radius: 0 !important; background: var(--jdx-kt-nav) !important; color: var(--jdx-kt-on-nav) !important; }
 html.jdx.jdx-kachel.jdx-player .upNextDialog { border-radius: 0 !important; background: var(--jdx-surface) !important; }
 html.jdx.jdx-kachel.jdx-player .upNextDialog-button { border-radius: 0 !important; }

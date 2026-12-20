@@ -5042,6 +5042,13 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, 
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { pointer-events: auto; }
+/* Genre-Rubriken (JellyDrax-Reihen, werden beim Sichtbarwerden gefüllt): gleicher Platz wie oben */
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller {
+  padding: 64px 40px 64px !important;
+  margin: -64px -40px -64px calc(-40px - var(--jdx-kt-gap) / 2) !important;
+  pointer-events: none;
+}
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller > .itemsContainer { pointer-events: auto; }
 /* Bibliotheks-Raster (Filme, Serien …): gleicher Platz, damit der Zoom nicht am Rand abgeschnitten wird */
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .itemsContainer:not(.vertical-list):not(.emby-scroller > .itemsContainer) {
   padding: 28px 26px !important;

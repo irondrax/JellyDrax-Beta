@@ -4611,8 +4611,8 @@ html.jdx.jdx-kachel .jdx-top-card .jdx-top-poster {
 }
 html.jdx.jdx-kachel .jdx-top-card .jdx-top-poster > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-/* Gesehen-Häkchen auf JellyDrax-Karten (beta.43): unten rechts auf dem Bild */
-.jdx-played-btn { position: absolute !important; right: 6px; bottom: 6px; z-index: 4; }
+/* Gesehen-Häkchen auf JellyDrax-Karten: oben rechts in der Ecke des Bildes */
+.jdx-played-btn { position: absolute !important; right: 6px; top: 6px; bottom: auto; z-index: 4; }
 /* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */
 html.jdx.jdx-kachel { --fx-drax: #9b7bff; }
 
@@ -5187,16 +5187,16 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayConta
   height: 44px !important;
   min-width: 0 !important;
   padding: 0 !important;
-  background: rgba(0, 0, 0, 0.26) !important;
+  background: rgba(0, 0, 0, 0.7) !important;
   box-shadow: none !important;
   text-shadow: none;
 }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary :is(.cardOverlayButtonIcon, .material-icons, svg) { font-size: 24px !important; width: 24px; height: 24px; color: rgba(255, 255, 255, 0.92) !important; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary:hover { transform: scale(1.06); background: rgba(0, 0, 0, 0.5) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary:hover { transform: scale(1.06); background: rgba(0, 0, 0, 0.85) !important; }
 /* Folgen der Staffelliste und Top-10-Liste: ebenso */
-html.jdx.jdx-kachel .listItem .listItemImageButton { width: 44px !important; height: 44px !important; min-width: 0 !important; padding: 0 !important; background: rgba(0, 0, 0, 0.26) !important; }
+html.jdx.jdx-kachel .listItem .listItemImageButton { width: 44px !important; height: 44px !important; min-width: 0 !important; padding: 0 !important; background: rgba(0, 0, 0, 0.7) !important; }
 html.jdx.jdx-kachel .listItem .listItemImageButton :is(.listItemImageButton-icon, .material-icons) { font-size: 24px !important; color: rgba(255, 255, 255, 0.92) !important; }
-html.jdx.jdx-kachel .listItem .listItemImageButton:hover { background: rgba(0, 0, 0, 0.5) !important; }
+html.jdx.jdx-kachel .listItem .listItemImageButton:hover { background: rgba(0, 0, 0, 0.85) !important; }
 
 /* ---- Drei-Punkte-Menü auf den Karten entfällt (das Menü öffnet die rechte Maustaste); Detailseite und Listen behalten es ---- */
 html.jdx.jdx-kachel .card .cardOverlayContainer .cardOverlayButton[data-action="menu"] { display: none !important; }

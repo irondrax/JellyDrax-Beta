@@ -4432,8 +4432,9 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
 .jdx-kt-tile[data-c="5"] { background: var(--jdx-kt-5, #0891b2); }
 .jdx-kt-tile[data-c="6"] { background: var(--jdx-kt-6, #334155); }
 /* Media Bar im Metro-Stil: neue Folie gleitet von rechts herein und blendet ein, die alte gleitet nach links hinaus */
-@keyframes jdx-metro-in { from { transform: translateX(14%); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes jdx-metro-out { from { transform: none; opacity: 1; } to { transform: translateX(-10%); opacity: 0; } }
+/* gleiche Kipp-Bewegung wie die bunten Kacheln: die neue Folie kippt herein, die alte kippt weg */
+@keyframes jdx-metro-in { from { transform: perspective(700px) rotateX(90deg); opacity: 0; } to { transform: perspective(700px) rotateX(0deg); opacity: 1; } }
+@keyframes jdx-metro-out { from { transform: perspective(700px) rotateX(0deg); opacity: 1; } to { transform: perspective(700px) rotateX(-90deg); opacity: 0; } }
 /* nur als Option „Metro“ in den Einstellungen der Media Bar (data-anim="metro") */
 html.jdx.jdx-kachel .jdx-mb[data-anim="metro"] .jdx-slide.is-active { animation: jdx-metro-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both !important; }
 html.jdx.jdx-kachel .jdx-mb[data-anim="metro"] .jdx-slide.is-leaving { animation: jdx-metro-out 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both !important; }

@@ -4330,8 +4330,8 @@
     else if (e.key === 'Escape' && document.getElementById('jdx-settings')) { e.preventDefault(); e.stopPropagation(); closeSettings(); }
   }, true);
   setInterval(tick, 700);
-  // Metro-Stil: jede bunte Kachel hat ihren eigenen Takt (zufällig 10–20 Sekunden). Dann tauscht sie ihre Farbe mit
-  // einer anderen Kachel. Verwendet werden nur die Farben, die die Kacheln beim Laden haben. Beide Kacheln kippen kurz weg.
+  // Metro-Stil: in einem zufälligen Takt von 20–40 Sekunden wechseln zufällig viele bunte Kacheln (mindestens zwei)
+  // untereinander ihre Startfarben. Die Kacheln, die wechseln, kippen kurz weg.
   function tileFlip(tile, next) {
     if (!tile.animate) { tile.setAttribute('data-c', next); return; }
     // ohne fill: nach dem Kippen bleibt keine gedrehte Endlage hängen (sonst verschwindet die Kachel)
@@ -4341,28 +4341,27 @@
       tile.animate([{ transform: 'perspective(700px) rotateX(90deg)' }, { transform: 'perspective(700px) rotateX(0deg)' }], { duration: 260, easing: 'ease-out' });
     };
   }
-  function tileSwap(a) {
-    var all = Array.prototype.slice.call(document.querySelectorAll('#homeTab .jdx-kt-tile'));
-    var others = all.filter(function (t) { return t !== a; });
-    if (!others.length) return;
-    var b = others[Math.floor(Math.random() * others.length)];
-    var ca = a.getAttribute('data-c'), cb = b.getAttribute('data-c');
-    tileFlip(a, cb);
-    tileFlip(b, ca);
+  function tileShuffle() {
+    if (document.hidden) return;
+    var all = Array.prototype.slice.call(document.querySelectorAll('#homeTab .jdx-kt-tile')).filter(function (t) { return t.isConnected; });
+    if (all.length < 2) return;
+    // zufällig viele Kacheln (2 bis alle) wählen
+    var k = 2 + Math.floor(Math.random() * (all.length - 1));
+    var pick = all.slice();
+    for (var i = pick.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pick[i]; pick[i] = pick[j]; pick[j] = t; }
+    var chosen = pick.slice(0, k);
+    // deren Farben untereinander mischen; keine Kachel behält ihre Farbe, wenn möglich
+    var colors = chosen.map(function (t) { return t.getAttribute('data-c'); });
+    var perm = colors.slice();
+    for (var a = 0; a < 8; a++) {
+      for (var p = perm.length - 1; p > 0; p--) { var q = Math.floor(Math.random() * (p + 1)); var u = perm[p]; perm[p] = perm[q]; perm[q] = u; }
+      if (!perm.some(function (c, idx) { return c === colors[idx]; })) break;
+    }
+    chosen.forEach(function (tile, idx) { tileFlip(tile, perm[idx]); });
   }
-  function tileSchedule(tile) {
-    setTimeout(function () {
-      if (!document.hidden && tile.isConnected) tileSwap(tile);
-      tileSchedule(tile);
-    }, (10 + Math.random() * 10) * 1000);
+  function tileSchedule() {
+    setTimeout(function () { tileShuffle(); tileSchedule(); }, (20 + Math.random() * 20) * 1000);
   }
-  // Startfarben merken und jeder Kachel ihren eigenen Takt geben (einmal pro Kachel)
-  setInterval(function () {
-    Array.prototype.slice.call(document.querySelectorAll('#homeTab .jdx-kt-tile')).forEach(function (t) {
-      if (t.__jdxSched) return;
-      t.__jdxSched = true;
-      tileSchedule(t);
-    });
-  }, 2000);
+  if (!window.__jdxTilesScheduled) { window.__jdxTilesScheduled = true; tileSchedule(); }
   tick();
 })();

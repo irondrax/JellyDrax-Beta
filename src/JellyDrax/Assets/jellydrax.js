@@ -764,6 +764,8 @@
     // öffnet damit beim Rechtsklick Jellyfins Kontextmenü (Abspielen, Gesehen, Metadaten bearbeiten …)
     var card = el('div', {
       class: 'card ' + (shape === 'backdrop' ? 'overflowBackdropCard' : 'overflowPortraitCard') + ' card-hoverable jdx-gcard', title: title,
+      // zufällige Farbe aus dem Theme (--jdx-kt-0 … 5) für den Rand beim Hover
+      'data-kt': String(Math.floor(Math.random() * 6)),
       'data-id': item.Id, 'data-serverid': item.ServerId || (api() && api().serverId && api().serverId()) || '',
       'data-type': item.Type, 'data-mediatype': item.MediaType || '', 'data-isfolder': String(!!item.IsFolder)
     }, [

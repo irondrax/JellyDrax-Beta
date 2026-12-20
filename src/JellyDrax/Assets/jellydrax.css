@@ -4842,7 +4842,15 @@ html.jdx[data-jdx-hover="ktbar"] :is(.card:hover .cardScalable, .jdx-kt-tile:hov
 /* Kachel-Zoom (ab beta.51): nur die überfahrene Karte wächst deutlich, die Nachbarn bleiben unverändert */
 /* (die ganze Karte wird vergrößert: Jellyfin gibt Karten „contain: content“, eine vergrößerte Innenfläche würde abgeschnitten) */
 html.jdx[data-jdx-hover="ktzoom"] :is(.card, .jdx-kt-tile) { transition: transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 50%; }   /* von der Mitte aus; am Rand setzt JellyDrax den Ursprung an die Kante */
-html.jdx[data-jdx-hover="ktzoom"] .card:hover { position: relative; z-index: 4; transform: scale(1.22); }
+html.jdx[data-jdx-hover="ktzoom"] .card:hover { position: relative; z-index: 4; transform: scale(1.32); }
+/* Hover-Rand in einer zufälligen Theme-Farbe (pro Kachel festgelegt, siehe data-kt in mediaCard) */
+html.jdx[data-jdx-hover="ktzoom"] .jdx-gcard[data-kt="0"] { --jdx-tile-c: var(--jdx-kt-0); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-gcard[data-kt="1"] { --jdx-tile-c: var(--jdx-kt-1); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-gcard[data-kt="2"] { --jdx-tile-c: var(--jdx-kt-2); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-gcard[data-kt="3"] { --jdx-tile-c: var(--jdx-kt-3); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-gcard[data-kt="4"] { --jdx-tile-c: var(--jdx-kt-4); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-gcard[data-kt="5"] { --jdx-tile-c: var(--jdx-kt-5); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-gcard:hover .cardImageContainer { box-shadow: inset 0 0 0 4px var(--jdx-tile-c, var(--jdx-kt-0)); }
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(1.06); z-index: 3; box-shadow: none !important; }
 /* Kachel-Rahmen: Rahmen in der Akzentfarbe innen um die Karte */

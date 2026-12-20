@@ -4218,8 +4218,8 @@
     for (var kc = 0; kc < noKt.length; kc++) noKt[kc].setAttribute('data-kt', String(Math.floor(Math.random() * 6)));
     ensureHeaderButton();
     // Buchstabenleiste (Jellyfins alphabetPicker) rechts am Rand: in die obere Leiste der Bibliothek verschieben
-    var alpha = document.querySelector('.alphabetPicker');
-    var alphaBar = document.querySelector('.MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root');
+    var alpha = document.querySelector('.alphaPicker-fixed-right');
+    var alphaBar = document.querySelector('.MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root') || document.querySelector('.MuiAppBar-root');
     if (alpha && alphaBar && alpha.parentNode !== alphaBar) {
       alpha.classList.add('jdx-alpha-inline');
       alphaBar.insertBefore(alpha, alphaBar.firstChild);

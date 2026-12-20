@@ -4938,9 +4938,17 @@ html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardScalable::after {
   box-shadow: inset 0 0 0 4px var(--jdx-tile-c, var(--jdx-kt-0));
 }
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
-html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(var(--jdx-zoom)); z-index: 4; box-shadow: none !important; }
-/* Bunte Kacheln: gleicher Rahmen wie die Karten, damit der Zoom und der Rand überall gleich wirken */
-html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 4px #fff; }
+html.jdx { --jdx-zoom-tile: 1.18; }   /* bunte Startkacheln: kleinerer Zoom als die Karten, sie sind groß genug */
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(var(--jdx-zoom-tile)); z-index: 4; box-shadow: none !important; }
+/* Rahmen der bunten Kacheln in einer anderen Theme-Farbe als die Kachel selbst (sonst unsichtbar) */
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="0"] { --jdx-tile-ring: var(--jdx-kt-1); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="1"] { --jdx-tile-ring: var(--jdx-kt-2); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="2"] { --jdx-tile-ring: var(--jdx-kt-3); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="3"] { --jdx-tile-ring: var(--jdx-kt-4); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="4"] { --jdx-tile-ring: var(--jdx-kt-5); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="5"] { --jdx-tile-ring: var(--jdx-kt-0); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="6"] { --jdx-tile-ring: var(--jdx-kt-1); }
+html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 0 4px var(--jdx-tile-ring, var(--jdx-kt-0)); }
 /* Kachel-Rahmen: Rahmen in der Akzentfarbe innen um die Karte */
 html.jdx[data-jdx-hover="ktframe"] :is(.card .cardScalable, .jdx-kt-tile)::before {
   content: "";

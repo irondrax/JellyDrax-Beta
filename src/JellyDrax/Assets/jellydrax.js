@@ -817,7 +817,10 @@
   // Die Karte wächst von der Mitte aus. Würde sie dabei unter die Kopfleiste, aus dem Fenster oder über den Rand ihrer
   // Reihe ragen, wird der Ursprung stufenlos so weit zur Kante verschoben, dass sie gerade noch ganz sichtbar bleibt.
   // Zoomstufe aus dem CSS (--jdx-zoom), damit Rechnung und Darstellung nie auseinanderlaufen
-  function zoomLevel() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--jdx-zoom')) || 1.32; }
+  function zoomLevel(card) {
+    var name = card && card.classList && card.classList.contains('jdx-kt-tile') ? '--jdx-zoom-tile' : '--jdx-zoom';
+    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || (name === '--jdx-zoom-tile' ? 1.18 : 1.32);
+  }
   // Sichtbarer Bereich für die vergrößerte Karte: das Fenster ohne Kopfleiste, geschnitten mit jedem Vorfahren,
   // der seinen Inhalt beschneidet (z. B. die waagerecht scrollende Reihe mit overflow-y: hidden).
   function zoomBounds(card) {
@@ -852,7 +855,7 @@
     var r = card.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
     if (!w || !h) return;
     var left = r.left + r.width / 2 - w / 2, top = r.top + r.height / 2 - h / 2, box = zoomBounds(card);
-    var z = zoomLevel() - 1;
+    var z = zoomLevel(card) - 1;
     if (z <= 0) return;
     var fx = zoomOrigin(left, left + w, box.l, box.r, w * z);
     var fy = zoomOrigin(top, top + h, box.t, box.b, h * z);

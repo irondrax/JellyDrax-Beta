@@ -2801,6 +2801,8 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .
 /* Anzahl */
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiChip-root { height: 24px; margin: 0 4px 0 0; border-radius: 999px; background: rgba(255, 255, 255, 0.1) !important; color: rgba(255, 255, 255, 0.78); font-weight: 600; font-size: 0.75rem; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiChip-label { padding: 0 9px; }
+/* „Alle abspielen“ entfällt in der Bibliotheks-Symbolleiste (alle Designs); Sortierung, Filter und Ansicht bleiben */
+html.jdx .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-contained .MuiButton-root:has(.MuiButton-startIcon) { display: none !important; }
 /* Alle abspielen: weißer Kreis mit Symbol, daneben der Text (wie „Abspielen“ in der Media Bar) */
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-contained .MuiButton-root:has(.MuiButton-startIcon) { padding: 0 14px 0 4px !important; color: #fff !important; font-weight: 600; text-transform: none; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-contained .MuiButton-root:has(.MuiButton-startIcon) .MuiButton-startIcon {

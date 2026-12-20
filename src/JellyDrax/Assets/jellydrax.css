@@ -2644,7 +2644,7 @@ html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:n
   pointer-events: none;
 }
 /* Logo vor dem BETA; den freien Raum zur Navigation schiebt jetzt das BETA (margin-right: auto) */
-html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before { order: -2; margin-right: 0 !important; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before { order: -2 !important; margin-right: 0 !important; }
 /* Flix: Logo in der Mitte der Leiste, unabhängig von den Knöpfen links und rechts */
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 /* Profilbild links (wo früher das Logo stand); Design-Knopf und Suche bleiben rechts */

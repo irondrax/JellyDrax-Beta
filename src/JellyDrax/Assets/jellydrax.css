@@ -4425,6 +4425,8 @@ html.jdx.jdx-kachel .jdx-top-line:first-child :is(.jdx-top-line-meta, .jdx-top-l
 .jdx-kt-tile[data-c="4"] { background: var(--jdx-kt-4, #7c3aed); }
 .jdx-kt-tile[data-c="5"] { background: var(--jdx-kt-5, #0891b2); }
 .jdx-kt-tile[data-c="6"] { background: var(--jdx-kt-6, #334155); }
+/* Farbwechsel der Startkacheln: sanft überblenden statt springen (Metro-Stil) */
+html.jdx .jdx-kt-tile { transition: background-color calc(0.9s * var(--jdx-speed, 1)) ease, transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); }
 .jdx-kt-tile:hover { filter: brightness(1.12); }
 .jdx-kt-tile:active { transform: scale(0.97); }
 .jdx-kt-tile:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }

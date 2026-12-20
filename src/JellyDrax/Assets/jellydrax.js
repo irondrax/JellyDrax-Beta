@@ -4327,5 +4327,15 @@
     else if (e.key === 'Escape' && document.getElementById('jdx-settings')) { e.preventDefault(); e.stopPropagation(); closeSettings(); }
   }, true);
   setInterval(tick, 700);
+  // Metro-Stil: die bunten Startkacheln wechseln alle 30 Sekunden ihre Farbe (wie Live-Kacheln früher)
+  setInterval(function () {
+    if (document.hidden) return;
+    var tiles = document.querySelectorAll('#homeTab .jdx-kt-tile');
+    for (var ti = 0; ti < tiles.length; ti++) {
+      var cur = parseInt(tiles[ti].getAttribute('data-c'), 10) || 0;
+      var next = (cur + 1 + Math.floor(Math.random() * 5)) % 7;   // nie dieselbe Farbe wie vorher
+      tiles[ti].setAttribute('data-c', String(next));
+    }
+  }, 30000);
   tick();
 })();

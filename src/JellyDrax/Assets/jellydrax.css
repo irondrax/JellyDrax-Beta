@@ -4629,6 +4629,14 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .played
   border-radius: 0 !important; background: #1faa4a !important; box-shadow: none !important;
 }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .playedIndicator.indicator .indicatorIcon { color: #fff !important; font-size: 20px !important; }
+/* Knöpfe unten rechts im Zoom-Design: kleiner und innen, damit der farbige Rand frei bleibt */
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer :is(.jdx-played-btn, .cardOverlayButton-br) {
+  width: 26px !important; height: 26px !important; min-width: 0 !important; padding: 0 !important;
+  bottom: 8px !important; top: auto !important;
+}
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer :is(.jdx-played-btn, .cardOverlayButton-br) :is(.material-icons, svg) { font-size: 16px !important; width: 16px !important; height: 16px !important; }
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer .jdx-played-btn { right: 40px !important; }
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer .cardOverlayButton-br { right: 8px !important; }
 /* Container der Marke ohne Abstand: die Marke berührt die obere rechte Ecke des Bildes */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators { top: 0 !important; right: 0 !important; left: auto !important; bottom: auto !important; margin: 0 !important; padding: 0 !important; }
 /* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */

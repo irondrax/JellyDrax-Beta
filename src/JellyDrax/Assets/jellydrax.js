@@ -814,19 +814,46 @@
     return el('div', { class: 'jdx-genre-arrows' }, [prev, next]);
   }
   // ---------------------------------------------------- Kachel-Zoom: Ursprung je Karte
-  // Die Karte wächst von der Mitte aus. Würde sie dabei oben unter die Kopfleiste, unten aus dem Fenster oder seitlich
-  // über den Rand ragen, wächst sie von der jeweiligen Kante weg (Ursprung oben/unten/links/rechts).
+  // Die Karte wächst von der Mitte aus. Würde sie dabei unter die Kopfleiste, aus dem Fenster oder über den Rand ihrer
+  // Reihe ragen, wird der Ursprung stufenlos so weit zur Kante verschoben, dass sie gerade noch ganz sichtbar bleibt.
   var ZOOM = 1.32;   // muss der Vergrößerung im CSS (transform: scale) entsprechen
+  // Sichtbarer Bereich für die vergrößerte Karte: das Fenster ohne Kopfleiste, geschnitten mit jedem Vorfahren,
+  // der seinen Inhalt beschneidet (z. B. die waagerecht scrollende Reihe mit overflow-y: hidden).
+  function zoomBounds(card) {
+    var t = 0;
+    document.querySelectorAll('.MuiAppBar-root, .skinHeader').forEach(function (hd) {
+      var b = hd.getBoundingClientRect(), p = getComputedStyle(hd).position;
+      if ((p === 'fixed' || p === 'sticky') && b.height > 0 && b.top <= 0) t = Math.max(t, b.bottom);
+    });
+    var box = { l: 0, t: t, r: window.innerWidth, b: window.innerHeight };
+    for (var n = card.parentElement; n && n !== document.body; n = n.parentElement) {
+      var s = getComputedStyle(n);
+      if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      var rb = n.getBoundingClientRect();
+      box.l = Math.max(box.l, rb.left); box.r = Math.min(box.r, rb.right);
+      box.t = Math.max(box.t, rb.top); box.b = Math.min(box.b, rb.bottom);
+    }
+    return box;
+  }
+  // Ursprung als Anteil (0 = Anfang, 1 = Ende): möglichst mittig, aber so weit zur Kante verschoben, dass die Karte
+  // samt Rand im sichtbaren Bereich bleibt. Reicht der Platz auf keiner Seite, wird der Überstand gleich verteilt.
+  function zoomOrigin(start, end, min, max, grow) {
+    var m = 6;   // Platz für den farbigen Rand
+    var lo = 1 - (max - m - end) / grow, hi = (start - min - m) / grow;
+    var f = lo > hi ? (lo + hi) / 2 : Math.min(Math.max(0.5, lo), hi);
+    return Math.min(Math.max(f, 0), 1);
+  }
   document.addEventListener('pointerover', function (e) {
     if (document.documentElement.getAttribute('data-jdx-hover') !== 'ktzoom') return;
     var card = e.target && e.target.closest && e.target.closest('.card');
     if (!card || (e.relatedTarget && card.contains(e.relatedTarget))) return;
+    // Lage im Ruhezustand: aus der Mitte des (evtl. schon wachsenden) Rechtecks und der unvergrößerten Größe
     var r = card.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
-    var cx = r.left + r.width / 2, cy = r.top + r.height / 2, gx = w * (ZOOM - 1) / 2, gy = h * (ZOOM - 1) / 2;
-    var bar = document.querySelector('.MuiAppBar-root'), top = bar ? bar.getBoundingClientRect().bottom : 0;
-    var ox = cx - w / 2 - gx < 4 ? '0%' : cx + w / 2 + gx > window.innerWidth - 4 ? '100%' : '50%';
-    var oy = cy - h / 2 - gy < top + 4 ? '0%' : cy + h / 2 + gy > window.innerHeight - 4 ? '100%' : '50%';
-    var o = ox + ' ' + oy;
+    if (!w || !h) return;
+    var left = r.left + r.width / 2 - w / 2, top = r.top + r.height / 2 - h / 2, box = zoomBounds(card);
+    var fx = zoomOrigin(left, left + w, box.l, box.r, w * (ZOOM - 1));
+    var fy = zoomOrigin(top, top + h, box.t, box.b, h * (ZOOM - 1));
+    var o = (fx * 100).toFixed(1) + '% ' + (fy * 100).toFixed(1) + '%';
     if (card.style.transformOrigin !== o) card.style.transformOrigin = o;
   }, true);
 

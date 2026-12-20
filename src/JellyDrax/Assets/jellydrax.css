@@ -4629,14 +4629,21 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .played
   border-radius: 0 !important; background: #1faa4a !important; box-shadow: none !important;
 }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .playedIndicator.indicator .indicatorIcon { color: #fff !important; font-size: 20px !important; }
-/* Knöpfe unten rechts im Zoom-Design: kleiner und innen, damit der farbige Rand frei bleibt */
-html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer :is(.jdx-played-btn, .cardOverlayButton-br) {
-  width: 26px !important; height: 26px !important; min-width: 0 !important; padding: 0 !important;
-  bottom: 8px !important; top: auto !important;
+/* Knöpfe unten rechts im Zoom-Design: gleich große Quadrate, innen mit Abstand, damit der farbige Rand frei bleibt.
+   .cardOverlayButton-br ist bei Jellyfins Karten der Behälter für Gesehen und Favorit: er wächst mit, nur die
+   Knöpfe darin bekommen eine feste Größe (das Drei-Punkte-Menü bleibt ausgeblendet). */
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer .cardOverlayButton-br {
+  display: flex !important; align-items: center; gap: 2px;
+  width: auto !important; height: auto !important; min-width: 0 !important; padding: 0 !important;
+  right: 10px !important; bottom: 10px !important; top: auto !important; left: auto !important;
 }
-html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer :is(.jdx-played-btn, .cardOverlayButton-br) :is(.material-icons, svg) { font-size: 16px !important; width: 16px !important; height: 16px !important; }
-html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer .jdx-played-btn { right: 40px !important; }
-html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer .cardOverlayButton-br { right: 8px !important; }
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer :is(.jdx-played-btn, .cardOverlayButton-br > :not([data-action="menu"])) {
+  display: inline-flex !important; align-items: center; justify-content: center; flex: none;
+  width: 32px !important; height: 32px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important;
+  background: rgba(0, 0, 0, 0.6) !important; border-radius: 0 !important;
+}
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer :is(.jdx-played-btn, .cardOverlayButton-br > *) :is(.material-icons, svg) { font-size: 20px !important; width: 20px !important; height: 20px !important; line-height: 1 !important; }
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer .jdx-played-btn { right: 10px !important; bottom: 10px !important; }
 /* Container der Marke ohne Abstand: die Marke berührt die obere rechte Ecke des Bildes */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators { top: 0 !important; right: 0 !important; left: auto !important; bottom: auto !important; margin: 0 !important; padding: 0 !important; }
 /* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */
@@ -5037,8 +5044,8 @@ html.jdx.jdx-kachel #jdx-settings .jdx-update-notes { border-radius: 0 !importan
 /* Kachel-Zoom (ab beta.50): Platz in den Reihen, damit die vergrößerten Karten nicht abgeschnitten werden.
    Der Rand ist unsichtbar und lässt Klicks auf die Reihe darüber durch. */
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller {
-  padding: 64px 40px 64px !important;
-  margin: -64px -40px -64px calc(-40px - var(--jdx-kt-gap) / 2) !important;
+  padding: 130px 40px 130px !important;   /* Karte am Fensterrand wächst einseitig um 32 % ihrer Höhe */
+  margin: -130px -40px -130px calc(-40px - var(--jdx-kt-gap) / 2) !important;
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { pointer-events: auto; }
@@ -5059,8 +5066,8 @@ html.jdx .alphaPicker-fixed-right.jdx-alpha-inline .MuiToggleButton-root {
 /* Genre-Rubriken (JellyDrax-Reihen, werden beim Sichtbarwerden gefüllt): gleicher Platz wie oben */
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller {
   height: auto !important; max-height: none !important;   /* feste Höhe schnitt die Karte unten ab */
-  padding: 64px 40px 64px !important;
-  margin: -64px -40px -64px calc(-40px - var(--jdx-kt-gap) / 2) !important;
+  padding: 130px 40px 130px !important;   /* Karte am Fensterrand wächst einseitig um 32 % ihrer Höhe */
+  margin: -130px -40px -130px calc(-40px - var(--jdx-kt-gap) / 2) !important;
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller > .itemsContainer { pointer-events: auto; }

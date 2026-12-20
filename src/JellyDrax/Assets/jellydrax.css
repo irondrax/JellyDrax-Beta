@@ -5116,6 +5116,14 @@ html.jdx-dragging, html.jdx-dragging * { cursor: grabbing !important; user-selec
    ========================================================================================================== */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:is([data-type="Person"], [data-type="Actor"], [data-type="Director"], [data-type="Writer"], [data-type="Producer"], [data-type="GuestStar"], [data-type="Composer"], [data-type="Creator"])):not(:has(.defaultCardBackground)) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter) { display: none !important; }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:is([data-type="Person"], [data-type="Actor"], [data-type="Director"], [data-type="Writer"], [data-type="Producer"], [data-type="GuestStar"], [data-type="Composer"], [data-type="Creator"])):not(:has(.defaultCardBackground)) .cardImageContainer::before { content: none !important; }
+/* Heimvideos (Typ „Video“): Titel beim Überfahren als dezente Zeile unten auf dem Bild, weil sie sonst keinen Namen zeigen */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Video"] .cardBox { position: relative; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Video"]:hover .cardBox > :is(.cardText, .cardFooter) {
+  display: block !important; position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  margin: 0 !important; padding: 26px 10px 8px !important; z-index: 3; pointer-events: none;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.82)); text-align: left;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Video"]:hover .cardBox > :is(.cardText, .cardFooter) .cardText-secondary { display: none !important; }
 
 /* „Weiterschauen“ von JellyDrax (ab 2.20.0-beta.56): Jellyfins eigene Rubriken „Weiterschauen“ und „Als Nächstes“
    sofort ausblenden, nicht erst nach der Prüfung der Startseite – sonst stehen sie beim Laden kurz doppelt da */

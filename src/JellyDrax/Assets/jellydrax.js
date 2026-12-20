@@ -4330,32 +4330,39 @@
     else if (e.key === 'Escape' && document.getElementById('jdx-settings')) { e.preventDefault(); e.stopPropagation(); closeSettings(); }
   }, true);
   setInterval(tick, 700);
-  // Metro-Stil: die Startkacheln tauschen alle 10 Sekunden ihre Farben untereinander. Verwendet werden nur die
-  // Farben, die die Kacheln beim Laden haben (keine neuen). Jede Kachel kippt kurz weg, wechselt und kippt zurück.
+  // Metro-Stil: jede bunte Kachel hat ihren eigenen Takt (zufällig 10–20 Sekunden). Dann tauscht sie ihre Farbe mit
+  // einer anderen Kachel. Verwendet werden nur die Farben, die die Kacheln beim Laden haben. Beide Kacheln kippen kurz weg.
+  function tileFlip(tile, next) {
+    if (!tile.animate) { tile.setAttribute('data-c', next); return; }
+    // ohne fill: nach dem Kippen bleibt keine gedrehte Endlage hängen (sonst verschwindet die Kachel)
+    var out = tile.animate([{ transform: 'perspective(700px) rotateX(0deg)' }, { transform: 'perspective(700px) rotateX(90deg)' }], { duration: 260, easing: 'ease-in' });
+    out.onfinish = function () {
+      tile.setAttribute('data-c', next);
+      tile.animate([{ transform: 'perspective(700px) rotateX(90deg)' }, { transform: 'perspective(700px) rotateX(0deg)' }], { duration: 260, easing: 'ease-out' });
+    };
+  }
+  function tileSwap(a) {
+    var all = Array.prototype.slice.call(document.querySelectorAll('#homeTab .jdx-kt-tile'));
+    var others = all.filter(function (t) { return t !== a; });
+    if (!others.length) return;
+    var b = others[Math.floor(Math.random() * others.length)];
+    var ca = a.getAttribute('data-c'), cb = b.getAttribute('data-c');
+    tileFlip(a, cb);
+    tileFlip(b, ca);
+  }
+  function tileSchedule(tile) {
+    setTimeout(function () {
+      if (!document.hidden && tile.isConnected) tileSwap(tile);
+      tileSchedule(tile);
+    }, (10 + Math.random() * 10) * 1000);
+  }
+  // Startfarben merken und jeder Kachel ihren eigenen Takt geben (einmal pro Kachel)
   setInterval(function () {
-    if (document.hidden) return;
-    var tiles = Array.prototype.slice.call(document.querySelectorAll('#homeTab .jdx-kt-tile'));
-    if (!tiles.length) return;
-    tiles.forEach(function (t) { if (t.__jdxBase === undefined) t.__jdxBase = t.getAttribute('data-c'); });
-    var pool = [];
-    tiles.forEach(function (t) { if (pool.indexOf(t.__jdxBase) < 0) pool.push(t.__jdxBase); });
-    var perm = pool.slice();
-    for (var attempt = 0; attempt < 8; attempt++) {
-      for (var pi = perm.length - 1; pi > 0; pi--) { var pj = Math.floor(Math.random() * (pi + 1)); var pt = perm[pi]; perm[pi] = perm[pj]; perm[pj] = pt; }
-      // möglichst keine Kachel behält ihre Farbe
-      var same = tiles.some(function (t, ti) { return perm[ti % perm.length] === t.getAttribute('data-c'); });
-      if (!same) break;
-    }
-    tiles.forEach(function (tile, ti) {
-      var next = perm[ti % perm.length];
-      if (!tile.animate) { tile.setAttribute('data-c', next); return; }
-      // ohne fill: nach dem Kippen bleibt keine gedrehte Endlage hängen (sonst verschwindet die Kachel)
-      var out = tile.animate([{ transform: 'perspective(700px) rotateX(0deg)' }, { transform: 'perspective(700px) rotateX(90deg)' }], { duration: 260, easing: 'ease-in' });
-      out.onfinish = function () {
-        tile.setAttribute('data-c', next);
-        tile.animate([{ transform: 'perspective(700px) rotateX(90deg)' }, { transform: 'perspective(700px) rotateX(0deg)' }], { duration: 260, easing: 'ease-out' });
-      };
+    Array.prototype.slice.call(document.querySelectorAll('#homeTab .jdx-kt-tile')).forEach(function (t) {
+      if (t.__jdxSched) return;
+      t.__jdxSched = true;
+      tileSchedule(t);
     });
-  }, 30000);
+  }, 2000);
   tick();
 })();

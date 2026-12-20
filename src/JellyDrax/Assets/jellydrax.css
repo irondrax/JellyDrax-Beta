@@ -4948,6 +4948,10 @@ html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardScalable::after {
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
 html.jdx { --jdx-zoom-tile: 1.18; }   /* bunte Startkacheln: kleinerer Zoom als die Karten, sie sind groß genug */
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(var(--jdx-zoom-tile)); z-index: 4; box-shadow: none !important; }
+/* Die bunten Kacheln liegen in der Media Bar. Wächst die unterste Kachel nach unten, liegt sie sonst unter „Weiterschauen“.
+   Nur die Ebene der Media Bar wird angehoben (sie ist schon positioniert); nav.jdx-kt selbst bleibt unverändert,
+   sonst verrutschen die Kacheln. */
+html.jdx[data-jdx-hover="ktzoom"] .jdx-mb:has(.jdx-kt-tile:hover) { z-index: 6; }
 /* Rahmen der bunten Kacheln in einer anderen Theme-Farbe als die Kachel selbst (sonst unsichtbar) */
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="0"] { --jdx-tile-ring: var(--jdx-kt-1); }
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="1"] { --jdx-tile-ring: var(--jdx-kt-2); }

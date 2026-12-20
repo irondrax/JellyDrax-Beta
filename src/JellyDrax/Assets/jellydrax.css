@@ -4286,6 +4286,23 @@ html.jdx.jdx-kachel .itemDetailPage .detailPageSecondaryContainer .listItem:hove
 html.jdx.jdx-kachel .libraryPage:not(.itemDetailPage) .itemsContainer.vertical-wrap { padding-left: calc(var(--jdx-kt-x) - var(--jdx-kt-gap) / 2) !important; padding-right: calc(var(--jdx-kt-x) - var(--jdx-kt-gap) / 2) !important; }
 html.jdx.jdx-kachel .alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected { color: var(--jdx-kt-on-nav) !important; background: var(--jdx-kt-nav) !important; }
 
+/* ---- Admin-Backend (Dashboard) im Design Kacheln: flach, eckig, Auswahl in der Akzentfarbe ---- */
+html.jdx.jdx-kachel body.dashboardDocument .MuiDrawer-paper .MuiListItemButton-root { border-radius: 0 !important; margin: 0 !important; transition: background-color calc(0.15s * var(--jdx-speed, 1)) ease; }
+html.jdx.jdx-kachel body.dashboardDocument .MuiDrawer-paper .MuiListItemButton-root:hover { background: var(--jdx-surface2, rgba(255, 255, 255, 0.06)) !important; }
+html.jdx.jdx-kachel body.dashboardDocument .MuiDrawer-paper .MuiListItemButton-root.Mui-selected { background: var(--jdx-kt-nav) !important; color: var(--jdx-kt-on-nav) !important; }
+html.jdx.jdx-kachel body.dashboardDocument .MuiDrawer-paper .MuiListItemButton-root.Mui-selected :is(.MuiListItemIcon-root, .MuiListItemText-primary, svg) { color: var(--jdx-kt-on-nav) !important; }
+html.jdx.jdx-kachel body.dashboardDocument .MuiDrawer-paper .MuiDivider-root { display: none; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiPaper-root { border-radius: 0 !important; box-shadow: none !important; background: var(--jdx-surface) !important; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiCard-root { border-radius: 0 !important; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiLinearProgress-root { border-radius: 0 !important; background: rgba(255, 255, 255, 0.12) !important; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiLinearProgress-bar { border-radius: 0 !important; background: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiFilledInput-root,
+html.jdx.jdx-kachel body.dashboardDocument main .MuiOutlinedInput-root { border-radius: 0 !important; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiTableRow-root:hover > .MuiTableCell-root { background: rgba(255, 255, 255, 0.05) !important; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiTableCell-root { border-bottom-color: rgba(255, 255, 255, 0.08) !important; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiChip-root { border-radius: 0 !important; }
+html.jdx.jdx-kachel body.dashboardDocument main .MuiListItemButton-root { border-radius: 0 !important; }
+
 /* ---- Menüs und Dialoge: flache Flächen ---- */
 html.jdx.jdx-kachel :is(.MuiMenu-paper, .MuiPopover-paper, .dialog:not(.dialog-fullscreen), .actionSheet) { background: var(--jdx-surface) !important; box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7) !important; border: 0 !important; }
 

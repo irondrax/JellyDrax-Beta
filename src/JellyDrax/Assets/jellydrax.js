@@ -4328,14 +4328,23 @@
   }, true);
   setInterval(tick, 700);
   // Metro-Stil: die bunten Startkacheln wechseln alle 30 Sekunden ihre Farbe (wie Live-Kacheln früher)
+  // Jede Kachel kippt kurz weg (wie eine Metro-Kachel), wechselt in der Mitte die Farbe und kippt zurück.
+  // Die Farben sind untereinander eindeutig: eine zufällige Reihenfolge der 7 Theme-Farben, je Kachel eine.
   setInterval(function () {
     if (document.hidden) return;
-    var tiles = document.querySelectorAll('#homeTab .jdx-kt-tile');
-    for (var ti = 0; ti < tiles.length; ti++) {
-      var cur = parseInt(tiles[ti].getAttribute('data-c'), 10) || 0;
-      var next = (cur + 1 + Math.floor(Math.random() * 5)) % 7;   // nie dieselbe Farbe wie vorher
-      tiles[ti].setAttribute('data-c', String(next));
-    }
+    var tiles = Array.prototype.slice.call(document.querySelectorAll('#homeTab .jdx-kt-tile'));
+    if (!tiles.length) return;
+    var pool = [0, 1, 2, 3, 4, 5, 6];
+    for (var pi = pool.length - 1; pi > 0; pi--) { var pj = Math.floor(Math.random() * (pi + 1)); var pt = pool[pi]; pool[pi] = pool[pj]; pool[pj] = pt; }
+    tiles.forEach(function (tile, ti) {
+      var next = String(pool[ti % pool.length]);
+      if (!tile.animate) { tile.setAttribute('data-c', next); return; }
+      var out = tile.animate([{ transform: 'perspective(700px) rotateX(0deg)' }, { transform: 'perspective(700px) rotateX(90deg)' }], { duration: 260 * (1 / (document.documentElement.style.getPropertyValue('--jdx-speed') || 1)), easing: 'ease-in', fill: 'forwards' });
+      out.onfinish = function () {
+        tile.setAttribute('data-c', next);
+        tile.animate([{ transform: 'perspective(700px) rotateX(-90deg)' }, { transform: 'perspective(700px) rotateX(0deg)' }], { duration: 260, easing: 'ease-out' });
+      };
+    });
   }, 30000);
   tick();
 })();

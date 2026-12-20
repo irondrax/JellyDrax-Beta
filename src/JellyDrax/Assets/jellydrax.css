@@ -5033,8 +5033,8 @@ html.jdx.jdx-kachel #jdx-settings .jdx-update-notes { border-radius: 0 !importan
 /* Kachel-Zoom (ab beta.50): Platz in den Reihen, damit die vergrößerten Karten nicht abgeschnitten werden.
    Der Rand ist unsichtbar und lässt Klicks auf die Reihe darüber durch. */
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller {
-  padding: 40px 26px 34px !important;
-  margin: -40px -26px -34px calc(-26px - var(--jdx-kt-gap) / 2) !important;
+  padding: 64px 40px 64px !important;
+  margin: -64px -40px -64px calc(-40px - var(--jdx-kt-gap) / 2) !important;
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { pointer-events: auto; }

@@ -2637,7 +2637,7 @@ html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:n
 }
 /* Kacheln: kleines gelbes BETA rechts neben dem Schriftzug */
 html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::after {
-  content: "BETA"; position: absolute; left: 242px; top: 50%; transform: translateY(-50%);
+  content: "BETA"; position: absolute; left: 266px; top: 50%; transform: translateY(-50%);
   padding: 1px 5px; background: #facc15; color: #111; font: 800 0.6rem var(--jdx-font); letter-spacing: 0.08em;
   pointer-events: none; z-index: 1;
 }
@@ -4947,8 +4947,6 @@ html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardScalable::after {
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
 html.jdx { --jdx-zoom-tile: 1.18; }   /* bunte Startkacheln: kleinerer Zoom als die Karten, sie sind groß genug */
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(var(--jdx-zoom-tile)); z-index: 4; box-shadow: none !important; }
-/* Der Container der überfahrenen Kachel liegt über den Reihen darunter, sonst überdeckt die Reihe den Zoom */
-html.jdx[data-jdx-hover="ktzoom"] #homeTab *:has(> .jdx-kt-tile:hover) { position: relative; z-index: 6; }
 /* Rahmen der bunten Kacheln in einer anderen Theme-Farbe als die Kachel selbst (sonst unsichtbar) */
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="0"] { --jdx-tile-ring: var(--jdx-kt-1); }
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="1"] { --jdx-tile-ring: var(--jdx-kt-2); }

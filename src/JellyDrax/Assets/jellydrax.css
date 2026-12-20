@@ -5058,6 +5058,7 @@ html.jdx .alphaPicker-fixed-right.jdx-alpha-inline .MuiToggleButton-root {
 }
 /* Genre-Rubriken (JellyDrax-Reihen, werden beim Sichtbarwerden gefüllt): gleicher Platz wie oben */
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller {
+  height: auto !important; max-height: none !important;   /* feste Höhe schnitt die Karte unten ab */
   padding: 64px 40px 64px !important;
   margin: -64px -40px -64px calc(-40px - var(--jdx-kt-gap) / 2) !important;
   pointer-events: none;

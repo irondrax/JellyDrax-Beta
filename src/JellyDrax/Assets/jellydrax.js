@@ -4327,17 +4327,24 @@
     else if (e.key === 'Escape' && document.getElementById('jdx-settings')) { e.preventDefault(); e.stopPropagation(); closeSettings(); }
   }, true);
   setInterval(tick, 700);
-  // Metro-Stil: die bunten Startkacheln wechseln alle 30 Sekunden ihre Farbe (wie Live-Kacheln früher)
-  // Jede Kachel kippt kurz weg (wie eine Metro-Kachel), wechselt in der Mitte die Farbe und kippt zurück.
-  // Die Farben sind untereinander eindeutig: eine zufällige Reihenfolge der 7 Theme-Farben, je Kachel eine.
+  // Metro-Stil: die Startkacheln tauschen alle 10 Sekunden ihre Farben untereinander. Verwendet werden nur die
+  // Farben, die die Kacheln beim Laden haben (keine neuen). Jede Kachel kippt kurz weg, wechselt und kippt zurück.
   setInterval(function () {
     if (document.hidden) return;
     var tiles = Array.prototype.slice.call(document.querySelectorAll('#homeTab .jdx-kt-tile'));
     if (!tiles.length) return;
-    var pool = [0, 1, 2, 3, 4, 5, 6];
-    for (var pi = pool.length - 1; pi > 0; pi--) { var pj = Math.floor(Math.random() * (pi + 1)); var pt = pool[pi]; pool[pi] = pool[pj]; pool[pj] = pt; }
+    tiles.forEach(function (t) { if (t.__jdxBase === undefined) t.__jdxBase = t.getAttribute('data-c'); });
+    var pool = [];
+    tiles.forEach(function (t) { if (pool.indexOf(t.__jdxBase) < 0) pool.push(t.__jdxBase); });
+    var perm = pool.slice();
+    for (var attempt = 0; attempt < 8; attempt++) {
+      for (var pi = perm.length - 1; pi > 0; pi--) { var pj = Math.floor(Math.random() * (pi + 1)); var pt = perm[pi]; perm[pi] = perm[pj]; perm[pj] = pt; }
+      // möglichst keine Kachel behält ihre Farbe
+      var same = tiles.some(function (t, ti) { return perm[ti % perm.length] === t.getAttribute('data-c'); });
+      if (!same) break;
+    }
     tiles.forEach(function (tile, ti) {
-      var next = String(pool[ti % pool.length]);
+      var next = perm[ti % perm.length];
       if (!tile.animate) { tile.setAttribute('data-c', next); return; }
       // ohne fill: nach dem Kippen bleibt keine gedrehte Endlage hängen (sonst verschwindet die Kachel)
       var out = tile.animate([{ transform: 'perspective(700px) rotateX(0deg)' }, { transform: 'perspective(700px) rotateX(90deg)' }], { duration: 260, easing: 'ease-in' });
@@ -4346,6 +4353,6 @@
         tile.animate([{ transform: 'perspective(700px) rotateX(90deg)' }, { transform: 'perspective(700px) rotateX(0deg)' }], { duration: 260, easing: 'ease-out' });
       };
     });
-  }, 30000);
+  }, 10000);
   tick();
 })();

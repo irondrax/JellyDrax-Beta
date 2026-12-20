@@ -5112,8 +5112,8 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, 
 /* Buchstabenleiste in der Kopfleiste: fixiert über der Kopfleiste (76 px hoch), im freien Raum zwischen Logo und
    Navigation. Fixierte Elemente verändern das Seitenlayout nicht; die Leiste wird dafür nicht mehr verschoben. */
 html.jdx .alphaPicker-fixed-right {
-  position: fixed !important; top: 0 !important; right: auto !important; bottom: auto !important; left: 300px !important;
-  transform: none !important; height: 76px !important; width: auto !important; max-height: none !important;
+  position: fixed !important; top: -40px !important; right: auto !important; bottom: auto !important; left: 250px !important;
+  transform: none !important; height: 40px !important; width: auto !important; max-height: none !important;
   display: flex !important; flex-direction: row !important; align-items: center !important;
   background: none !important; box-shadow: none !important; z-index: 1300; opacity: 0.8;
 }

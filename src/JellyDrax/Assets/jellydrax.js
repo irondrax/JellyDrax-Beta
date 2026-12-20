@@ -816,7 +816,8 @@
   // ---------------------------------------------------- Kachel-Zoom: Ursprung je Karte
   // Die Karte wächst von der Mitte aus. Würde sie dabei unter die Kopfleiste, aus dem Fenster oder über den Rand ihrer
   // Reihe ragen, wird der Ursprung stufenlos so weit zur Kante verschoben, dass sie gerade noch ganz sichtbar bleibt.
-  var ZOOM = 1.32;   // muss der Vergrößerung im CSS (transform: scale) entsprechen
+  // Zoomstufe aus dem CSS (--jdx-zoom), damit Rechnung und Darstellung nie auseinanderlaufen
+  function zoomLevel() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--jdx-zoom')) || 1.32; }
   // Sichtbarer Bereich für die vergrößerte Karte: das Fenster ohne Kopfleiste, geschnitten mit jedem Vorfahren,
   // der seinen Inhalt beschneidet (z. B. die waagerecht scrollende Reihe mit overflow-y: hidden).
   function zoomBounds(card) {
@@ -851,8 +852,10 @@
     var r = card.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
     if (!w || !h) return;
     var left = r.left + r.width / 2 - w / 2, top = r.top + r.height / 2 - h / 2, box = zoomBounds(card);
-    var fx = zoomOrigin(left, left + w, box.l, box.r, w * (ZOOM - 1));
-    var fy = zoomOrigin(top, top + h, box.t, box.b, h * (ZOOM - 1));
+    var z = zoomLevel() - 1;
+    if (z <= 0) return;
+    var fx = zoomOrigin(left, left + w, box.l, box.r, w * z);
+    var fy = zoomOrigin(top, top + h, box.t, box.b, h * z);
     var o = (fx * 100).toFixed(1) + '% ' + (fy * 100).toFixed(1) + '%';
     if (card.style.transformOrigin !== o) card.style.transformOrigin = o;
   }, true);

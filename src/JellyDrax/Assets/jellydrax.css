@@ -3939,6 +3939,7 @@ html.jdx.jdx-kachel {
   --jdx-kt-x: 16px;   /* Seitenrand links und rechts */
   --jdx-kt-nav: var(--jdx-kt-0);
   --jdx-kt-on-nav: #fff;   /* Schrift auf der Akzentfläche */
+  --jdx-played: #1faa4a;   /* „Gesehen“ überall gleich: Ecke, Knopf auf der Karte, Knopf auf der Detailseite */
   --jdx-block-bg: transparent;
   --jdx-block-shadow: none;
   --jdx-glass-bg: var(--jdx-surface);
@@ -4620,13 +4621,14 @@ html.jdx.jdx-kachel .jdx-top-card .jdx-top-poster > * { position: absolute; inse
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton {
   top: auto !important; bottom: 6px !important; right: 6px !important; left: auto !important;
 }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton .material-icons,
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton.is-played .material-icons { color: #fff !important; font-size: 20px !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton .material-icons { color: #fff !important; font-size: 20px !important; }
+/* gesehen: Häkchen im Knopf in derselben Farbe wie die Ecke (vorher immer weiß, der Zustand war nicht zu erkennen) */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.cardOverlayButton.is-played .material-icons { color: var(--jdx-played) !important; }
 /* Dauerhafte Gesehen-Marke (Jellyfins „playedIndicator“, sichtbar ohne Hover): ebenso grün, bündig oben rechts */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .playedIndicator.indicator {
   top: 0 !important; right: 0 !important; left: auto !important; bottom: auto !important; margin: 0 !important;
   width: 28px !important; height: 28px !important; min-width: 0 !important; padding: 0 !important;
-  border-radius: 0 !important; background: #1faa4a !important; box-shadow: none !important;
+  border-radius: 0 !important; background: var(--jdx-played) !important; box-shadow: none !important;
 }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .playedIndicator.indicator .indicatorIcon { color: #fff !important; font-size: 20px !important; }
 /* Knöpfe unten rechts im Zoom-Design: gleich große Quadrate, innen mit Abstand, damit der farbige Rand frei bleibt.
@@ -4644,6 +4646,13 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer :is(.jdx-played-btn, .cardOverlayButton-br > *) :is(.material-icons, svg) { font-size: 20px !important; width: 20px !important; height: 20px !important; line-height: 1 !important; }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer .jdx-played-btn { right: 10px !important; bottom: 10px !important; }
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer :is(.jdx-played-btn, .cardOverlayButton-br > :not([data-action="menu"])):hover { background: rgba(0, 0, 0, 0.85) !important; }
+/* Zahl-Marke (ungesehene Folgen): gleiche Höhe und Lage wie die Gesehen-Marke */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .countIndicator.indicator {
+  top: 0 !important; right: 0 !important; margin: 0 !important; box-sizing: border-box;
+  height: 28px !important; min-width: 28px !important; width: auto !important; padding: 0 6px !important;
+  line-height: 28px !important; font-size: 13px !important; border-radius: 0 !important;
+}
 /* Container der Marke ohne Abstand: die Marke berührt die obere rechte Ecke des Bildes */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators { top: 0 !important; right: 0 !important; left: auto !important; bottom: auto !important; margin: 0 !important; padding: 0 !important; }
 /* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */
@@ -4857,7 +4866,9 @@ html.jdx[data-jdx-hover="ktbar"] :is(.card:hover .cardScalable, .jdx-kt-tile:hov
 /* Kachel-Zoom (ab beta.51): nur die überfahrene Karte wächst deutlich, die Nachbarn bleiben unverändert */
 /* (die ganze Karte wird vergrößert: Jellyfin gibt Karten „contain: content“, eine vergrößerte Innenfläche würde abgeschnitten) */
 html.jdx[data-jdx-hover="ktzoom"] :is(.card, .jdx-kt-tile) { transition: transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: 50% 50%; }   /* von der Mitte aus; am Rand setzt JellyDrax den Ursprung an die Kante */
-html.jdx[data-jdx-hover="ktzoom"] .card:hover { position: relative; z-index: 4; transform: scale(1.32); }
+/* Zoomstufe an einer Stelle: jellydrax.js liest --jdx-zoom für die Randberechnung */
+html.jdx { --jdx-zoom: 1.32; }
+html.jdx[data-jdx-hover="ktzoom"] .card:hover { position: relative; z-index: 4; transform: scale(var(--jdx-zoom)); }
 /* Hover-Rand in einer zufälligen Theme-Farbe (pro Kachel festgelegt, siehe data-kt in mediaCard) */
 html.jdx[data-jdx-hover="ktzoom"] .card[data-kt="0"] { --jdx-tile-c: var(--jdx-kt-0); }
 html.jdx[data-jdx-hover="ktzoom"] .card[data-kt="1"] { --jdx-tile-c: var(--jdx-kt-1); }
@@ -5071,11 +5082,6 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller {
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .jdx-genre-scroller > .itemsContainer { pointer-events: auto; }
-/* Bibliotheks-Raster (Filme, Serien …): gleicher Platz, damit der Zoom nicht am Rand abgeschnitten wird */
-html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .mainAnimatedPage:not(#videoOsdPage) .itemsContainer:not(.vertical-list):not(.emby-scroller > .itemsContainer) {
-  padding: 28px 26px !important;
-  margin: -28px -26px !important;
-}
 
 /* Kachel-Varianten (ab beta.50): beim Überfahren nicht abdunkeln; Knöpfe mit Schatten, damit sie lesbar bleiben */
 html.jdx:is([data-jdx-hover="ktbar"], [data-jdx-hover="ktzoom"], [data-jdx-hover="ktframe"]) .card:hover .cardOverlayContainer { background: transparent !important; }
@@ -5085,19 +5091,19 @@ html.jdx:is([data-jdx-hover="ktbar"], [data-jdx-hover="ktzoom"], [data-jdx-hover
    damit die nach unten wachsende Karte nicht von der nächsten Reihe überdeckt wird */
 html.jdx[data-jdx-hover="ktzoom"] .verticalSection:has(.card:hover) { position: relative; z-index: 5; }
 
-/* Gesehen-Häkchen (ab beta.52): gesehene Titel in der Akzentfarbe, ungesehene weiß – überall im Design Kacheln */
+/* Gesehen-Häkchen: gesehene Titel grün (--jdx-played, wie die Ecke), ungesehene weiß – überall im Design Kacheln */
 html.jdx.jdx-kachel .playstatebutton-icon-played,
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .playstatebutton-icon-played,
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.is-played .material-icons { color: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer .jdx-played-btn.is-played .material-icons { color: var(--jdx-played) !important; }
 html.jdx.jdx-kachel .playstatebutton-icon-unplayed { color: #fff !important; }
-/* Filmseite: Knopf „Gesehen“ neutral, wenn ungesehen; in der Akzentfarbe, wenn gesehen */
+/* Filmseite: Knopf „Gesehen“ neutral, wenn ungesehen; grün (--jdx-played), wenn gesehen */
 html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate { background: rgba(255, 255, 255, 0.18) !important; }
-html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate.playstatebutton-played { background: var(--jdx-kt-nav) !important; }
-html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate .playstatebutton-icon-played { color: var(--jdx-kt-on-nav) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate.playstatebutton-played { background: var(--jdx-played) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate .playstatebutton-icon-played { color: #fff !important; }
 
 /* Jellyfins neue Karten (SVG-Symbole): „Bereits gesehen“ und Favorit sind dort dunkelrot (colorError) – auf dem Bild kaum
-   zu sehen. Gesehen-Häkchen in der Akzentfarbe, Favoriten-Herz in hellem Rot */
-html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :first-child, button[title="Bereits gesehen"], button[title="Played"]) svg.MuiSvgIcon-colorError { color: var(--jdx-kt-nav) !important; }
+   zu sehen. Gesehen-Häkchen grün (--jdx-played), Favoriten-Herz in hellem Rot */
+html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :first-child, button[title="Bereits gesehen"], button[title="Played"]) svg.MuiSvgIcon-colorError { color: var(--jdx-played) !important; }
 html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :not(:first-child), button[title="Favorit"], button[title="Favorite"]) svg.MuiSvgIcon-colorError { color: #ff5a6e !important; }
 
 /* Wischen in Kartenreihen (ab 2.20.0-beta.53): während des Ziehens keine Textauswahl, Greif-Cursor */

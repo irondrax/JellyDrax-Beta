@@ -4213,6 +4213,9 @@
       applyAll();
     }
     ensureStyles();
+    // Zufallsfarbe für den Hover-Rand auch auf Jellyfins eigenen Karten (ohne data-kt)
+    var noKt = document.querySelectorAll('.card:not([data-kt])');
+    for (var kc = 0; kc < noKt.length; kc++) noKt[kc].setAttribute('data-kt', String(Math.floor(Math.random() * 6)));
     ensureHeaderButton();
     silencePluginBar();
     refreshMediaBar(false);

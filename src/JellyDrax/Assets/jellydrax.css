@@ -4629,6 +4629,8 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .played
   border-radius: 0 !important; background: #1faa4a !important; box-shadow: none !important;
 }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .playedIndicator.indicator .indicatorIcon { color: #fff !important; font-size: 20px !important; }
+/* Container der Marke ohne Abstand: die Marke berührt die obere rechte Ecke des Bildes */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .cardIndicators { top: 0 !important; right: 0 !important; left: auto !important; bottom: auto !important; margin: 0 !important; padding: 0 !important; }
 /* Logo (ab 2.20.0-beta.43): „Drax“ in den Farben des Logos, gleich in allen Kacheln-Themen */
 html.jdx.jdx-kachel { --fx-drax: #9b7bff; }
 

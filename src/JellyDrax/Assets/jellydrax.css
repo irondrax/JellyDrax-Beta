@@ -5129,3 +5129,83 @@ html.jdx.jdx-kachel .itemDetailPage.jdx-detail-titlelogo .detailRibbon .nameCont
   background: none !important;
   filter: none;
 }
+
+/* ==========================================================================================================
+   Kacheln (ab 2.20.0-beta.61)
+   ========================================================================================================== */
+/* ---- Top 10, Darstellung „Posterreihen“: Reihen wie die übrigen Rubriken, Rangzahl als Farbfeld auf dem Poster ---- */
+html.jdx.jdx-kachel #jdx-top10.jdx-top-rows { margin: 0; padding: 0; }
+html.jdx.jdx-kachel .jdx-top-row .jdx-top-sub { flex: 0 0 auto; color: var(--jdx-muted); font-size: 0.8rem; font-weight: 400; white-space: nowrap; }
+html.jdx.jdx-kachel .jdx-top-rank-badge {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 1.3rem/1 var(--jdx-font);
+  color: var(--jdx-kt-on-nav);
+  background: var(--jdx-kt-nav);
+  pointer-events: none;
+}
+/* ---- Top 10, Darstellung „Farbige Rangliste“: senkrechte Überschrift, Zeilen in den Farben des Designs ---- */
+html.jdx.jdx-kachel .jdx-top-card { background: none !important; box-shadow: none !important; overflow: visible; }
+html.jdx.jdx-kachel .jdx-top-card-body { grid-template-columns: var(--jdx-kt-lab) minmax(0, 1fr) auto !important; grid-template-rows: auto !important; gap: var(--jdx-kt-gap) !important; padding: 0 !important; }
+html.jdx.jdx-kachel .jdx-top-card-head {
+  grid-column: 1;
+  grid-row: 1;
+  writing-mode: sideways-lr;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0;
+  overflow: hidden;
+}
+html.jdx.jdx-kachel .jdx-top-card-title { font-size: 1.05rem; line-height: 1.2; color: var(--jdx-text); white-space: nowrap; }
+html.jdx.jdx-kachel .jdx-top-card .jdx-top-rank-list { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 4px; }
+html.jdx.jdx-kachel .jdx-top-card .jdx-top-poster { grid-column: 3; grid-row: 1; }
+html.jdx.jdx-kachel .jdx-top-line { flex: 1 1 0; grid-template-columns: 44px minmax(0, 1fr) auto 30px; gap: 10px; padding: 0 6px 0 0; color: #fff; background: var(--jdx-kt-1); }
+html.jdx.jdx-kachel .jdx-top-line:nth-child(6n+1) { background: var(--jdx-kt-0); }
+html.jdx.jdx-kachel .jdx-top-line:nth-child(6n+2) { background: var(--jdx-kt-3); }
+html.jdx.jdx-kachel .jdx-top-line:nth-child(6n+3) { background: var(--jdx-kt-4); }
+html.jdx.jdx-kachel .jdx-top-line:nth-child(6n+4) { background: var(--jdx-kt-5); }
+html.jdx.jdx-kachel .jdx-top-line:nth-child(6n+5) { background: var(--jdx-kt-2); }
+html.jdx.jdx-kachel .jdx-top-line:nth-child(6n) { background: var(--jdx-kt-1); }
+html.jdx.jdx-kachel .jdx-top-line:is(:hover, :focus-visible) { filter: brightness(1.15); }
+html.jdx.jdx-kachel .jdx-top-line-rank { align-self: stretch; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.24); }
+html.jdx.jdx-kachel .jdx-top-line :is(.jdx-top-line-meta, .jdx-top-line-meta .jdx-reco-star) { color: rgba(255, 255, 255, 0.88); }
+
+/* ---- Play-Knopf auf Karten: kleiner, transparenter, zurückhaltender ---- */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: rgba(0, 0, 0, 0.26) !important;
+  box-shadow: none !important;
+  text-shadow: none;
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary :is(.cardOverlayButtonIcon, .material-icons, svg) { font-size: 24px !important; width: 24px; height: 24px; color: rgba(255, 255, 255, 0.92) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayButton.cardOverlayFab-primary:hover { transform: scale(1.06); background: rgba(0, 0, 0, 0.5) !important; }
+/* Folgen der Staffelliste und Top-10-Liste: ebenso */
+html.jdx.jdx-kachel .listItem .listItemImageButton { width: 44px !important; height: 44px !important; min-width: 0 !important; padding: 0 !important; background: rgba(0, 0, 0, 0.26) !important; }
+html.jdx.jdx-kachel .listItem .listItemImageButton :is(.listItemImageButton-icon, .material-icons) { font-size: 24px !important; color: rgba(255, 255, 255, 0.92) !important; }
+html.jdx.jdx-kachel .listItem .listItemImageButton:hover { background: rgba(0, 0, 0, 0.5) !important; }
+
+/* ---- Drei-Punkte-Menü auf den Karten entfällt (das Menü öffnet die rechte Maustaste); Detailseite und Listen behalten es ---- */
+html.jdx.jdx-kachel .card .cardOverlayContainer .cardOverlayButton[data-action="menu"] { display: none !important; }
+
+/* ---- Staffel- und „Als Nächstes“-Reihe der Serienseite: Platz für den Zoom (die Reihe scrollt selbst und schnitte sonst ab).
+   Am oberen oder unteren Rand wächst die Karte um die ganze Zugabe (22 % der Höhe) in eine Richtung – daher reichlich Platz. ---- */
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .itemsContainer:not(.vertical-list) {
+  padding: 100px 16px 100px 40px !important;
+  margin: -100px -16px -100px calc(-40px - var(--jdx-kt-gap) / 2) !important;
+  pointer-events: none;
+}
+html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .itemsContainer:not(.vertical-list) > .card { pointer-events: auto; }

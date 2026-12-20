@@ -154,7 +154,8 @@
     top10: {
       enabled: true,
       movies: true,
-      series: true
+      series: true,
+      layout: 'rows'   // Design Kacheln: 'rows' = Posterreihen, 'list' = farbige Rangliste (andere Designs: immer Rangliste)
     },
     home: {
       blocks: false,
@@ -1214,6 +1215,24 @@
     return card;
   }
 
+  // Design Kacheln, Darstellung „Posterreihen“: je Typ eine Reihe wie die übrigen Rubriken (senkrechte Überschrift, Pfeile,
+  // Wischen, gewählter Hover), die Rangzahl als Farbfeld links unten auf dem Poster
+  function topRow(items, type) {
+    var wk = isoWeek(new Date());
+    var cards = items.map(function (it, i) {
+      var c = mediaCard(it, { shape: 'portrait' });
+      c.querySelector('.cardScalable').appendChild(el('span', { class: 'jdx-top-rank-badge', text: String(i + 1), 'aria-hidden': 'true' }));
+      return c;
+    });
+    var sc = cardRow(cards);
+    return el('div', { class: 'verticalSection jdx-genre-section jdx-top-row', 'data-top': type }, [
+      el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [
+        el('h2', { class: 'sectionTitle sectionTitle-cards', text: type === 'Movie' ? 'Top 10 Filme' : 'Top 10 Serien' }),
+        el('span', { class: 'jdx-top-sub', text: 'KW ' + wk.week }), rowArrows(sc)]),
+      sc]);
+  }
+  function topLayout() { return THEMES[S.theme] && THEMES[S.theme].kachel && S.top10.layout !== 'list' ? 'rows' : 'list'; }
+
   function refreshTop10() {
     var tab = homeTab(), uid = userId();
     var on = S.top10.enabled && (S.top10.movies || S.top10.series);
@@ -1229,12 +1248,14 @@
       return;
     }
     if (!TOP.items) return;
-    var want = (S.top10.movies ? 'M' : '') + (S.top10.series ? 'S' : '');
+    var layout = topLayout();
+    var want = (S.top10.movies ? 'M' : '') + (S.top10.series ? 'S' : '') + layout;
     if (TOP.el && TOP.el.getAttribute('data-show') !== want) { TOP.el.remove(); TOP.el = null; }
     if (!TOP.el) {
-      TOP.el = el('div', { id: 'jdx-top10', class: 'jdx-top-duo', 'data-show': want });
-      if (S.top10.movies && TOP.items.Movie.length) TOP.el.appendChild(topCard(TOP.items.Movie, 'Movie'));
-      if (S.top10.series && TOP.items.Series.length) TOP.el.appendChild(topCard(TOP.items.Series, 'Series'));
+      var rows = layout === 'rows', build = rows ? topRow : topCard;
+      TOP.el = el('div', { id: 'jdx-top10', class: rows ? 'jdx-top-rows' : 'jdx-top-duo', 'data-show': want });
+      if (S.top10.movies && TOP.items.Movie.length) TOP.el.appendChild(build(TOP.items.Movie, 'Movie'));
+      if (S.top10.series && TOP.items.Series.length) TOP.el.appendChild(build(TOP.items.Series, 'Series'));
       if (!TOP.el.children.length) TOP.el.classList.add('hide');
     }
     // unter Jellyfins Rubriken, über den Genre-Rubriken
@@ -1677,6 +1698,54 @@
     });
   }
 
+  // Pfeile der Rubriken „Kürzlich hinzugefügt“ (ab 2.20.0-beta.61): Jellyfin misst die Reihe beim Aufbau und richtet
+  // Pfeile und Klick danach aus. JellyDrax blendet danach ältere Karten aus und setzt Serien ein – die Breite stimmt dann
+  // nicht mehr. Zustand und Klick der Pfeile richten sich deshalb nach der tatsächlichen Breite (wie beim Wischen).
+  // Jellyfins Reihe verschiebt ihren Inhalt per Transform: scrollWidth schrumpft um die Position, die kommt wieder dazu
+  function liveMax(sc) { return Math.max(0, sc.scrollWidth - sc.clientWidth + (typeof sc.getScrollPosition === 'function' ? sc.getScrollPosition() : 0)); }
+  function latestArrowBtns(sec) {
+    var bar = sec.querySelector(':scope > .emby-scrollbuttons');
+    var btns = bar ? bar.querySelectorAll('.emby-scrollbuttons-button') : [];
+    return btns.length >= 2 ? [bar, btns[0], btns[1]] : null;
+  }
+  function syncLatestArrows(sec) {
+    var sc = sec.querySelector('.emby-scroller'), a = latestArrowBtns(sec);
+    if (!sc || !a || typeof sc.getScrollPosition !== 'function') return;
+    var max = liveMax(sc), pos = sc.getScrollPosition();
+    var back = max > 1 && pos > 1, fwd = max > 1 && pos < max - 1;
+    [[a[1], back], [a[2], fwd]].forEach(function (x) {
+      // Jellyfin sperrt den Pfeil (disabled) und blendet ihn mit der Klasse hide aus; beides nach der echten Breite
+      if (x[0].disabled === x[1]) x[0].disabled = !x[1];
+      if (x[0].classList.contains('hide') === (x[1] || max > 1)) x[0].classList.toggle('hide', !(x[1] || max > 1));
+    });
+  }
+  function latestArrows(tab) {
+    tab.querySelectorAll('.verticalSection[data-jdx-kind="latest"]').forEach(function (sec) {
+      var sc = sec.querySelector('.emby-scroller'), a = latestArrowBtns(sec);
+      if (!sc || !a || typeof sc.scrollToPosition !== 'function' || sec.classList.contains('jdx-latest-merged')) return;
+      if (!a[0].__jdxOwn) {
+        a[0].__jdxOwn = true;
+        a[0].addEventListener('click', function (e) {
+          var b = e.target.closest && e.target.closest('.emby-scrollbuttons-button');
+          var cur = latestArrowBtns(sec);
+          if (!b || !cur) return;
+          e.stopImmediatePropagation(); e.preventDefault();
+          var s2 = sec.querySelector('.emby-scroller');
+          try { if (s2.scroller && typeof s2.scroller.reload === 'function') s2.scroller.reload(); } catch (x) { console.warn('[JellyDrax] Reihe neu vermessen', x); }
+          var dir = b === cur[1] ? -1 : 1;
+          var to = Math.max(0, Math.min(liveMax(s2), s2.getScrollPosition() + dir * s2.clientWidth * 0.85));
+          s2.scrollToPosition(to, false);
+          setTimeout(function () { syncLatestArrows(sec); }, 450);
+        }, true);
+      }
+      if (!sc.__jdxArrSync && typeof sc.getScrollEventName === 'function') {
+        sc.__jdxArrSync = true;
+        sc.addEventListener(sc.getScrollEventName(), function () { requestAnimationFrame(function () { syncLatestArrows(sec); }); }, { passive: true });
+      }
+      syncLatestArrows(sec);
+    });
+  }
+
   // Alle Rubriken „Kürzlich hinzugefügt in …“ stehen zusammen in einem Block „Kürzlich hinzugefügt“ in einer Reihe
   // zum Blättern, jede Bibliothek als Gruppe mit ihrem Namen. Jellyfins Rubriken bleiben dabei an ihrem Platz
   // (verschoben würden sich ihre Pfeile neu einhängen und Fehler werfen): Ihr gemeinsamer Container wird per CSS
@@ -1771,6 +1840,7 @@
     });
     latestFilter(tab);
     latestMergeTv(tab);
+    latestArrows(tab);
     fitCards(tab);
     latestCombo(tab);
     decorateLibraryIcons(tab);
@@ -3950,6 +4020,7 @@
       add(row('Top 10 anzeigen', 'Die zehn beliebtesten Titel wie bei Netflix – berechnet aus den Wiedergaben der letzten 7 Tage aller Benutzer (als Administrator, sonst nur deine) und jede Kalenderwoche neu. Zwei Karten wie die Media Bar „Duo“: links die Filme, rechts die Serien als Rangliste. Erscheint unter Jellyfins Rubriken, über den Genre-Rubriken.', toggleCtl('top10.enabled')));
       add(row('Top 10 Filme', null, toggleCtl('top10.movies')));
       add(row('Top 10 Serien', null, toggleCtl('top10.series')));
+      if (ktFixed) add(row('Darstellung', 'Posterreihen: je eine Reihe mit Postern und Rangzahl, wie die übrigen Rubriken. Farbige Rangliste: Zeilen in den Farben des Designs, daneben das Poster.', selectCtl('top10.layout', [['rows', 'Posterreihen'], ['list', 'Farbige Rangliste']])));
       add(el('h3', { text: 'Genre-Rubriken' }));
       add(row('Genre-Rubriken anzeigen', 'Reihen wie Action, Komödie oder Science-Fiction – jedes Genre nur einmal, auch wenn es in der Mediathek unterschiedlich heißt (z. B. „Comedy“ und „Komödie“)', toggleCtl('genres.enabled')));
       add(row('Position', null, selectCtl('genres.position', [['after', 'Nach den Jellyfin-Rubriken'], ['before', 'Vor den Jellyfin-Rubriken']])));

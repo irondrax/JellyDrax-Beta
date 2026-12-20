@@ -4289,6 +4289,13 @@ html.jdx.jdx-kachel .alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected 
 /* ---- Menüs und Dialoge: flache Flächen ---- */
 html.jdx.jdx-kachel :is(.MuiMenu-paper, .MuiPopover-paper, .dialog:not(.dialog-fullscreen), .actionSheet) { background: var(--jdx-surface) !important; box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7) !important; border: 0 !important; }
 
+/* ---- Menüs im Player (Wiedergabe-Einstellungen): eckig, Auswahl in der Akzentfarbe wie bei den Kacheln ---- */
+html.jdx.jdx-kachel .actionSheet { border-radius: 0 !important; }
+html.jdx.jdx-kachel .actionSheet .actionSheetMenuItem { border-radius: 0 !important; transition: background-color calc(0.15s * var(--jdx-speed, 1)) ease; }
+html.jdx.jdx-kachel .actionSheet .actionSheetMenuItem:is(:hover, :focus-visible) { background: var(--jdx-kt-nav) !important; }
+html.jdx.jdx-kachel .actionSheet .actionSheetMenuItem:is(:hover, :focus-visible) :is(.actionSheetItemText, .actionSheetItemAsideText, .actionsheetMenuItemIcon, .material-icons) { color: var(--jdx-kt-on-nav) !important; }
+html.jdx.jdx-kachel .actionSheet .actionSheetTitle { font-weight: 700; }
+
 /* ---- Einstellungsfenster: flach und eckig ---- */
 html.jdx.jdx-kachel #jdx-settings .jdx-panel { border-radius: 0; background: var(--jdx-bg); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7); border: 0; }
 html.jdx.jdx-kachel #jdx-settings nav { background: var(--jdx-surface); }

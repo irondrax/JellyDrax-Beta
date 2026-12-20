@@ -4948,8 +4948,6 @@ html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardScalable::after {
 html.jdx[data-jdx-hover="ktzoom"] .card:hover .cardBox { box-shadow: none !important; }
 html.jdx { --jdx-zoom-tile: 1.18; }   /* bunte Startkacheln: kleinerer Zoom als die Karten, sie sind groß genug */
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile:hover { transform: scale(var(--jdx-zoom-tile)); z-index: 4; box-shadow: none !important; }
-/* Die überfahrene Kachel liegt über ihren Nachbarn: ihr Container bekommt eine eigene Ebene */
-html.jdx[data-jdx-hover="ktzoom"] #homeTab :is(.jdx-kt, .jdx-kt-grid, .sections > *):has(> .jdx-kt-tile:hover) { position: relative; z-index: 6; }
 /* Rahmen der bunten Kacheln in einer anderen Theme-Farbe als die Kachel selbst (sonst unsichtbar) */
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="0"] { --jdx-tile-ring: var(--jdx-kt-1); }
 html.jdx[data-jdx-hover="ktzoom"] .jdx-kt-tile[data-c="1"] { --jdx-tile-ring: var(--jdx-kt-2); }

@@ -135,7 +135,7 @@ public sealed class Updater
         using var res = await _http.SendAsync(req, ct);
         if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(token)
-                ? "Kein Release gefunden. Ist das Repository privat? Dann unten einen GitHub-Token eintragen oder das Repository öffentlich machen."
+                ? "Kein Release gefunden. Ist das Repository privat? Updates gibt es nur aus einem öffentlichen Repository."
                 : "Kein Release gefunden – hat der Token Lesezugriff auf das Repository?");
         if (res.StatusCode is System.Net.HttpStatusCode.Unauthorized)
             throw new InvalidOperationException("Der GitHub-Token ist ungültig oder abgelaufen.");

@@ -442,7 +442,7 @@ public sealed class MainForm : Form
         if (!silent) SetUpdState("checking");
         try
         {
-            _latest = await _updater.GetLatestAsync(_settings.UpdateToken, CancellationToken.None);
+            _latest = await _updater.GetLatestAsync(null, CancellationToken.None);   // ohne Token: die Option ist entfallen
             _settings.LastUpdateCheck = DateTime.UtcNow;
             _settings.Save();
             _updError = null;
@@ -489,7 +489,7 @@ public sealed class MainForm : Form
 
             SetUpdState("downloading");
             var progress = new Progress<double>(p => { if (p - _updPercent >= 1 || p >= 100) SetUpdState("downloading", p); });
-            await _updater.DownloadAsync(asset, target, _settings.UpdateToken, progress, CancellationToken.None);
+            await _updater.DownloadAsync(asset, target, null, progress, CancellationToken.None);
 
             SetUpdState("installing", 100);
             await Task.Delay(800);
@@ -773,7 +773,6 @@ public sealed class MainForm : Form
                         break;
                     case "update-settings":
                         if (msg!["auto"] is JsonValue a && a.TryGetValue<bool>(out var auto)) _settings.AutoUpdateCheck = auto;
-                        if (msg["token"] is JsonValue t && t.TryGetValue<string>(out var token)) _settings.UpdateToken = token;
                         _settings.Save();
                         PostUpdateStatus();
                         break;

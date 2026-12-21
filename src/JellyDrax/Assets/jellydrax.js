@@ -25,7 +25,7 @@
 
   var THEMES = {
     // Seit 2.20 gibt es nur noch Flix-Designs: Flix (hell), Flix Dunkel und die dunklen Varianten
-    // Mitternacht, Glut, Bordeaux, Neon, Graphit und AMOLED (gleiches Layout, nur andere Farben, siehe CSS data-jdx-theme).
+    // Neon, Graphit und AMOLED (gleiches Layout, nur andere Farben, siehe CSS data-jdx-theme).
     // Flix: bunte Farbflächen hinter einer großen Glasscheibe, Navigation als Symbol-Leiste links,
     // Startseite mit Empfehlung + Media Bar (Stil „Duo“). Flix Dunkel: dieselbe Optik in dunkel.
     flix: { name: 'Flix', design: 'flix', variantName: 'Hell', flix: true,
@@ -40,24 +40,6 @@
       // neutral grau: Farbflächen gedämpft und entsättigt, Grund ein mittleres Anthrazit statt Blauschwarz
       bgImage: 'radial-gradient(circle at 6% 34%, rgba(118,110,150,0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(92,124,126,0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(136,104,124,0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(140,118,96,0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(112,106,140,0.22), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(88,118,120,0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(128,98,116,0.18), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(130,110,90,0.16), transparent 70%), linear-gradient(165deg, #232427 0%, #141517 100%)',
       bg: '#141517', surface: '#1e1f22', surface2: '#292a2e', text: '#f4f5f6', muted: '#acafb4', accent: '#f4f5f6', accent2: '#cfd1d5' },
-    // Nachtblau: Farbflächen in Indigo, Violett und kühlem Cyan
-    flixmidnight: { name: 'Mitternacht', design: 'flix', variantName: 'Mitternacht', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
-      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
-      bgImage: 'radial-gradient(circle at 6% 34%, rgba(88, 92, 190, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(130, 86, 170, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(60, 140, 170, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(70, 110, 210, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(88, 92, 190, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(60, 140, 170, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(130, 86, 170, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(70, 110, 210, 0.16), transparent 70%), linear-gradient(165deg, #141a2e 0%, #0a0e1a 100%)',
-      bg: '#0c1120', surface: '#151b2d', surface2: '#1e2539', text: '#f2f4fa', muted: '#a7aec2', accent: '#f2f4fa', accent2: '#c9d0e6' },
-    // warm wie Kerzenlicht: Espresso-Grund, Farbflächen in Bernstein, Kupfer und Rosé
-    flixember: { name: 'Glut', design: 'flix', variantName: 'Glut', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
-      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
-      bgImage: 'radial-gradient(circle at 6% 34%, rgba(200, 130, 60, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(170, 90, 60, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(180, 110, 120, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(210, 160, 90, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(200, 130, 60, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(180, 110, 120, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(170, 90, 60, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(210, 160, 90, 0.16), transparent 70%), linear-gradient(165deg, #1f1712 0%, #100b08 100%)',
-      bg: '#120d0a', surface: '#1e1712', surface2: '#2a211a', text: '#f7f1ea', muted: '#bfb2a4', accent: '#f7f1ea', accent2: '#e2d3c2' },
-    // wie ein Kinosaal: Weinrot bis Schwarz, Farbflächen in Burgund, Pflaume und gedämpftem Orange
-    flixbordeaux: { name: 'Bordeaux', design: 'flix', variantName: 'Bordeaux', flix: true, flixDark: true,
-      preset: { font: 'segoe', radius: 24, bgStyle: 'theme', texture: 'none', hover: 'lift', headingOrnament: false }, home: { blocks: true },
-      mediaBar: { style: 'duo', height: 'medium', indicator: 'dots' },
-      bgImage: 'radial-gradient(circle at 6% 34%, rgba(150, 40, 64, 0.32) 0 7vmax, transparent calc(7vmax + 1px)), radial-gradient(circle at 96% 62%, rgba(110, 50, 110, 0.28) 0 9vmax, transparent calc(9vmax + 1px)), radial-gradient(circle at 58% 104%, rgba(190, 100, 60, 0.26) 0 11vmax, transparent calc(11vmax + 1px)), radial-gradient(circle at 40% -6%, rgba(170, 60, 90, 0.22) 0 8vmax, transparent calc(8vmax + 1px)), radial-gradient(44% 54% at 12% 16%, rgba(150, 40, 64, 0.24), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(190, 100, 60, 0.2), transparent 70%), radial-gradient(48% 58% at 82% 92%, rgba(110, 50, 110, 0.2), transparent 70%), radial-gradient(42% 52% at 16% 94%, rgba(170, 60, 90, 0.16), transparent 70%), linear-gradient(165deg, #1c0d12 0%, #0c0508 100%)',
-      bg: '#12080b', surface: '#1f1015', surface2: '#2b1820', text: '#f8eff1', muted: '#c2a9b0', accent: '#f8eff1', accent2: '#e5cfd5' },
     // leuchtend wie Leuchtreklame: kräftige Farbflächen in Magenta, Cyan und Violett hinter einer
     // transparenteren Glasscheibe, durch die die Farben schimmern
     flixneon: { name: 'Neon', design: 'flix', variantName: 'Neon', flix: true, flixDark: true,
@@ -86,19 +68,6 @@
       bgImage: 'linear-gradient(#101418, #101418)',
       prevImage: ktPrev(['#2563eb', '#16a34a', '#db2777', '#ea580c', '#7c3aed']),
       bg: '#101418', surface: '#1b222a', surface2: '#252e38', text: '#ffffff', muted: '#9aa4ae', accent: '#2563eb', accent2: '#ffffff' },
-    // dezente Farbvarianten (2.20.0-beta.43): dunkel, gedämpfte Kachelfarben, ein Akzent
-    kachelpetrol: { name: 'Kacheln Petrol', design: 'kachel', variantName: 'Petrol', kachel: true, kachelDark: true,
-      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'ktbar', headingOrnament: false }, home: { blocks: false },
-      mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
-      bgImage: 'linear-gradient(#101418, #101418)',
-      prevImage: ktPrev(['#1f4f57', '#2d4d3f', '#3e3f5e', '#5a4a36', '#2f3e5c']),
-      bg: '#0c1719', surface: '#152428', surface2: '#1e3136', text: '#ffffff', muted: '#9bb0b4', accent: '#4fb3c2', accent2: '#ffffff' },
-    kachelsand: { name: 'Kacheln Sand', design: 'kachel', variantName: 'Sand', kachel: true, kachelDark: true,
-      preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'ktbar', headingOrnament: false }, home: { blocks: false },
-      mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
-      bgImage: 'linear-gradient(#101418, #101418)',
-      prevImage: ktPrev(['#5b4a32', '#4a4d3a', '#5a3e35', '#3f4a4e', '#58493a']),
-      bg: '#15120e', surface: '#211c16', surface2: '#2d261e', text: '#f3ede4', muted: '#a79d8e', accent: '#c9a46a', accent2: '#f3ede4' }
   };
   // Vorschau der Kachel-Varianten: Mosaik aus Farbflächen (nur in den Auswahl-Kacheln der Einstellungen)
   function ktPrev(c) {
@@ -111,9 +80,9 @@
   // Die Varianten sind die Themes oben (IDs bleiben gleich). Anpassungen werden je Design gemerkt (S.designState).
   var DESIGNS = {
     flix: { name: 'Flix', desc: 'Glasfläche über weichen Farbflächen, Symbol-Leiste links, Media Bar „Duo“',
-      variants: ['flix', 'flixdark', 'flixmidnight', 'flixember', 'flixbordeaux', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' },
+      variants: ['flix', 'flixdark', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' },
     kachel: { name: 'Kacheln', desc: 'Flache Farbkacheln ohne Rundung, Bibliotheken als bunte Kacheln neben der Media Bar',
-      variants: ['kachel', 'kachelpetrol', 'kachelsand'], def: 'kachel' }
+      variants: ['kachel'], def: 'kachel' }
   };
   function designOf(themeId) { return (THEMES[themeId] && THEMES[themeId].design) || 'flix'; }
 
@@ -293,6 +262,9 @@
     // alle übrigen Themes wurden in 2.20 entfernt: hell blieb nur „Flix“, alles andere wird „Flix Dunkel“.
     // Ein Wechsel übernimmt die Vorgaben von Flix (Schrift, Rundung, Media Bar „Duo“ …) wie beim ersten Auswählen.
     // 2.20.0-beta.39: die Designs Bauhaus und Schweiz entfallen; wer sie nutzte, bekommt seinen gemerkten Flix-Stand zurück.
+    // Entfernte Farbvarianten: auf die Grundvariante desselben Designs umstellen (Einstellungen bleiben erhalten)
+    var removedVariants = { kachelpetrol: 'kachel', kachelsand: 'kachel', flixmidnight: 'flixdark', flixember: 'flixdark', flixbordeaux: 'flixdark' };
+    if (removedVariants[st.theme]) st.theme = removedVariants[st.theme];
     if (!THEMES[st.theme]) {
       st.theme = 'flixdark';
       var fs = st.designState && typeof st.designState === 'object' && st.designState.flix;
@@ -2358,13 +2330,6 @@
     auto.checked = u.auto !== false;
     auto.addEventListener('change', function () { hostPost({ jdx: 'update-settings', auto: auto.checked }); });
     add(row('Beim Start automatisch prüfen', 'Höchstens alle 12 Stunden; bei einer neuen Version erscheint ein Hinweis', el('span', { class: 'jdx-switch' }, [auto, el('span')])));
-    var tok = el('input', { type: 'password', placeholder: u.hasToken ? '•••••••• (gespeichert)' : 'github_pat_…', autocomplete: 'off', spellcheck: 'false' });
-    add(el('div', { class: 'jdx-row' }, [
-      el('label', null, ['GitHub-Token', el('small', { text: 'Nur nötig, solange das Repository privat ist: ein „Fine-grained token“ mit Lesezugriff auf „Contents“. Wird verschlüsselt gespeichert (Windows-Datenschutz).' })]),
-      el('div', { class: 'jdx-range' }, [tok,
-        el('button', { class: 'jdx-b', type: 'button', text: 'Speichern', onclick: function () { hostPost({ jdx: 'update-settings', token: tok.value.trim() }); tok.value = ''; } }),
-        u.hasToken ? el('button', { class: 'jdx-b danger', type: 'button', text: 'Entfernen', onclick: function () { hostPost({ jdx: 'update-settings', token: '' }); } }) : null])
-    ]));
   }
 
   // ======================================================== Bewertungen
@@ -3917,7 +3882,55 @@
     return wrap;
   }
 
-  function renderTab() {
+  // Überschriften in den Einstellungen ein- und ausklappbar. Gemerkt wird je Tab und Überschrift, welche
+  // eingeklappt sind (lokaler Speicher der App, bleibt über Neustarts erhalten).
+  var COLLAPSE_KEY = 'jdx-settings-collapsed';
+  function collapsedMap() { try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY)) || {}; } catch (e) { return {}; } }
+  function saveCollapsed(m) { try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m)); } catch (e) {} }
+  function collapsibleHeadings() {
+    var root = document.getElementById('jdx-settings');
+    var c = root && root.querySelector('.jdx-content');
+    if (!c) return;
+    var scroll = c.scrollTop;
+    var heads = Array.prototype.filter.call(c.children, function (n) { return n.tagName === 'H3'; });
+    if (heads.length < 2) return;
+    var map = collapsedMap(), groups = [];
+    heads.forEach(function (h) {
+      var key = activeTab + ':' + h.textContent;
+      var body = el('div', { class: 'jdx-group-body' });
+      while (h.nextSibling && h.nextSibling.tagName !== 'H3') body.appendChild(h.nextSibling);
+      var grp = el('section', { class: 'jdx-group' + (map[key] ? ' is-collapsed' : '') });
+      h.parentNode.insertBefore(grp, h);
+      grp.appendChild(h); grp.appendChild(body);
+      h.classList.add('jdx-group-head'); h.setAttribute('role', 'button'); h.tabIndex = 0;
+      h.setAttribute('aria-expanded', String(!map[key]));
+      var toggle = function () {
+        var m = collapsedMap(), now = !grp.classList.contains('is-collapsed');
+        grp.classList.toggle('is-collapsed', now); h.setAttribute('aria-expanded', String(!now));
+        if (now) m[key] = true; else delete m[key];
+        saveCollapsed(m);
+      };
+      h.addEventListener('click', toggle);
+      h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      groups.push({ grp: grp, h: h, key: key });
+    });
+    var setAll = function (collapse) {
+      var m = collapsedMap();
+      groups.forEach(function (g) {
+        g.grp.classList.toggle('is-collapsed', collapse); g.h.setAttribute('aria-expanded', String(!collapse));
+        if (collapse) m[g.key] = true; else delete m[g.key];
+      });
+      saveCollapsed(m);
+    };
+    c.insertBefore(el('div', { class: 'jdx-group-all' }, [
+      el('button', { class: 'jdx-b', type: 'button', text: 'Alle ausklappen', onclick: function () { setAll(false); } }),
+      el('button', { class: 'jdx-b', type: 'button', text: 'Alle einklappen', onclick: function () { setAll(true); } })
+    ]), c.firstChild);
+    c.scrollTop = scroll;
+  }
+  function renderTab() { renderTabContent(); collapsibleHeadings(); }
+
+  function renderTabContent() {
     var root = document.getElementById('jdx-settings');
     if (!root) return;
     root.querySelectorAll('nav button[data-tab]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === activeTab); });
@@ -3983,11 +3996,14 @@
       // „Duo“ zeigt weder Beschreibung noch Genres (zu wenig Platz neben der Tipp-Karte)
       if (!isDuo()) add(row('Beschreibung', null, toggleCtl('mediaBar.showOverview')));
       add(row(isDuo() ? 'Infos (Bewertung, Jahr, Laufzeit)' : 'Infos (Bewertung, Jahr, Laufzeit, Genres)', null, toggleCtl('mediaBar.showMeta')));
-      add(el('h3', { text: 'Empfehlung (Stil „Duo“)' }));
-      add(row('Empfehlung links', 'Ein fester Titel neben der Media Bar, der nicht wechselt', selectCtl('mediaBar.reco', RECO_SOURCES)));
-      add(el('h3', { text: 'Art der Tipp-Karte' })); add(tiles('mediaBar.recoStyle', RECO_STYLES, recoSketch));
-      add(row('Größe der Tipp-Karte', 'Die Media Bar rechts daneben passt sich an', selectCtl('mediaBar.recoSize', RECO_SIZES)));
-      add(el('div', { class: 'jdx-buttons' }, [el('button', { class: 'jdx-b', type: 'button', text: 'Andere Empfehlung', onclick: nextReco })]));
+      // Empfehlung und Tipp-Karte gibt es nur im Stil „Duo“: bei anderen Stilen ausblenden (Wechsel des Stils rendert neu)
+      if (isDuo()) {
+        add(el('h3', { text: 'Empfehlung (Stil „Duo“)' }));
+        add(row('Empfehlung links', 'Ein fester Titel neben der Media Bar, der nicht wechselt', selectCtl('mediaBar.reco', RECO_SOURCES)));
+        add(el('h3', { text: 'Art der Tipp-Karte' })); add(tiles('mediaBar.recoStyle', RECO_STYLES, recoSketch));
+        add(row('Größe der Tipp-Karte', 'Die Media Bar rechts daneben passt sich an', selectCtl('mediaBar.recoSize', RECO_SIZES)));
+        add(el('div', { class: 'jdx-buttons' }, [el('button', { class: 'jdx-b', type: 'button', text: 'Andere Empfehlung', onclick: nextReco })]));
+      }
       add(el('h3', { text: 'Trailer' }));
       add(row('Trailer im Hintergrund', 'Startet kurz nach dem Wechsel, ersetzt das Bild', selectCtl('mediaBar.trailers', TRAILERS)));
       add(row('Trailer mit Ton starten', null, toggleCtl('mediaBar.trailerSound')));

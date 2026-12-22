@@ -2623,6 +2623,7 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root:not(#jdx-flix-x)::be
 }
 html.jdx.jdx-flix.jdx-scrolled:not(.transparentDocument) .MuiAppBar-root:not(#jdx-flix-x)::before { opacity: 1; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) { min-height: 56px; padding-left: calc(var(--fx-rail-x) + 6px) !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before,
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before,
 html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before {
   content: "";
@@ -2661,6 +2662,7 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root:has(.MuiAvatar-root) { order: -1; margin-left: 0 !important; margin-right: 8px; }
 /* schmales Fenster: nur das Symbol, damit es Profil und Knöpfe nicht überdeckt */
 @media (max-width: 900px) {
+  html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before,
   html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before,
   html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before { width: 44px; background-size: auto 100%, 0 0 !important; -webkit-mask: none; mask: none; }
 }
@@ -5162,6 +5164,10 @@ html.jdx .alphaPicker-fixed-right {
   display: flex !important; flex-direction: row !important; align-items: center !important;
   background: none !important; box-shadow: none !important; z-index: 1300; opacity: 0.8;
 }
+/* Fade: Die Buchstaben liegen unter der zweiten Zeile der Kopfleiste: Deren freie Fläche der Kopfleiste lässt Klicks durch,
+   nur ihre Knöpfe fangen sie ab (sonst wären die Buchstaben zu sehen, aber nicht anklickbar) */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root) { pointer-events: none; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root > .MuiToolbar-root:first-child, html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root :is(button, a, input, [role="tab"]) { pointer-events: auto; }
 html.jdx .alphaPicker-fixed-right:hover { opacity: 1; }
 html.jdx .alphaPicker-fixed-right > .MuiPaper-root { background: none !important; box-shadow: none !important; }
 html.jdx .alphaPicker-fixed-right .MuiToggleButtonGroup-root { flex-direction: row !important; flex-wrap: nowrap; }
@@ -5390,3 +5396,429 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .itemDetailPage .detailPagePrimaryC
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .itemsContainer:not(.vertical-list) > .card { pointer-events: auto; }
+
+/* ==========================================================================================================
+   Design „Fade“ (ab 2.20.0-beta.62)
+   Alles steht in einzelnen Glasblöcken; die Farbe kommt aus dem gezeigten Titel (#jdx-mood, siehe jellydrax.js).
+   Der Grund ist schon weich gezeichnet, deshalb genügt den Blöcken eine durchscheinende Fläche. Echte Unschärfe
+   (backdrop-filter) haben nur die schwebenden Teile: Navigation, Menüs und die Leiste des Players.
+   ========================================================================================================== */
+html.jdx.jdx-fade {
+  --fd-pad: 44px;
+  --fd-gap: 14px;
+  --fd-r: 18px;
+  --fd-block: linear-gradient(155deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.09));
+  --fd-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  --fd-float: rgba(62, 72, 88, 0.52);
+  --fd-blur: blur(26px) saturate(1.4);
+  --fd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --jdx-played: #1faa4a;
+  --fx-drax: #b9ccff;
+  --jdx-block-bg: transparent;
+  --jdx-block-shadow: none;
+  --jdx-glass-bg: rgba(255, 255, 255, 0.12);
+  --jdx-glass-bg-strong: rgba(255, 255, 255, 0.14);
+  --jdx-glass-border: rgba(255, 255, 255, 0.2);
+  --jdx-glass-blur: none;
+}
+@media (max-width: 1000px) { html.jdx.jdx-fade { --fd-pad: 22px; } }
+
+/* ---- Hintergrund ---- */
+#jdx-mood { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#jdx-mood canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.1s ease; }
+#jdx-mood canvas.is-on { opacity: 1; }
+html.jdx.jdx-reduce-motion #jdx-mood canvas { transition: none; }
+html.transparentDocument #jdx-mood { display: none; }
+html.jdx.jdx-fade:not(.transparentDocument) { background: radial-gradient(90% 80% at 18% 0%, rgba(70, 98, 150, 0.42), transparent 70%), radial-gradient(80% 70% at 88% 100%, rgba(112, 78, 128, 0.34), transparent 70%), #0b111a fixed !important; }
+html.jdx.jdx-fade:not(.transparentDocument) :is(body, #reactRoot, .backgroundContainer, .skinBody, .mainAnimatedPages) { background: transparent !important; }
+html.jdx.jdx-fade .backdropContainer { display: none !important; }
+
+/* ---- Kopfleiste: Logo links, Navigation als schwebende Leiste in der Mitte, Symbole und Profil rechts ---- */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:not(#jdx-x) { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; }
+/* die allgemeine Unschärfe-Schicht der Kopfleiste läge über den Buchstaben */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root::after { display: none !important; }
+/* beim Scrollen läuft der Inhalt unter einen weichen Schatten statt unter das Logo */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root::before { content: ""; position: absolute; inset: 0 0 auto !important; width: auto !important; height: calc(100% + 26px) !important; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; background: linear-gradient(rgba(9, 14, 23, 0.88) 35%, rgba(9, 14, 23, 0)); }
+html.jdx.jdx-fade.jdx-scrolled:not(.transparentDocument) .MuiAppBar-root::before { opacity: 1; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root)::before { background: linear-gradient(rgba(9, 14, 23, 0.94) 72%, rgba(9, 14, 23, 0)); }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) {
+  position: relative; display: flex; flex-wrap: nowrap !important; align-items: center; gap: 8px;
+  min-height: 74px; padding: 0 14px 0 var(--fd-pad) !important;
+}
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before { order: -2; flex: 0 0 auto; margin: 0 0 0 -6px; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::after {
+  content: "BETA"; order: -1; flex: 0 0 auto; margin: 0 auto 0 4px; transform: translateY(-8px);
+  padding: 1px 5px; border-radius: 4px; background: #facc15; color: #111; font: 800 0.6rem/1.4 var(--jdx-font); letter-spacing: 0.08em; pointer-events: none;
+}
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  flex: 0 0 auto !important; display: flex; gap: 2px; margin: 0 !important; padding: 5px; max-width: 56vw;
+  overflow-x: auto; scrollbar-width: none; border-radius: 999px;
+  background: var(--fd-float); -webkit-backdrop-filter: var(--fd-blur); backdrop-filter: var(--fd-blur);
+  box-shadow: var(--fd-edge), 0 18px 44px -18px #000;
+}
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root {
+  flex: 0 0 auto; min-width: 46px; height: 40px; margin: 0 !important; padding: 0 12px !important; border-radius: 999px !important;
+  color: #e4e9ef !important; background: transparent !important; box-shadow: none !important;
+  font: 600 0 var(--jdx-font) !important; text-transform: none !important; transition: background-color 0.15s ease;
+}
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:hover { background: rgba(255, 255, 255, 0.14) !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root .MuiButton-startIcon { display: inline-flex !important; margin: 0 !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root .MuiButton-startIcon :is(svg, .material-icons) { width: 21px; height: 21px; font-size: 21px; }
+/* aktiver Bereich: weiß mit Namen */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-colorPrimary, .jdx-nav-active) { gap: 8px; padding: 0 16px 0 13px !important; font-size: 0.9rem !important; color: #10151d !important; background: #fff !important; }
+/* erster Knopf (Servername): Haus und „Start“ */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child { font-size: 0 !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child .MuiButton-startIcon { display: none !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child::before { content: "home"; font: normal 22px/1 "Material Icons"; -webkit-font-feature-settings: "liga"; font-feature-settings: "liga"; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-nav-active:first-child::after { content: "Start"; position: static; display: block; align-self: center; width: auto; height: auto; margin: 0; padding: 0; transform: none; font-size: 0.9rem; line-height: 1; opacity: 1; background: none; }
+.jdx-rail-tip.is-below { transform: translate(-50%, 0); border-radius: 10px; animation-name: jdx-tip-below; }
+@keyframes jdx-tip-below { from { opacity: 0; transform: translate(-50%, -4px); } }
+/* Symbole und Profil rechts */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root { flex: 0 0 auto !important; display: flex; gap: 6px; margin: 0 !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)) { width: 40px; height: 40px; padding: 0 !important; margin: 0 !important; border-radius: 50%; color: #fff !important; background: rgba(255, 255, 255, 0.13) !important; box-shadow: var(--fd-edge); transition: background-color 0.15s ease; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)):hover { background: rgba(255, 255, 255, 0.26) !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn) svg { width: 21px; height: 21px; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiIconButton-root:has(> .MuiAvatar-root) { padding: 0 !important; margin: 0 !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiAvatar-root { width: 40px; height: 40px; background: linear-gradient(140deg, #6d86a3, #2f3f55); color: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.45); }
+/* Fensterknöpfe im Fluss ganz rechts */
+html.jdx-frameless.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .jdx-winctl { position: static; order: 99; height: auto; margin: 0 0 0 8px; gap: 2px; color: #fff; }
+html.jdx-frameless.jdx-fade .MuiAppBar-root .jdx-winctl button { width: 40px; height: 34px; border-radius: 9px; background: transparent; color: #e4e9ef; }
+html.jdx-frameless.jdx-fade .MuiAppBar-root .jdx-winctl button:hover { background: rgba(255, 255, 255, 0.16); }
+html.jdx-frameless.jdx-fade .MuiAppBar-root .jdx-winctl .jdx-win-close:hover { background: #c42b1c; color: #fff; }
+
+/* ---- zweite Zeile (Bibliotheken): Titel, Anzahl und Symbole ohne Leiste direkt auf dem Grund ---- */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root { min-height: 50px !important; padding: 0 var(--fd-pad) 8px !important; gap: 10px; background: none; color: #fff; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiTouchRipple-root { display: none; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root :is(.MuiButton-root, .MuiIconButton-root, .MuiTab-root) { min-height: 0; height: 38px; color: #fff !important; background: transparent !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; text-transform: none !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root :is(.MuiButton-root, .MuiIconButton-root, .MuiTab-root):hover { background: rgba(255, 255, 255, 0.16) !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .Mui-selected { color: #10151d !important; background: #fff !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root { margin-left: -14px; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root .MuiTypography-root { font: 650 1.6rem/1 var(--jdx-font) !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-root { gap: 2px; padding: 3px; border-radius: 999px; box-shadow: var(--fd-edge) !important; background: rgba(255, 255, 255, 0.13) !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiButtonGroup-root .MuiButton-root { min-width: 40px; height: 34px; padding: 0 9px !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .MuiToolbar-root .MuiChip-root { color: var(--jdx-muted); background: rgba(255, 255, 255, 0.13) !important; }
+html.jdx.jdx-fade .MuiTabs-indicator { display: none; }
+
+/* Buchstabenleiste mittig in derselben Zeile */
+html.jdx.jdx-fade .alphaPicker-fixed-right { top: -53px !important; left: 50% !important; transform: translateX(-50%) !important; height: 38px !important; padding: 0 8px !important; border-radius: 999px; background: rgba(255, 255, 255, 0.13) !important; box-shadow: var(--fd-edge) !important; opacity: 1; }
+html.jdx.jdx-fade .alphaPicker-fixed-right .MuiToggleButton-root { width: 21px !important; height: 26px !important; padding: 0 !important; font-size: 11.5px !important; color: #dfe5ec !important; border-radius: 999px !important; }
+html.jdx.jdx-fade .alphaPicker-fixed-right .MuiToggleButton-root:hover { background: rgba(255, 255, 255, 0.22) !important; }
+html.jdx.jdx-fade .alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected { color: #10151d !important; background: #fff !important; }
+@media (max-width: 1280px) { html.jdx.jdx-fade .alphaPicker-fixed-right .MuiToggleButton-root { width: 15px !important; font-size: 10px !important; } }
+
+/* ---- Reihen: Überschrift, darunter Kartenblöcke; Platz ringsum für das Anheben beim Überfahren ---- */
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .sectionTitle { margin: 0 !important; font: 600 1.18rem/1.25 var(--jdx-font) !important; letter-spacing: 0; color: #fff !important; }
+html.jdx.jdx-fade :is(#homeTab, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller, > .jdx-cont-holder) { position: relative; min-width: 0; margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade :is(#homeTab, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller, > .jdx-cont-holder) > :is(.sectionTitleContainer, .sectionTitle) { display: flex; align-items: center; gap: 8px; min-height: 34px; margin: 0 0 8px !important; padding: 0 !important; }
+html.jdx.jdx-fade .sectionTitleTextButton { margin: 0 !important; padding: 0 !important; color: #fff !important; }
+html.jdx.jdx-fade #homeTab .sectionTitle[data-jdx-short] { font-size: 0 !important; }
+html.jdx.jdx-fade #homeTab .sectionTitle[data-jdx-short]::before { content: attr(data-jdx-short); font-size: 1.18rem; }
+html.jdx.jdx-fade :is(#homeTab, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .emby-scroller { margin: -14px -16px -18px !important; padding: 14px 16px 18px !important; }
+html.jdx.jdx-fade :is(#homeTab, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .emby-scroller > .itemsContainer { display: flex; gap: var(--fd-gap); margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade #homeTab .verticalSection:not(.jdx-noscroll) > .emby-scroller { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 56px), transparent calc(100% - 6px)); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 56px), transparent calc(100% - 6px)); }
+html.jdx.jdx-fade .verticalSection:has(.card:hover) { z-index: 5; }
+html.jdx.jdx-fade #jdx-continue { overflow: visible; }
+/* Pfeile: klein und rund, rechts neben der Überschrift */
+html.jdx.jdx-fade .verticalSection > .emby-scrollbuttons { top: 0; right: 0; height: 34px; margin: 0 !important; padding: 0 !important; gap: 6px; align-items: center; }
+html.jdx.jdx-fade .jdx-genre-arrows { gap: 6px; padding: 0; }
+html.jdx.jdx-fade .jdx-cont-arrows { margin-right: 0; }
+html.jdx.jdx-fade :is(.verticalSection > .emby-scrollbuttons .emby-scrollbuttons-button, .jdx-genre-arrows button) { width: 32px !important; height: 32px !important; min-width: 0; margin: 0 !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; border: 0 !important; border-radius: 50% !important; color: #fff !important; background: rgba(255, 255, 255, 0.14) !important; box-shadow: var(--fd-edge) !important; }
+html.jdx.jdx-fade :is(.verticalSection > .emby-scrollbuttons .emby-scrollbuttons-button, .jdx-genre-arrows button):hover { background: rgba(255, 255, 255, 0.3) !important; }
+html.jdx.jdx-fade .verticalSection > .emby-scrollbuttons .emby-scrollbuttons-button:is(.hide, [disabled]) { display: none; }
+html.jdx.jdx-fade :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) .material-icons { font-size: 21px; }
+html.jdx.jdx-fade .jdx-seg { background: rgba(255, 255, 255, 0.13); }
+html.jdx.jdx-fade .jdx-seg button.is-active { color: #10151d; background: #fff; }
+
+/* ---- Karten als Blöcke ---- */
+html.jdx.jdx-fade :is(#homeTab, .searchResults, .itemDetailPage .detailPageSecondaryContainer, .itemsContainer.vertical-wrap) .card:not(.jdx-top-card) { margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardBox {
+  position: relative; box-sizing: border-box; display: flex; flex-direction: column; height: 100%;
+  margin: 0 !important; padding: 10px 10px 11px !important; border: 0 !important; border-radius: var(--fd-r) !important;
+  background: var(--fd-block) !important; box-shadow: var(--fd-edge) !important;
+}
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) .cardScalable { flex: 0 0 auto; border: 0 !important; border-radius: 11px !important; overflow: hidden; box-shadow: none !important; background: rgba(0, 0, 0, 0.18) !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card) :is(.cardImageContainer, .cardContent, .blurhash-canvas, .cardOverlayContainer, .cardPadder) { border-radius: 11px !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.cardText, .cardFooter) { margin: 0 !important; padding: 0 2px !important; text-align: left !important; justify-content: flex-start !important; background: none !important; color: var(--jdx-muted) !important; font-size: 0.8rem; line-height: 1.4; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .cardText :is(a, button, bdi) { padding: 0 !important; text-align: left !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .cardText-first { margin-top: 8px !important; font-weight: 600; font-size: 0.9rem; color: #fff !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .cardText-first :is(a, button, bdi) { color: #fff !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .cardBox[data-jdx-rate]::after { content: "★ " attr(data-jdx-rate); margin: auto 2px 0; padding-top: 4px; font: 600 0.78rem/1.3 var(--jdx-font); color: #f5c518; }
+/* Fortschritt weiß, unter dem Bildrand */
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .innerCardFooter { padding: 0 8px 8px !important; background: none !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .itemProgressBar { height: 5px !important; border-radius: 5px; overflow: hidden; background: rgba(0, 0, 0, 0.5) !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .itemProgressBarForeground { border-radius: 5px; background: #fff !important; }
+/* Marken bündig oben rechts: gesehen grün, sonst Zahl der ungesehenen Folgen */
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .cardIndicators { top: 0 !important; right: 0 !important; left: auto !important; margin: 0 !important; padding: 0 !important; gap: 0; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .cardIndicators :is(.indicator, .countIndicator, .playedIndicator) { box-sizing: border-box; min-width: 28px !important; width: auto !important; height: 28px !important; margin: 0 !important; padding: 0 6px !important; display: flex; align-items: center; justify-content: center; font: 700 0.8rem/1 var(--jdx-font); color: #fff !important; background: rgba(16, 21, 29, 0.86) !important; border-radius: 0 11px 0 11px !important; box-shadow: none !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .playedIndicator { background: var(--jdx-played) !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .cardIndicators .indicatorIcon { font-size: 19px !important; color: #fff !important; }
+/* Knöpfe auf dem Bild: Abspielen fast durchsichtig, Gesehen und Favorit klein unten rechts, ohne Drei-Punkte-Menü */
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer { background: none !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayFab-primary { inset: 0 !important; margin: auto !important; width: 46px !important; height: 46px !important; padding: 0 !important; color: #fff !important; background: rgba(0, 0, 0, 0.1) !important; border-radius: 50% !important; box-shadow: none !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer > .cardOverlayFab-primary:hover { background: rgba(0, 0, 0, 0.3) !important; transform: none; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayContainer .material-icons { filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7)); }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .cardOverlayButton-br { right: 6px !important; bottom: 6px !important; display: flex !important; gap: 4px; padding: 0 !important; width: auto; height: auto; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card:has(.itemProgressBar) :is(.cardOverlayButton-br, .jdx-played-btn) { bottom: 18px !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.cardOverlayButton-br > .cardOverlayButton, .jdx-played-btn) { width: 30px !important; height: 30px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; color: #fff !important; background: rgba(16, 21, 29, 0.72) !important; border-radius: 50% !important; box-shadow: none !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.cardOverlayButton-br > .cardOverlayButton, .jdx-played-btn):hover { background: #10151d !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.cardOverlayButton-br > .cardOverlayButton, .jdx-played-btn) .material-icons { font-size: 18px !important; color: #fff !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.playstatebutton-icon-played, .jdx-played-btn.is-played .material-icons) { color: #58d683 !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .ratingbutton-icon-withrating { color: #ff6b81 !important; }
+html.jdx.jdx-fade .card .cardOverlayContainer .cardOverlayButton[data-action="menu"] { display: none !important; }
+
+/* „Anheben“ bewegt hier den ganzen Block, nicht nur das Bild darin */
+html.jdx.jdx-fade[data-jdx-hover="lift"] .card:hover .cardScalable { transform: none; }
+html.jdx.jdx-fade[data-jdx-hover="lift"] .card .cardBox { transition: transform calc(0.28s * var(--jdx-speed, 1)) var(--fd-ease); }
+html.jdx.jdx-fade[data-jdx-hover="lift"] .card:hover .cardBox { transform: translateY(-4px); }
+/* Hover „Lichtschein“ (in allen Designs wählbar): heller Rahmen, Licht folgt der Maus, die Karte wächst leicht */
+html.jdx[data-jdx-hover="glow"] .card { transition: transform calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1); }
+html.jdx[data-jdx-hover="glow"] .card:hover { position: relative; z-index: 4; transform: scale(1.045); }
+html.jdx[data-jdx-hover="glow"] .card .cardBox { position: relative; }
+html.jdx[data-jdx-hover="glow"] .card .cardBox::before { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity calc(0.2s * var(--jdx-speed, 1)) ease; background: radial-gradient(200px 200px at var(--jdx-gx, 50%) var(--jdx-gy, 30%), rgba(255, 255, 255, 0.3), transparent 70%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.92); }
+html.jdx[data-jdx-hover="glow"] .card:is(:hover, :focus-within) .cardBox::before { opacity: 1; }
+html.jdx[data-jdx-hover="glow"] .card .cardBox > * { position: relative; }
+html.jdx.jdx-reduce-motion[data-jdx-hover="glow"] .card:hover { transform: none; }
+
+/* ---- Startseite: zwei Spalten. Jellyfins Behälter lösen sich auf (display: contents), damit Media Bar, Weiterschauen
+   und alle Reihen nebeneinander im selben Raster stehen ---- */
+html.jdx.jdx-fade #homeTab.is-active { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); grid-auto-flow: row dense; gap: 24px 28px; align-items: start; padding: 8px var(--fd-pad) 40px !important; box-sizing: border-box; }
+html.jdx.jdx-fade #homeTab.is-active :is(.sections, #jdx-genres, #jdx-top10.jdx-top-rows, .sections > div:not(.verticalSection)):not(.hide) { display: contents; }
+html.jdx.jdx-fade #homeTab .verticalSection:is(.jdx-latest-empty, .jdx-latest-merged, .jdx-merged-away, .hide, :not(:has(.card, .jdx-genre-placeholder))) { display: none; }
+/* Titel der neuen Filme und Serien: im Fade-Block unter dem Bild (die Vorgabe im eigenen CSS blendet sie sonst aus) */
+html.jdx.jdx-fade #homeTab .verticalSection[data-jdx-kind="latest"]:not(.jdx-notitles) .card .cardText { display: block !important; }
+/* die Bibliotheken stehen schon in der Navigation */
+html.jdx.jdx-fade #homeTab .verticalSection:is([data-jdx-kind="libraries"], :has(.homeLibraryButton)) { display: none; }
+html.jdx.jdx-fade #homeTab #jdx-top10.jdx-top-duo, html.jdx.jdx-fade #homeTab .jdx-mb:not([data-style="block"]) { grid-column: 1 / -1; margin: 0; border-radius: var(--fd-r); }
+html.jdx.jdx-fade #homeTab .card { flex: 0 0 auto; width: var(--fd-cw) !important; }
+html.jdx.jdx-fade #homeTab .verticalSection { --fd-cw: clamp(140px, 10.8vw, 212px); }
+html.jdx.jdx-fade #homeTab .verticalSection[data-jdx-size="small"] { --fd-cw: clamp(116px, 8.4vw, 166px); }
+html.jdx.jdx-fade #homeTab .verticalSection[data-jdx-size="large"] { --fd-cw: clamp(172px, 13.4vw, 262px); }
+html.jdx.jdx-fade #homeTab .card:is(.overflowBackdropCard, .backdropCard) { width: calc(var(--fd-cw) * 1.7) !important; }
+html.jdx.jdx-fade #homeTab .card.overflowSquareCard { width: calc(var(--fd-cw) * 1.08) !important; }
+/* Poster klappt auf (Einstellung): das Bild geht in das Breitbild über, die Karte wird breiter */
+html.jdx.jdx-fade-expand #homeTab .card.overflowPortraitCard { transition: transform 0.22s var(--fd-ease), width 0.34s var(--fd-ease); }
+html.jdx.jdx-fade-expand #homeTab .card.overflowPortraitCard .cardScalable { height: calc((var(--fd-cw) - 20px) * 1.5); }
+html.jdx.jdx-fade-expand #homeTab .card.overflowPortraitCard .cardPadder { padding: 0; height: 100%; }
+html.jdx.jdx-fade-expand #homeTab .card.overflowPortraitCard .cardImageContainer::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--jdx-wide, none) center / cover; opacity: 0; transition: opacity 0.3s ease; }
+html.jdx.jdx-fade-expand #homeTab .card.overflowPortraitCard:hover { width: calc(var(--fd-cw) * 2.1) !important; transition-delay: 0s, 0.3s; }
+html.jdx.jdx-fade-expand #homeTab .card.overflowPortraitCard:hover .cardImageContainer::after { opacity: 1; transition-delay: 0.3s; }
+/* Rangzahl der Top 10 */
+html.jdx.jdx-fade .jdx-top-row .jdx-top-sub { color: var(--jdx-muted); font-size: 0.8rem; }
+html.jdx.jdx-fade .jdx-top-rank-badge { position: absolute; left: 0; bottom: 0; z-index: 3; min-width: 36px; height: 36px; padding: 0 9px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font: 800 1.15rem/1 var(--jdx-font); color: #10151d; background: #fff; border-radius: 0 11px 0 0; pointer-events: none; }
+@media (max-width: 1180px) { html.jdx.jdx-fade #homeTab.is-active { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Media Bar, Stil „Block“: links das Bild, rechts Titel, Angaben und Knöpfe ---- */
+.jdx-mb[data-style="block"] { height: 320px; min-height: 320px; margin: 0 0 1.4em; border-radius: 18px; background: linear-gradient(155deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.09)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+.jdx-mb[data-style="block"][data-height="small"] { height: 270px; min-height: 270px; }
+.jdx-mb[data-style="block"]:is([data-height="large"], [data-height="full"]) { height: 390px; min-height: 390px; }
+.jdx-mb[data-style="block"] .jdx-mb-stage { perspective: none; container-type: size; }
+.jdx-mb[data-style="block"] .jdx-slide { overflow: visible; }
+.jdx-mb[data-style="block"] .jdx-slide-media { inset: 14px auto 14px 14px; width: 52%; border-radius: 11px; overflow: hidden; }
+.jdx-mb[data-style="block"] .jdx-slide-img { background-position: center; }
+.jdx-mb[data-style="block"] .jdx-slide-shade { display: none; }
+.jdx-mb[data-style="block"] .jdx-slide-body { left: calc(52% + 34px); right: 20px; top: 46px; bottom: 18px; max-width: none; gap: 0.6em; }
+.jdx-mb[data-style="block"] .jdx-title-logo { max-height: 76px; max-width: 100%; }
+.jdx-mb[data-style="block"] .jdx-title-text { font-size: clamp(1.35rem, 1.9vw, 2rem); font-weight: 650; line-height: 1.12; text-shadow: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.jdx-mb[data-style="block"] :is(.jdx-tagline, .jdx-genres) { display: none; }
+.jdx-mb[data-style="block"] .jdx-meta { gap: 0.35em 0.7em; font-size: 0.85rem; text-shadow: none; }
+.jdx-mb[data-style="block"] .jdx-overview { font-size: 0.9rem; line-height: 1.45; text-shadow: none; }
+.jdx-mb[data-style="block"] .jdx-actions { margin-top: auto; gap: 8px; flex-wrap: nowrap; }
+.jdx-mb[data-style="block"] .jdx-btn { flex: 0 0 auto; height: 42px; min-width: 42px; padding: 0 17px; border: 0 !important; border-radius: 999px !important; white-space: nowrap; font-size: 0.92rem; color: #fff; background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); transform: none; }
+.jdx-mb[data-style="block"] .jdx-btn:hover { background: rgba(255, 255, 255, 0.3); }
+.jdx-mb[data-style="block"] .jdx-btn-primary { color: #10151d !important; background: #fff !important; }
+.jdx-mb[data-style="block"] .jdx-btn-icon { padding: 0; justify-content: center; }
+.jdx-mb[data-style="block"] .jdx-btn.is-fav { color: #ff6b81; }
+.jdx-mb[data-style="block"] .jdx-mb-ind { left: auto; right: 22px; top: 20px; bottom: auto; transform: none; max-width: 42%; }
+.jdx-mb[data-style="block"] .jdx-mb-nav { top: auto; bottom: 26px; width: 32px; height: 32px; padding: 0; border-radius: 50%; transform: none; opacity: 0; transition: opacity 0.2s ease; background: rgba(16, 21, 29, 0.6); }
+.jdx-mb[data-style="block"]:hover .jdx-mb-nav { opacity: 1; }
+.jdx-mb[data-style="block"] .jdx-mb-prev { left: 26px; right: auto; }
+.jdx-mb[data-style="block"] .jdx-mb-next { left: 64px; right: auto; }
+html.jdx.jdx-fade #homeTab .jdx-mb[data-style="block"] { height: auto; margin: 42px 0 0; align-self: stretch; overflow: visible; isolation: isolate; }
+html.jdx.jdx-fade #homeTab .jdx-mb[data-style="block"]:has(+ .sections #jdx-continue[data-cont="stacked"]) .jdx-mb-ind { top: auto; bottom: 34px; }
+html.jdx.jdx-fade #homeTab .jdx-mb[data-style="block"]::before { content: "Im Rampenlicht"; position: absolute; left: 0; top: -42px; height: 34px; display: flex; align-items: center; font: 600 1.18rem/1.25 var(--jdx-font); }
+@media (max-width: 720px) { .jdx-mb[data-style="block"] .jdx-overview, .jdx-mb[data-style="block"] .jdx-btn:not(.jdx-btn-primary, .jdx-btn-icon) { display: none; } }
+/* „Mehr Infos“ nur mit Text, wenn Platz ist */
+@container (max-width: 860px) { .jdx-mb[data-style="block"] .jdx-btn:not(.jdx-btn-primary, .jdx-btn-icon) { width: 42px; padding: 0; justify-content: center; gap: 0; font-size: 0; } .jdx-mb[data-style="block"] .jdx-btn .material-icons { font-size: 21px; } }
+/* hoher Block (rechts stehen zwei Reihen): Bild oben in voller Breite, Angaben darunter */
+@container (max-aspect-ratio: 13/10) {
+  .jdx-mb[data-style="block"] .jdx-slide-media { inset: 14px 14px auto; width: auto; height: 54%; }
+  .jdx-mb[data-style="block"] .jdx-slide-img { background-position: center 25%; }
+  .jdx-mb[data-style="block"] .jdx-slide-body { left: 24px; right: 24px; top: calc(54% + 30px); }
+  .jdx-mb[data-style="block"] .jdx-overview { -webkit-line-clamp: 2; }
+}
+/* Weiterschauen so hoch wie die Media Bar: das Bild füllt den freien Platz */
+@media (min-width: 1181px) {
+  html.jdx.jdx-fade #homeTab #jdx-continue:is([data-cont="mixed"], [data-cont="tabs"]) { align-self: stretch; display: flex; flex-direction: column; }
+  html.jdx.jdx-fade #homeTab #jdx-continue:is([data-cont="mixed"], [data-cont="tabs"]) :is(.jdx-cont-holder, .emby-scroller) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  html.jdx.jdx-fade #homeTab #jdx-continue:is([data-cont="mixed"], [data-cont="tabs"]) .itemsContainer { flex: 1 1 auto; align-items: stretch; }
+  html.jdx.jdx-fade #homeTab #jdx-continue:is([data-cont="mixed"], [data-cont="tabs"]) .cardScalable { flex: 1 1 auto; }
+}
+
+/* ---- Suche und Favoriten: Reihen mit Seitenrand ---- */
+html.jdx.jdx-fade :is(.searchResults, #favoritesTab) { box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; padding: 8px var(--fd-pad) 40px !important; }
+html.jdx.jdx-fade #favoritesTab:not(.is-active) { display: none; }
+html.jdx.jdx-fade :is(.searchResults, #favoritesTab) .verticalSection:not(:has(.card)) { display: none; }
+html.jdx.jdx-fade :is(.searchResults, #favoritesTab) .card { --fd-cw: clamp(140px, 10.8vw, 212px); flex: 0 0 auto; width: var(--fd-cw) !important; }
+html.jdx.jdx-fade :is(.searchResults, #favoritesTab) .card:is(.overflowBackdropCard, .backdropCard) { width: calc(var(--fd-cw) * 1.7) !important; }
+/* ---- Bibliotheken: Raster aus Blöcken ---- */
+html.jdx.jdx-fade .libraryPage:not(.itemDetailPage, .homePage) .itemsContainer.vertical-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--fd-gap); padding: 6px var(--fd-pad) 40px !important; margin: 0 !important; }
+html.jdx.jdx-fade .libraryPage:not(.itemDetailPage, .homePage) .itemsContainer.vertical-wrap:has(> :is(.backdropCard, .overflowBackdropCard, .smallBackdropCard)) { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+html.jdx.jdx-fade .libraryPage:not(.itemDetailPage, .homePage) .itemsContainer.vertical-wrap > .card { width: auto !important; }
+
+/* ---- Filmseite: Plakat, Angaben, Handlung und Auswahl als eigene Blöcke in drei Spalten. Jellyfins Zwischenbehälter
+   lösen sich auf (display: contents), damit ihre Teile einzeln im Raster stehen ---- */
+html.jdx.jdx-fade .itemDetailPage :is(.itemBackdrop, .detailLogo, .detailImageContainer.hide-desktop) { display: none !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPageWrapperContainer { margin: 0 !important; padding: 0 !important; background: none !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer {
+  display: grid !important; grid-template-columns: clamp(200px, 17.5vw, 300px) minmax(0, 1fr) minmax(0, 0.58fr); grid-template-rows: auto 1fr;
+  gap: var(--fd-gap); align-items: stretch; margin: 8px var(--fd-pad) 0 !important; padding: 0 !important; background: none !important;
+}
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer :is(.detailPagePrimaryContent, .detailPagePrimaryContent > .detailSection) { display: contents !important; }
+html.jdx.jdx-fade .itemDetailPage :is(.detailRibbon, .detailSectionContent, .trackSelections, .itemDetailsGroup):not(.hide) {
+  box-sizing: border-box; float: none; width: auto !important; max-width: none !important; height: auto; min-width: 0; margin: 0 !important; padding: 20px 22px !important;
+  border: 0 !important; border-radius: var(--fd-r) !important; background: var(--fd-block) !important; box-shadow: var(--fd-edge) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html.jdx.jdx-fade .itemDetailPage .itemDetailsGroup:not(:has(.detailsGroupItem)) { display: none !important; }
+/* Plakat über beide Zeilen */
+html.jdx.jdx-fade .itemDetailPage .detailImageContainer.hide-mobile { display: block; grid-column: 1; grid-row: 1 / span 2; position: static; width: 100% !important; max-width: none !important; margin: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailImageContainer.hide-mobile .card { display: block !important; position: static !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailImageContainer.hide-mobile .cardBox { height: auto !important; }
+html.jdx.jdx-fade .itemDetailPage.jdx-detail-noposter .detailImageContainer.hide-mobile { display: none; }
+html.jdx.jdx-fade .itemDetailPage.jdx-detail-noposter .detailPagePrimaryContainer { grid-template-columns: minmax(0, 1fr) minmax(0, 0.58fr); }
+/* Titel, Angaben, Knöpfe */
+html.jdx.jdx-fade .itemDetailPage .detailRibbon { grid-column: -3; grid-row: 1; position: static; display: flex !important; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 22px; min-height: 250px; color: #fff !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer:not(:has(.trackSelections:not(.hide))) .detailRibbon { grid-column: -3 / -1 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon .infoWrapper { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon .nameContainer { display: block !important; width: 100%; margin: 0 !important; text-align: left !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon .itemName { display: block !important; margin: 0 !important; text-align: left !important; font: 680 clamp(1.7rem, 2.7vw, 2.9rem)/1.08 var(--jdx-font) !important; letter-spacing: -0.01em; color: #fff !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon .parentName a { display: inline !important; padding: 0 !important; margin: 0 !important; font: inherit !important; text-align: left !important; color: inherit !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon .itemName.subtitle, html.jdx.jdx-fade .itemDetailPage .detailRibbon .itemName.subtitle bdi { margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon h1.parentName { display: block !important; margin: 0 0 6px !important; text-align: left !important; font: 680 clamp(1.7rem, 2.7vw, 2.9rem)/1.08 var(--jdx-font) !important; letter-spacing: -0.01em; color: #fff !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon :is(.parentName:not(h1), h3.itemName, h4.itemName, .originalTitle) { font-size: 1.05rem !important; font-weight: 500 !important; color: var(--jdx-muted) !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon :is(.itemMiscInfo, .jdx-detail-ratings, .jdx-detail-genres) { justify-content: flex-start !important; flex-wrap: wrap; margin: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon .itemMiscInfo { gap: 6px 16px; color: #e3e8ee !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon .itemMiscInfo > * { margin: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailRibbon .mediaInfoOfficialRating { height: auto; font-size: 0.85rem; line-height: 1.5; padding: 1px 8px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.18); }
+html.jdx.jdx-fade .itemDetailPage .jdx-detail-genres { display: flex; gap: 6px; }
+html.jdx.jdx-fade .itemDetailPage .jdx-detail-genre { padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; text-decoration: none; color: #fff !important; background: rgba(255, 255, 255, 0.15); }
+html.jdx.jdx-fade .itemDetailPage .jdx-detail-genre:hover { background: rgba(255, 255, 255, 0.3); }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons { display: flex !important; flex-wrap: wrap; justify-content: flex-start !important; gap: 9px; margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton { box-sizing: border-box; width: 46px; height: 46px; min-width: 0; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; color: #fff !important; background: rgba(255, 255, 255, 0.15) !important; box-shadow: var(--fd-edge) !important; transition: background-color 0.15s ease; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton:hover { background: rgba(255, 255, 255, 0.3) !important; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton :is(.detailButton-content, .detailButton-icon) { margin: 0 !important; padding: 0 !important; color: inherit !important; background: none !important; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton :is(.playstatebutton-icon-played) { color: #58d683 !important; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton .ratingbutton-icon-withrating { color: #ff6b81 !important; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton.btnPlay { display: inline-flex !important; flex-direction: row !important; align-items: center; justify-content: center; gap: 8px; width: auto; padding: 0 22px 0 17px !important; border-radius: 999px !important; color: #10151d !important; background: #fff !important; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton.btnPlay.hide { display: none !important; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton.btnPlay::after { content: attr(data-jdx-label); position: static; width: auto; height: auto; margin: 0; transform: none; opacity: 1; background: none; font: 600 0.98rem/1 var(--jdx-font); color: #10151d; }
+html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton.btnPlay .detailButton-text { display: none !important; }
+/* Ton, Untertitel, Version */
+html.jdx.jdx-fade .itemDetailPage .trackSelections:not(.hide) { grid-column: -2 !important; grid-row: 1 !important; display: flex !important; flex-direction: column; justify-content: center; gap: 10px; }
+html.jdx.jdx-fade .itemDetailPage .trackSelections .selectContainer:not(.hide) { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .trackSelections .selectLabel { flex: 0 0 auto; margin: 0; }
+html.jdx.jdx-fade .itemDetailPage .trackSelections select { flex: 1 1 auto; width: 100% !important; min-width: 0; height: 40px; margin: 0; padding: 0 12px !important; }
+/* Handlung und Angaben */
+html.jdx.jdx-fade .itemDetailPage .detailSectionContent { grid-column: -3; grid-row: 2 !important; display: flex !important; flex-direction: column; gap: 10px; }
+html.jdx.jdx-fade .itemDetailPage .detailSectionContent > * { margin: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailSectionContent .tagline { font-size: 1.05rem; font-weight: 600; font-style: normal; color: #fff; }
+html.jdx.jdx-fade .itemDetailPage .detailSectionContent .overview { max-width: 72ch; font-size: 1rem; line-height: 1.55; color: #dfe5ec; }
+html.jdx.jdx-fade .itemDetailPage .itemDetailsGroup { grid-column: -2 !important; grid-row: 2; display: flex !important; flex-direction: column; justify-content: flex-start; gap: 10px; }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer:not(:has(.itemDetailsGroup .detailsGroupItem)) .detailSectionContent { grid-column: -3 / -1; }
+html.jdx.jdx-fade .itemDetailPage .detailsGroupItem { display: grid !important; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+html.jdx.jdx-fade .itemDetailPage .detailsGroupItem.jdx-dg-genres { display: none !important; }
+html.jdx.jdx-fade .itemDetailPage .itemDetailsGroup > div { border: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailsGroupItem .label { width: auto; min-width: 0; margin: 0; font-weight: 400; color: var(--jdx-muted) !important; }
+html.jdx.jdx-fade .itemDetailPage .detailsGroupItem .content { min-width: 0; color: #fff !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html.jdx.jdx-fade .itemDetailPage .detailsGroupItem .content a { color: #fff !important; opacity: 1; }
+/* „Als Nächstes“ und Ähnliches im oberen Bereich: eigene Zeile */
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContent .detailVerticalSection:not(.hide) { grid-column: 1 / -1; margin: 10px 0 0 !important; }
+/* darunter: Staffeln, Folgen, Besetzung, Ähnliche Titel */
+html.jdx.jdx-fade .itemDetailPage .detailPageSecondaryContainer { box-sizing: border-box; display: flex; flex-direction: column; gap: 26px; margin: 26px 0 0 !important; padding: 0 var(--fd-pad) 60px !important; background: none !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPageSecondaryContainer .verticalSection:not(.hide) { width: 100%; }
+html.jdx.jdx-fade .itemDetailPage .card { --fd-cw: clamp(140px, 10.8vw, 212px); }
+html.jdx.jdx-fade .itemDetailPage .detailPageSecondaryContainer .emby-scroller .card { flex: 0 0 auto; width: var(--fd-cw) !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPageSecondaryContainer .emby-scroller .card:is(.overflowBackdropCard, .backdropCard) { width: calc(var(--fd-cw) * 1.7) !important; }
+/* Besetzung: runde Bilder ohne Block */
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card.personCard .cardBox { padding: 6px !important; background: none !important; box-shadow: none !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card.personCard .cardPadder { padding-bottom: 100% !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card.personCard :is(.cardScalable, .cardImageContainer, .cardContent, .blurhash-canvas, .cardOverlayContainer, .cardPadder) { border-radius: 50% !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card.personCard .cardImageContainer { background-position: center 20%; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card.personCard :is(.cardText, .cardFooter), html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card.personCard .cardText :is(a, button, bdi) { text-align: center !important; justify-content: center !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPageSecondaryContainer .emby-scroller .card.personCard { width: 126px !important; }
+html.jdx.jdx-fade[data-jdx-hover="glow"] .card.personCard .cardBox::before { display: none; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer { grid-template-columns: 172px minmax(0, 1fr); grid-template-rows: none; }
+  html.jdx.jdx-fade .itemDetailPage .detailImageContainer.hide-mobile { grid-row: 1; }
+  html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer .detailRibbon:not(.hide) { grid-column: 2 !important; grid-row: 1 !important; }
+  html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer :is(.trackSelections, .detailSectionContent, .itemDetailsGroup):not(.hide) { grid-column: 1 / -1 !important; grid-row: auto !important; }
+  html.jdx.jdx-fade .itemDetailPage.jdx-detail-noposter .detailPagePrimaryContainer { grid-template-columns: minmax(0, 1fr); }
+  html.jdx.jdx-fade .itemDetailPage.jdx-detail-noposter .detailPagePrimaryContainer .detailRibbon:not(.hide) { grid-column: 1 !important; }
+}
+@media (max-width: 760px) {
+  html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer, html.jdx.jdx-fade .itemDetailPage.jdx-detail-noposter .detailPagePrimaryContainer { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer :is(.detailRibbon, .trackSelections, .detailSectionContent, .itemDetailsGroup):not(.hide) { grid-column: 1 !important; grid-row: auto !important; }
+  html.jdx.jdx-fade .itemDetailPage .detailImageContainer.hide-mobile { display: none; }
+}
+
+/* ---- Player: Bedienung als schwebender Block ---- */
+html.jdx.jdx-fade.jdx-player .videoOsdBottom { background: none !important; padding: 0 0 26px !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom::before { display: none !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .osdControls { box-sizing: border-box; flex: 0 1 1080px !important; flex-direction: column !important; width: min(1080px, calc(100vw - 48px)); max-width: calc(100vw - 48px); margin: 0 auto !important; padding: 14px 20px 12px !important; border: 0 !important; border-radius: 22px !important; background: var(--fd-float) !important; -webkit-backdrop-filter: var(--fd-blur); backdrop-filter: var(--fd-blur); box-shadow: var(--fd-edge), 0 18px 44px -18px #000 !important; }
+html.jdx.jdx-fade.jdx-player .skinHeader-withBackground.osdHeader { background: linear-gradient(rgba(0, 0, 0, 0.5), transparent) !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider-background-lower:not(.mdl-slider-background-lower-clear) { background: #fff !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider-background-upper { background: rgba(255, 255, 255, 0.3) !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider::-webkit-slider-thumb { background: #fff; box-shadow: none; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons { margin-top: 4px; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause { width: 48px; height: 48px; padding: 0 !important; margin: 0 8px !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light:not(.btnPause) { min-width: 38px; min-height: 38px; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .material-icons { font-size: 23px !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause .material-icons { font-size: 28px !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light { color: #fff !important; border-radius: 50% !important; transition: background-color 0.15s ease; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light:not(.btnPause):hover { background: rgba(255, 255, 255, 0.2) !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause { color: #10151d !important; background: #fff !important; box-shadow: none !important; }
+html.jdx.jdx-fade.jdx-player :is(.skip-button, .upNextDialog-button.btnStartNow) { border-radius: 999px !important; color: #10151d !important; background: #fff !important; }
+html.jdx.jdx-fade.jdx-player .upNextDialog { border-radius: var(--fd-r) !important; background: var(--fd-float) !important; -webkit-backdrop-filter: var(--fd-blur); backdrop-filter: var(--fd-blur); box-shadow: var(--fd-edge) !important; }
+/* Musikleiste am unteren Rand: ebenfalls als schwebender Block */
+html.jdx.jdx-fade .appfooter:has(.nowPlayingBar:not(.hide)) { background: none !important; padding: 0 0 16px; }
+html.jdx.jdx-fade .nowPlayingBar { width: min(980px, calc(100vw - 40px)); margin: 0 auto; border-radius: 20px; overflow: hidden; background: var(--fd-float) !important; -webkit-backdrop-filter: var(--fd-blur); backdrop-filter: var(--fd-blur); box-shadow: var(--fd-edge), 0 18px 44px -18px #000; }
+
+/* ---- Menüs, Dialoge und Felder ---- */
+html.jdx.jdx-fade :is(.MuiMenu-paper, .MuiPopover-paper, .dialog:not(.dialog-fullscreen), .actionSheet) { border: 0 !important; border-radius: 16px !important; color: #fff; background: rgba(36, 45, 58, 0.86) !important; -webkit-backdrop-filter: var(--fd-blur); backdrop-filter: var(--fd-blur); box-shadow: var(--fd-edge), 0 24px 60px -20px #000 !important; }
+html.jdx.jdx-fade :is(.MuiMenuItem-root, .actionSheetMenuItem) { border-radius: 10px !important; margin: 0 6px !important; }
+html.jdx.jdx-fade :is(.MuiMenuItem-root:is(:hover, .Mui-selected, .Mui-focusVisible), .actionSheetMenuItem:is(:hover, :focus-visible)) { background: rgba(255, 255, 255, 0.18) !important; }
+html.jdx.jdx-fade .dialog :is(.formDialogHeader, .formDialogFooter) { background: none !important; }
+html.jdx.jdx-fade :is(.emby-input, .emby-select, .emby-textarea) { color: #fff !important; background-color: rgba(255, 255, 255, 0.13) !important; border: 0 !important; border-radius: 11px !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24); }
+html.jdx.jdx-fade :is(.emby-input, .emby-select, .emby-textarea):focus { outline: none; box-shadow: inset 0 0 0 2px #fff; }
+html.jdx.jdx-fade .emby-select option { color: #fff; background: #242d3a; }
+html.jdx.jdx-fade :is(.mainAnimatedPage:not(#videoOsdPage), .dialogContainer) .emby-button.raised { border-radius: 999px !important; box-shadow: none !important; }
+html.jdx.jdx-fade :is(.mainAnimatedPage:not(#videoOsdPage), .dialogContainer) :is(.emby-button.raised, .button-submit).button-submit { color: #10151d !important; background: #fff !important; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .listItem { background: rgba(255, 255, 255, 0.1) !important; border: 0 !important; border-radius: 13px; margin-bottom: 6px; }
+html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .listItem:hover { background: rgba(255, 255, 255, 0.18) !important; }
+html.jdx.jdx-fade #jdx-settings .jdx-panel { background: rgba(26, 34, 46, 0.86); box-shadow: var(--fd-edge), 0 30px 80px -30px #000; }
+html.jdx.jdx-fade #jdx-settings nav button.is-active { color: #10151d; background: #fff; }
+html.jdx.jdx-fade #jdx-settings .jdx-switch input:checked + span { background: var(--jdx-played); }
+html.jdx.jdx-fade #jdx-settings .jdx-switch input:checked + span::after { background: #fff; }
+
+/* ---- Admin-Bereich ---- */
+html.jdx.jdx-fade body.dashboardDocument .MuiDrawer-paper { color: #fff; border: 0 !important; background: rgba(20, 27, 37, 0.62) !important; }
+html.jdx.jdx-fade body.dashboardDocument .MuiDrawer-paper .MuiListSubheader-root { background: none !important; color: var(--jdx-muted) !important; }
+html.jdx.jdx-fade body.dashboardDocument .MuiDrawer-paper .MuiListItemButton-root { margin: 1px 10px; border-radius: 12px; }
+html.jdx.jdx-fade body.dashboardDocument .MuiDrawer-paper .MuiListItemButton-root:hover { background: rgba(255, 255, 255, 0.12) !important; }
+html.jdx.jdx-fade body.dashboardDocument .MuiDrawer-paper .MuiListItemButton-root.Mui-selected { color: #10151d !important; background: #fff !important; }
+html.jdx.jdx-fade body.dashboardDocument .MuiDrawer-paper .MuiListItemButton-root.Mui-selected :is(.MuiListItemIcon-root, .MuiListItemText-primary, svg) { color: #10151d !important; }
+html.jdx.jdx-fade body.dashboardDocument .MuiDrawer-paper .MuiDivider-root { display: none; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiPaper-root:not(.MuiPaper-root .MuiPaper-root, .MuiAlert-root) { border: 0; border-radius: var(--fd-r) !important; background: var(--fd-block) !important; box-shadow: var(--fd-edge) !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiPaper-root :is(.MuiPaper-root, .MuiToolbar-root, .MuiTableContainer-root, .MuiTable-root, .MuiTableHead-root, .MuiTableCell-root) { background: transparent !important; box-shadow: none !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiList-root:not(.MuiPaper-root, .MuiPaper-root .MuiList-root, .MuiList-root .MuiList-root) { border-radius: var(--fd-r) !important; overflow: hidden; background: var(--fd-block) !important; box-shadow: var(--fd-edge); }
+html.jdx.jdx-fade body.dashboardDocument main .MuiListItemButton-root:hover { background: rgba(255, 255, 255, 0.1) !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiList-root .MuiAvatar-root { color: #fff; background: rgba(255, 255, 255, 0.2) !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiCardMedia-root:not([style*="url("]) { background: rgba(255, 255, 255, 0.1) !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiLinearProgress-root { border-radius: 99px; background: rgba(255, 255, 255, 0.2) !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiLinearProgress-bar { border-radius: 99px; background: #fff !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiTableCell-root { border-bottom-color: rgba(255, 255, 255, 0.12) !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiTableBody-root .MuiTableRow-root:hover > .MuiTableCell-root { background: rgba(255, 255, 255, 0.08) !important; }
+html.jdx.jdx-fade body.dashboardDocument main :is(.MuiFilledInput-root, .MuiOutlinedInput-root) { border-radius: 11px !important; background: rgba(255, 255, 255, 0.13) !important; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiFilledInput-root:is(::before, ::after) { display: none; }
+html.jdx.jdx-fade body.dashboardDocument main .MuiButton-contained { border-radius: 999px; box-shadow: none; text-transform: none; }
+/* Ende Design „Fade“ */

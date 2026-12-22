@@ -68,6 +68,13 @@
       bgImage: 'linear-gradient(#101418, #101418)',
       prevImage: ktPrev(['#2563eb', '#16a34a', '#db2777', '#ea580c', '#7c3aed']),
       bg: '#101418', surface: '#1b222a', surface2: '#252e38', text: '#ffffff', muted: '#9aa4ae', accent: '#2563eb', accent2: '#ffffff' },
+    // Fade (ab 2.20.0-beta.62): alles steht in einzelnen Glasblöcken, die Farbe des Hintergrunds kommt aus dem gerade
+    // gezeigten Titel (siehe „Stimmung“). Navigation als schwebende Leiste oben. CSS: html.jdx-fade
+    fade: { name: 'Fade', design: 'fade', variantName: 'Standard', fade: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(60vw 60vh at 18% 12%, #27406b 0, transparent 70%), radial-gradient(55vw 60vh at 74% 24%, #5b3a66 0, transparent 70%), radial-gradient(60vw 60vh at 62% 96%, #6b4a34 0, transparent 70%), linear-gradient(#0b111a, #0b111a)',
+      bg: '#0b111a', surface: '#1c2531', surface2: '#2a3542', text: '#ffffff', muted: '#c0c8d2', accent: '#ffffff', accent2: '#dfe6ee' }
   };
   // Vorschau der Kachel-Varianten: Mosaik aus Farbflächen (nur in den Auswahl-Kacheln der Einstellungen)
   function ktPrev(c) {
@@ -82,8 +89,11 @@
     flix: { name: 'Flix', desc: 'Glasfläche über weichen Farbflächen, Symbol-Leiste links, Media Bar „Duo“',
       variants: ['flix', 'flixdark', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' },
     kachel: { name: 'Kacheln', desc: 'Flache Farbkacheln ohne Rundung, Bibliotheken als bunte Kacheln neben der Media Bar',
-      variants: ['kachel'], def: 'kachel' }
+      variants: ['kachel'], def: 'kachel' },
+    fade: { name: 'Fade', desc: 'Einzelne Glasblöcke, schwebende Navigation oben; der Hintergrund nimmt die Farben des Titels an',
+      variants: ['fade'], def: 'fade' }
   };
+  function isFade() { return !!(THEMES[S.theme] && THEMES[S.theme].fade); }
   function designOf(themeId) { return (THEMES[themeId] && THEMES[themeId].design) || 'flix'; }
 
   var FONTS = {
@@ -136,6 +146,10 @@
         libraries: { size: 'medium', titles: true },
         genres: { size: 'medium', titles: true, shape: 'portrait' }
       }
+    },
+    fade: {
+      follow: true,        // Hintergrund nimmt die Farben der überfahrenen Karte an
+      expand: false        // Poster klappt beim Überfahren zum Breitbild auf
     },
     hideFirstTitle: true,
     centerLibraries: true,
@@ -304,7 +318,7 @@
       st.mediaBar.animation = anims[st.mediaBar.animation];
     }
     // Kachelanimationen: nur noch „3D-Neigung“ oder keine (ab 2.20.0-beta.9), auch in den pro Theme gemerkten Werten
-    var okHover = function (h) { return ['lift', 'tilt3d', 'ktbar', 'ktzoom', 'ktframe', 'none'].indexOf(h) >= 0; };
+    var okHover = function (h) { return ['lift', 'tilt3d', 'ktbar', 'ktzoom', 'ktframe', 'glow', 'none'].indexOf(h) >= 0; };
     if (!okHover(st.hover)) st.hover = 'lift';
     if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
       var ts = st.themeState[k];
@@ -489,6 +503,8 @@
     r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
     r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
     r.classList.toggle('jdx-kachel', !!(THEMES[S.theme] && THEMES[S.theme].kachel));
+    r.classList.toggle('jdx-fade', isFade());
+    r.classList.toggle('jdx-fade-expand', isFade() && !!S.fade.expand);
     // „Weiterschauen“ von JellyDrax: Jellyfins eigene Rubriken sofort per CSS ausblenden (nicht erst beim nächsten tick)
     r.classList.toggle('jdx-cont-merge', !!S.home.continue.merge);
     r.setAttribute('data-jdx-theme', S.theme || '');
@@ -513,6 +529,7 @@
     styleCustom.textContent = S.customCss || '';
     applyClasses();
     if (MB.el) applyMediaBarAttrs();
+    moodRefresh();
     sendWindowColors();
   }
 
@@ -534,6 +551,151 @@
       box.style.setProperty('--jdx-ty', (-fy * 13).toFixed(2) + 'deg');
     });
   }, { passive: true });
+
+  // ======================================================== Design „Fade“: Stimmung
+  // Der Hintergrund ist das stark weichgezeichnete Bild des aktuellen Titels: auf der Startseite der Titel der Media Bar,
+  // auf Film- und Serienseiten deren Hintergrundbild, sonst der zuletzt gezeigte. Beim Überfahren einer Karte folgt er ihr
+  // (Einstellung fade.follow). Gezeichnet wird einmal in eine winzige Leinwand, die der Browser nur noch groß zieht –
+  // kein CSS-Weichzeichner, der bei jedem Scrollen neu gerechnet würde.
+  // Helligkeit und Sättigung werden angeglichen: Ein knallgelbes Poster färbt sonst die ganze Seite, ein dunkles gar nicht.
+  var MOOD = { el: null, front: 0, url: '', base: '', hover: '', timer: 0 };
+  function moodSmall(url) {
+    if (!url) return '';
+    // Adresse eines Jellyfin-Bildes auf wenige Pixel Breite umstellen (der Server verkleinert es)
+    try {
+      var u = new URL(url, location.href);
+      ['fillWidth', 'fillHeight', 'maxWidth', 'maxHeight', 'width', 'height', 'quality'].forEach(function (k) { u.searchParams.delete(k); });
+      u.searchParams.set('maxWidth', '96'); u.searchParams.set('quality', '80');
+      return u.href;
+    } catch (e) { return url; }
+  }
+  function cssUrl(v) { var m = /url\((["']?)(.*?)\1\)/.exec(v || ''); return m ? m[2] : ''; }
+  function moodLayer() {
+    if (MOOD.el && MOOD.el.isConnected) return MOOD.el;
+    MOOD.el = el('div', { id: 'jdx-mood', 'aria-hidden': 'true' }, [el('canvas', { width: 64, height: 36 }), el('canvas', { width: 64, height: 36 })]);
+    MOOD.url = '';
+    document.body.insertBefore(MOOD.el, document.body.firstChild);
+    return MOOD.el;
+  }
+  function moodDraw(cv, img) {
+    var c = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height;
+    var k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    c.filter = 'none';
+    c.clearRect(0, 0, W, H);
+    c.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    var bright = 0.75, sat = 1;
+    try {
+      var d = c.getImageData(0, 0, W, H).data, lum = 0, chroma = 0, n = d.length / 4;
+      for (var i = 0; i < d.length; i += 4) {
+        lum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+        chroma += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+      }
+      lum /= n * 255; chroma /= n * 255;
+      bright = Math.max(0.42, Math.min(2.3, 0.36 / Math.max(lum, 0.01)));
+      sat = Math.max(0.55, Math.min(1.35, 0.42 / Math.max(chroma, 0.01)));
+    } catch (e) { /* Bild von fremder Adresse: ohne Angleichung */ }
+    // etwas größer zeichnen, damit der Weichzeichner am Rand nicht ins Leere greift
+    c.filter = 'blur(6px) brightness(' + bright.toFixed(2) + ') saturate(' + sat.toFixed(2) + ')';
+    c.drawImage(img, (W - w * 1.35) / 2, (H - h * 1.35) / 2, w * 1.35, h * 1.35);
+    c.filter = 'none';
+    var g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(9, 14, 23, 0.4)'); g.addColorStop(1, 'rgba(9, 14, 23, 0.62)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  function moodShow(url) {
+    url = moodSmall(url);
+    if (!url || url === MOOD.url) return;
+    var box = moodLayer();
+    MOOD.url = url;
+    var img = new Image();
+    img.onload = function () {
+      if (MOOD.url !== url || !isFade()) return;
+      var layers = box.querySelectorAll('canvas'), next = layers[1 - MOOD.front];
+      try { moodDraw(next, img); } catch (e) { return; }
+      next.classList.add('is-on'); layers[MOOD.front].classList.remove('is-on');
+      MOOD.front = 1 - MOOD.front;
+    };
+    img.onerror = function () { if (MOOD.url === url) MOOD.url = ''; };
+    img.src = url;
+  }
+  // Grundstimmung der Seite; leer: der letzte Hintergrund bleibt stehen
+  function moodBase() {
+    var page = detailPage();
+    if (page) return cssUrl(page.style.getPropertyValue('--jdx-detail-bg'));
+    var it = tabShown(homeTab()) && MB.items[MB.idx];
+    if (it) return imageUrl(it, 'Backdrop', { maxWidth: 96 });
+    // Start auf einer anderen Seite: Noch ist kein Titel bekannt, dann gibt die erste Karte die Farben vor
+    var card = MOOD.url ? null : document.querySelector('.mainAnimatedPage:not(.hide) .card .cardImageContainer');
+    return card ? cardPicture(card.closest('.card')) : '';
+  }
+  function moodRefresh() {
+    if (!isFade()) { if (MOOD.el) { MOOD.el.remove(); MOOD.el = null; MOOD.url = ''; } return; }
+    if (document.documentElement.classList.contains('transparentDocument')) return;   // Videoplayer
+    moodLayer();
+    if (!MOOD.hover) moodShow(moodBase());
+  }
+  function cardPicture(card) {
+    var i = card.querySelector('.cardImageContainer');
+    return i ? cssUrl(i.style.backgroundImage) || i.getAttribute('data-src') || (i.querySelector('img') || {}).src || '' : '';
+  }
+  document.addEventListener('mouseover', function (e) {
+    if (!isFade() || !e.target.closest) return;
+    var card = e.target.closest('.card');
+    if (card && S.fade.expand) fadeWide(card);
+    if (!S.fade.follow) return;
+    clearTimeout(MOOD.timer);
+    // kurz warten: beim Überfliegen mehrerer Karten soll der Hintergrund nicht flackern
+    MOOD.timer = setTimeout(function () {
+      if (card && card.isConnected) { MOOD.hover = cardPicture(card); if (MOOD.hover) { moodShow(MOOD.hover); return; } }
+      MOOD.hover = ''; moodRefresh();
+    }, card ? 260 : 900);
+  }, { passive: true });
+  // „Poster klappt auf“: Breitbild des Titels erst beim Überfahren laden
+  function fadeWide(card) {
+    var id = card.getAttribute('data-id'), a = api();
+    if (!id || !a || card.__jdxWide === id || !card.closest('#homeTab') || !/Portrait/.test(card.className)) return;
+    card.__jdxWide = id;
+    card.style.setProperty('--jdx-wide', 'url("' + a.getScaledImageUrl(id, { type: 'Backdrop', maxWidth: 640, quality: 85 }) + '")');
+  }
+  // Hover „Lichtschein“: Position der Maus als CSS-Variable auf der Karte (höchstens einmal pro Bild)
+  var glow = { ev: null, raf: 0 };
+  document.addEventListener('mousemove', function (e) {
+    if (S.hover !== 'glow') return;
+    glow.ev = e;
+    if (glow.raf) return;
+    glow.raf = requestAnimationFrame(function () {
+      glow.raf = 0;
+      var t = glow.ev.target, box = t && t.closest && t.closest('.card') && t.closest('.card').querySelector('.cardBox');
+      if (!box) return;
+      var r = box.getBoundingClientRect();
+      box.style.setProperty('--jdx-gx', Math.round(glow.ev.clientX - r.left) + 'px');
+      box.style.setProperty('--jdx-gy', Math.round(glow.ev.clientY - r.top) + 'px');
+    });
+  }, { passive: true });
+  // Bewertung unter dem Titel der Karten: Community-Wertung aus Jellyfin. Geholt wird sie gesammelt und nur einmal je
+  // Titel; sie steht als Attribut an der Karte, damit Jellyfins eigener Aufbau unverändert bleibt.
+  var RATE = { map: {}, loading: false };
+  function fadeRatings() {
+    if (!isFade()) return;
+    var a = api(), uid = userId(), ask = [];
+    if (!a || !uid) return;
+    document.querySelectorAll('.mainAnimatedPage:not(.hide) .card:is([data-type="Movie"], [data-type="Series"])').forEach(function (c) {
+      var id = c.getAttribute('data-id'), box = c.querySelector('.cardBox');
+      if (!id || !box) return;
+      var v = RATE.map[id];
+      if (v === undefined) { if (ask.length < 80 && ask.indexOf(id) < 0) ask.push(id); return; }
+      if ((box.getAttribute('data-jdx-rate') || '') !== v) { if (v) box.setAttribute('data-jdx-rate', v); else box.removeAttribute('data-jdx-rate'); }
+    });
+    if (!ask.length || RATE.loading) return;
+    RATE.loading = true;
+    a.getItems(uid, { Ids: ask.join(','), EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false }).then(function (r) {
+      (r && r.Items || []).forEach(function (it) { RATE.map[it.Id] = it.CommunityRating ? it.CommunityRating.toFixed(1).replace('.', ',') : ''; });
+    }).catch(function () { /* ohne Bewertung weiter */ }).then(function () {
+      ask.forEach(function (id) { if (RATE.map[id] === undefined) RATE.map[id] = ''; });
+      RATE.loading = false;
+      fadeRatings();
+    });
+  }
 
   // Titelleiste des Windows-Fensters an das Theme anpassen (Windows 11)
   var lastWindowColors = '';
@@ -1238,7 +1400,7 @@
         el('span', { class: 'jdx-top-sub', text: 'KW ' + wk.week }), rowArrows(sc)]),
       sc]);
   }
-  function topLayout() { return THEMES[S.theme] && THEMES[S.theme].kachel && S.top10.layout !== 'list' ? 'rows' : 'list'; }
+  function topLayout() { return THEMES[S.theme] && (THEMES[S.theme].kachel || THEMES[S.theme].fade) && S.top10.layout !== 'list' ? 'rows' : 'list'; }
 
   function refreshTop10() {
     var tab = homeTab(), uid = userId();
@@ -1601,7 +1763,7 @@
   }
   function latestMergeTv(tab) {
     var all = tab.querySelectorAll('.verticalSection[data-jdx-kind="latest"]');
-    var on = document.documentElement.classList.contains('jdx-kachel') && !S.home.blocks;
+    var on = (document.documentElement.classList.contains('jdx-kachel') || isFade()) && !S.home.blocks;
     var secs = [], libs = [];
     if (on) Array.prototype.forEach.call(all, function (sec) {
       var lib = latestTvLib(sec);
@@ -2091,16 +2253,19 @@
   var railTip = null;
   function hideRailTip() { if (railTip) { railTip.remove(); railTip = null; } }
   document.addEventListener('mouseover', function (e) {
-    var b = document.documentElement.classList.contains('jdx-flix') && e.target.closest &&
+    var fade = isFade();
+    var b = (fade || document.documentElement.classList.contains('jdx-flix')) && e.target.closest &&
       e.target.closest('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-root');
     if (!b) { hideRailTip(); return; }
     var label = b.parentElement.firstElementChild === b ? (/^de/i.test(navigator.language || '') ? 'Startseite' : 'Home') : (b.textContent || '').trim();
-    if (!label) return;
+    // Fade: der aktive Bereich zeigt seinen Namen schon in der Leiste
+    if (!label || (fade && b.matches('.MuiButton-colorPrimary, .jdx-nav-active'))) { hideRailTip(); return; }
     var r = b.getBoundingClientRect();
     if (!railTip) { railTip = el('div', { class: 'jdx-rail-tip' }); document.body.appendChild(railTip); }
     railTip.textContent = label;
-    railTip.style.left = (r.right + 14) + 'px';
-    railTip.style.top = (r.top + r.height / 2) + 'px';
+    railTip.classList.toggle('is-below', fade);
+    railTip.style.left = (fade ? r.left + r.width / 2 : r.right + 14) + 'px';
+    railTip.style.top = (fade ? r.bottom + 14 : r.top + r.height / 2) + 'px';
   });
   window.addEventListener('hashchange', hideRailTip);
 
@@ -2781,7 +2946,7 @@
     var actions = el('div', { class: 'jdx-actions' }, [
       el('button', { class: 'jdx-btn jdx-btn-primary', type: 'button', onclick: function (e) { e.stopPropagation(); playItem(item); } },
         [icon('play_arrow'), resume ? 'Fortsetzen' : 'Abspielen']),
-      el('button', { class: 'jdx-btn', type: 'button', onclick: function (e) { e.stopPropagation(); showDetails(item); } },
+      el('button', { class: 'jdx-btn', type: 'button', title: 'Mehr Infos', onclick: function (e) { e.stopPropagation(); showDetails(item); } },
         [icon('info_outline'), 'Mehr Infos']),
       favBtn
     ]);
@@ -2948,6 +3113,7 @@
     MB.el.classList.remove('has-video');
     schedule(S.mediaBar.interval * 1000);
     maybeStartTrailer(MB.items[i], cur);
+    moodRefresh();
   }
 
   function go(i, dir) {
@@ -3483,7 +3649,8 @@
     ['diagonal', 'Diagonal', 'Farbfläche mit schrägem Bildanschnitt'],
     ['minimal', 'Minimal', 'Deckend, nur Bild, Titel und Buttons – mittig unten'],
     ['duo', 'Duo', 'Links eine feste Empfehlung als Poster, rechts die Media Bar – zwei abgerundete Karten nebeneinander'],
-    ['kachel', 'Kacheln', 'Links die Media Bar als große Kachel, rechts deine Bibliotheken als farbige Kacheln']
+    ['kachel', 'Kacheln', 'Links die Media Bar als große Kachel, rechts deine Bibliotheken als farbige Kacheln'],
+    ['block', 'Block', 'Ein Glasblock: links das Bild, rechts Titel, Infos und Knöpfe – im Design Fade neben „Weiterschauen“']
   ];
 
   var MB_ANIMS = [
@@ -3503,6 +3670,8 @@
     ['ktbar', 'Kachel-Balken', 'Unten läuft ein weißer Balken von links durch die Karte'],
     ['ktzoom', 'Kachel-Zoom', 'Die Karte wächst flach nach vorn, ohne Schatten und ohne Anheben'],
     ['ktframe', 'Kachel-Rahmen', 'Ein Rahmen in der Akzentfarbe legt sich innen um die Karte'],
+    // passend zum Design Fade
+    ['glow', 'Lichtschein', 'Heller Rahmen und ein Lichtschein, der der Maus folgt; die Karte wächst leicht'],
     ['none', 'Keine', 'Keine Hover-Animation']
   ];
   var PAGE_ANIMS = [['rise', 'Von unten einblenden'], ['fade', 'Einblenden'], ['scale', 'Heranzoomen'], ['slide', 'Seitlich hereingleiten'], ['none', 'Keine']];
@@ -3664,6 +3833,12 @@
       [['56%', '8%', '20%', '#2563eb'], ['78%', '8%', '18%', '#16a34a'], ['56%', '51%', '9%', '#ea580c'], ['67%', '51%', '9%', '#db2777'], ['78%', '51%', '18%', '#7c3aed']].forEach(function (t) {
         bar({ left: t[0], top: t[1], width: t[2], height: '41%', background: t[3], borderRadius: '0' });
       });
+    } else if (style === 'block') {
+      s.style.background = 'linear-gradient(120deg,#22355c,#53365f 55%,#5d412f)';
+      bar({ left: '5%', top: '16%', width: '90%', height: '68%', background: 'rgba(255,255,255,.18)', borderRadius: '8px' });
+      bar({ left: '8%', top: '23%', width: '42%', height: '54%', background: 'linear-gradient(135deg,#4b3a7a,#c08a5a)', borderRadius: '5px' });
+      bar({ left: '55%', top: '28%', width: '30%', height: '8px', background: '#fff' }); bar({ left: '55%', top: '43%', width: '34%', height: '4px', opacity: '.6' });
+      bar({ left: '55%', top: '64%', width: '15%', height: '9px', borderRadius: '6px', background: '#fff' });
     } else if (style === 'duo') {
       s.style.background = '#0d0b14';
       bar({ left: '4%', top: '10%', width: '22%', height: '80%', background: 'rgba(255,255,255,.12)', borderRadius: '7px' });
@@ -3842,7 +4017,7 @@
     changed('theme');
     if (MB.el) renderSlides();
     // Flix ist als Glasfenster gestaltet: Titelleiste ausblenden, Fenster-Buttons sitzen oben rechts in der Kopfleiste
-    if (t.flix && FEATURES.frameless && !WIN.frameless) winPost('set-frameless', { value: true });
+    if ((t.flix || t.fade) && FEATURES.frameless && !WIN.frameless) winPost('set-frameless', { value: true });
     renderTab();
   }
 
@@ -3944,7 +4119,8 @@
     var sec = function (v) { return v + ' s'; };
 
     // Im Design Kacheln fest vorgegeben (CSS überstimmt sie): diese Einstellungen dort nicht anbieten
-    var ktFixed = !!(THEMES[S.theme] && THEMES[S.theme].kachel);
+    var fadeOn = isFade();
+    var ktFixed = !!(THEMES[S.theme] && THEMES[S.theme].kachel) || fadeOn;
     var ktTiles = ktFixed && S.mediaBar.style === 'kachel';
     if (activeTab === 'design') {
       add(el('h3', { text: 'Design' })); add(designGrid());
@@ -3953,16 +4129,20 @@
         el('small', { class: 'jdx-buttons-hint', text: 'Deine Anpassungen (Schrift, Rundung, Media-Bar-Stil …) gelten für alle Farbvarianten eines Designs.' }),
         el('button', { class: 'jdx-b', type: 'button', text: 'Auf Vorgaben von ' + DESIGNS[designOf(S.theme)].name + ' zurücksetzen', onclick: resetThemeDesign })]));
       add(el('h3', { text: 'Darstellung' }));
-      if (ktFixed) add(el('small', { class: 'jdx-buttons-hint', text: 'Im Design Kacheln sind Hintergrund, Struktur, Eckenradius, Verzierung und das Layout der Film- und Serienseiten fest vorgegeben.' }));
+      if (ktFixed) add(el('small', { class: 'jdx-buttons-hint', text: 'Im Design ' + (fadeOn ? 'Fade' : 'Kacheln') + ' sind Hintergrund, Struktur, Eckenradius, Verzierung und das Layout der Film- und Serienseiten fest vorgegeben.' }));
       if (!ktFixed) add(row('Hintergrund', 'Keine Bilder aus der Mediathek – nur Farbe', selectCtl('bgStyle', BG_STYLES)));
       if (!ktFixed) add(row('Struktur', 'Feine Oberfläche für den Hintergrund – sehr dezent', selectCtl('texture', [['none', 'Keine (glatt)'], ['grain', 'Körnung (fein)'], ['film', 'Körnung (Film)'], ['dots', 'Punktraster'], ['lines', 'Feine Linien'], ['canvas', 'Leinen'], ['scan', 'Scanlines'], ['grid', 'Feines Raster'], ['vignette', 'Vignette (Ränder dunkler)']])));
       if (!ktFixed) add(row('Stärke der Struktur', null, rangeCtl('textureStrength', 5, 100, 5, function (v) { return v + ' %'; })));
       if (!ktFixed) add(row('Eckenradius', 'Karten, Schaltflächen und Dialoge', rangeCtl('radius', 0, 24, 1, px)));
+      if (fadeOn) {
+        add(row('Hintergrund folgt der Karte', 'Beim Überfahren nimmt der Hintergrund die Farben des Titels an. Aus: Er richtet sich nur nach der Media Bar bzw. der Filmseite.', toggleCtl('fade.follow')));
+        add(row('Poster klappt auf', 'Beim Überfahren wird das Poster in den Reihen der Startseite zum Breitbild. Die Karten daneben rücken dabei zur Seite.', toggleCtl('fade.expand')));
+      }
       add(row('Schriftart', null, selectCtl('font', FONT_OPTS)));
       if (!ktFixed) add(row('Verzierung nach Überschriften', 'Feiner Punkt mit auslaufender Linie in der Akzentfarbe hinter den Rubriken der Startseite', toggleCtl('headingOrnament')));
       add(row('SyncPlay und „Auf Gerät wiedergeben“ ausblenden', 'Die beiden Symbole in der Kopfleiste. Ein laufendes Streamen auf ein anderes Gerät bleibt sichtbar.', toggleCtl('hideCastSync')));
       if (!ktFixed) { add(el('h3', { text: 'Film- und Serienseiten' })); add(tiles('detailLayout', DETAIL_LAYOUTS, detailSketch)); }
-      add(row('Hintergrundbild des Titels', 'Das Hintergrundbild unscharf hinter der ganzen Seite. Aus: der Hintergrund des Themes', toggleCtl('backdrops')));
+      if (!fadeOn) add(row('Hintergrundbild des Titels', 'Das Hintergrundbild unscharf hinter der ganzen Seite. Aus: der Hintergrund des Themes', toggleCtl('backdrops')));
     } else if (activeTab === 'mediabar') {
       add(row('Media Bar anzeigen', 'Große Vorschau oben auf der Startseite', toggleCtl('mediaBar.enabled')));
       add(el('h3', { text: 'Stil' })); add(tiles('mediaBar.style', MB_STYLES, styleSketch, renderTab));
@@ -4276,6 +4456,8 @@
     decorateDetailPage();
     updateNavState();
     decorateNavIcons();
+    moodRefresh();
+    fadeRatings();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     refreshNextMovie();
     refreshAdmin();

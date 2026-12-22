@@ -1868,9 +1868,10 @@
   //    Zeiten in den Anzeige-Einstellungen des Benutzers auf dem Server ab (eigener Bereich „jellydrax“), damit alle
   //    Geräte desselben Kontos zusammenzählen.
   // 2. Protokoll des Servers: Beginn und Ende jeder Wiedergabe in allen anderen Apps (statsLog). Von Hand als gesehen
-  //    Markiertes steht dort nicht. Lesen dürfen es nur Administratoren.
+  //    Markiertes steht dort nicht. Ist das Plugin „Playback Reporting“ installiert, kommt die Dauer von dort, denn nur
+  //    es zieht auch in anderen Apps die Pausen ab (statsReport). Lesen dürfen beides nur Administratoren.
   // 3. geschätzt, wenn es kein Protokoll gibt: Jellyfins „zuletzt abgespielt“ und die Stelle im Film bzw. die Laufzeit.
-  var STATS = { el: null, uid: '', rec: null, others: [], data: null, sig: '', at: 0, stale: false, loading: false, syncing: null, items: {}, series: {}, noLog: '' };
+  var STATS = { el: null, uid: '', rec: null, others: [], data: null, sig: '', at: 0, stale: false, loading: false, syncing: null, items: {}, series: {}, noLog: '', noRep: '' };
   var STATS_DOC = 'jellydrax-watch', STATS_CLIENT = 'jellydrax', STATS_CACHE = 'jellydrax-stats';
   var STATS_KEEP = 15, STATS_SEEN = 400;   // Tage mit Einzelwerten / Tage für „in Folge“
   var STATS_TYPES = { Movie: 1, Episode: 1, Video: 1, MusicVideo: 1 };
@@ -2025,18 +2026,38 @@
       return out;
     });
   }
-  // Wiedergaben seit Montag aus dem Protokoll des Servers: [{ id, a, b, sec }], Beginn und Ende in Millisekunden.
-  // null: nicht lesbar oder leer, dann wird geschätzt
-  function statsLog(uid) {
+  // Wiedergaben aus dem Plugin „Playback Reporting“: [{ id, at, sec }], Dauer ohne Pausen. Leer: nicht installiert oder nicht
+  // lesbar. Die Abfrage liest nur. Das Plugin trägt eine Wiedergabe 20 Sekunden nach dem Beginn ein, und zwar in der
+  // Zeitzone des Servers; SQLite rechnet sie um ('utc')
+  function statsReport(uid) {
+    var a = api(), id = String(uid).replace(/-/g, '').toLowerCase();
+    if (STATS.noRep === uid || !a.ajax || !/^[0-9a-f]{32}$/.test(id)) return Promise.resolve([]);
+    var sql = "SELECT ItemId, strftime('%s', DateCreated, 'utc'), PlayDuration FROM PlaybackActivity WHERE UserId = '" + id +
+      "' AND ItemType IN ('Movie', 'Episode', 'Video', 'MusicVideo') AND DateCreated >= '" + dayKey(dayShift(weekStart(), -2)) + "' ORDER BY DateCreated";
+    return a.ajax({ type: 'POST', url: a.getUrl('user_usage_stats/submit_custom_query'), data: JSON.stringify({ CustomQueryString: sql, ReplaceUserId: false }), contentType: 'application/json', dataType: 'json' }).then(function (r) {
+      return (r && r.results || []).map(function (x) { return { id: String(x[0]).replace(/-/g, '').toLowerCase(), at: (+x[1] - 20) * 1000, sec: +x[2] || 0 }; })
+        .filter(function (x) { return x.at > 0 && x.sec > 0; });
+    }).catch(function (e) { if (e && (e.status === 401 || e.status === 403 || e.status === 404)) STATS.noRep = uid; return []; });
+  }
+  // Wiedergaben seit Montag: [{ id, at, a, b, sec }], Beginn und Ende in Millisekunden. Beginn und Ende stehen im Protokoll des
+  // Servers, die Dauer kommt nach Möglichkeit aus dem Plugin. null: beides nicht lesbar oder leer, dann wird geschätzt
+  function statsLog(uid) { return statsReport(uid).then(function (rows) { return statsPlays(uid, rows); }); }
+  function statsPlays(uid, rows) {
     var a = api(), from = weekStart().getTime();
-    if (STATS.noLog === uid) return Promise.resolve(null);
+    // nur das Plugin, kein Protokoll
+    var onlyRows = function () {
+      var list = rows.map(function (x) { return { id: x.id, at: x.at, a: Math.max(x.at, from), b: x.at + x.sec * 1000 }; }).filter(function (x) { return x.b > x.a; });
+      list.forEach(function (x) { x.sec = (x.b - x.a) / 1000; });
+      return list.length ? list : null;
+    };
+    if (STATS.noLog === uid) return Promise.resolve(onlyRows());
     // einen Tag früher beginnen, damit eine Wiedergabe über Mitternacht zum Montag ihren Beginn hat
     return a.getJSON(a.getUrl('System/ActivityLog/Entries', { minDate: new Date(from - 864e5).toISOString(), hasUserId: true, limit: 3000 })).then(function (r) {
       var plain = function (v) { return String(v || '').replace(/-/g, '').toLowerCase(); }, me = plain(uid);
       var ev = (r && r.Items || []).filter(function (x) { return /^VideoPlayback(Stopped)?$/.test(x.Type) && x.ItemId && plain(x.UserId) === me; })
         .map(function (x) { return { id: plain(x.ItemId), t: Date.parse(x.Date), stop: x.Type === 'VideoPlaybackStopped' }; })
         .sort(function (x, y) { return x.t - y.t; });
-      if (!ev.length) return null;
+      if (!ev.length) return onlyRows();
       var ids = ev.map(function (e) { return e.id; }).filter(function (x, i, l) { return l.indexOf(x) === i; }), parts = [], info = {};
       for (var i = 0; i < ids.length; i += 50) parts.push(ids.slice(i, i + 50));
       return Promise.all(parts.map(function (p) {
@@ -2047,7 +2068,13 @@
           info[it.Id] = { run: (it.RunTimeTicks || 0) / 1e7, u: it.UserData || {} };
           STATS.items[it.Id] = { g: it.Genres || [], s: it.SeriesId || '' };
         }); });
-        var out = [], sum = {};
+        var out = [], sum = {}, exact = {};
+        // jede Zeile des Plugins zum zeitlich nächsten Start desselben Titels: ein abgebrochener erster Versuch hat keine eigene Zeile
+        rows.forEach(function (x) {
+          var best = ev.filter(function (e) { return !e.stop && !e.row && e.id === x.id && Math.abs(e.t - x.at) < 60000; })
+            .sort(function (p, q) { return Math.abs(p.t - x.at) - Math.abs(q.t - x.at); })[0];
+          if (best) best.row = x;
+        });
         ev.forEach(function (e, i) {
           var it = info[e.id], end = 0;
           if (e.stop || !it) return;
@@ -2058,8 +2085,15 @@
             var next = ev.slice(i + 1).filter(function (x) { return !x.stop; })[0], last = Date.parse(it.u.LastPlayedDate || '') || 0;
             end = Math.min(next ? next.t : Infinity, same ? same.t : last);
           }
-          var b = Math.min(end, Date.now()), a0 = Math.max(e.t, from);
+          var row = e.row, b = Math.min(end, Date.now()), a0 = Math.max(e.t, from);
+          if (row) b = Math.max(b, e.t + row.sec * 1000);
           if (!(b > a0)) return;
+          if (row) {
+            var part = row.sec * (b - a0) / (b - e.t);
+            out.push({ id: e.id, at: e.t, a: a0, b: b, sec: part, exact: true });
+            exact[e.id] = (exact[e.id] || 0) + part;
+            return;
+          }
           // Pausen stehen nicht im Protokoll: länger als der Titel zählt eine Wiedergabe nie
           var sec = Math.min((b - a0) / 1000, it.run || Infinity);
           out.push({ id: e.id, at: e.t, a: a0, b: b, sec: sec });
@@ -2068,11 +2102,12 @@
         // und bei einem angefangenen Titel zusammen nicht mehr als bis zu der Stelle, an der er steht
         out.forEach(function (x) {
           var u = info[x.id].u, pos = !u.Played && u.PlaybackPositionTicks > 0 ? u.PlaybackPositionTicks / 1e7 : 0;
-          if (pos && sum[x.id] > pos) x.sec *= pos / sum[x.id];
+          var rest = Math.max(0, pos - (exact[x.id] || 0));
+          if (pos && !x.exact && sum[x.id] > rest) x.sec *= rest / sum[x.id];
         });
         return out;
       });
-    }).catch(function (e) { if (e && (e.status === 401 || e.status === 403)) STATS.noLog = uid; return null; });
+    }).catch(function (e) { if (e && (e.status === 401 || e.status === 403)) STATS.noLog = uid; return onlyRows(); });
   }
   // Genres zu Titeln nachladen, bei Folgen die der Serie
   function statsGenres(uid, ids) {
@@ -4993,7 +5028,7 @@
       }
       sectionRows(add, 'continue');
       add(el('h3', { text: 'Statistik' }));
-      add(row('Statistik der Woche anzeigen', 'Geschaute Stunden seit Montag, Genres und Tage in Folge, zusammen für alle Geräte deines Kontos. In JellyDrax wird die abgespielte Zeit gemessen und in deinem Konto auf dem Server gespeichert; Wiedergaben in anderen Apps kommen aus dem Protokoll des Servers (für Administratoren lesbar), sonst werden sie geschätzt. Aus: Es wird auch nichts gemessen.', toggleCtl('stats.enabled')));
+      add(row('Statistik der Woche anzeigen', 'Geschaute Stunden seit Montag, Genres und Tage in Folge, zusammen für alle Geräte deines Kontos. In JellyDrax wird die abgespielte Zeit gemessen und in deinem Konto auf dem Server gespeichert; Wiedergaben in anderen Apps kommen aus dem Protokoll des Servers (für Administratoren lesbar), sonst werden sie geschätzt. Mit dem Server-Plugin „Playback Reporting“ zählen auch dort die Pausen nicht mit. Aus: Es wird auch nichts gemessen.', toggleCtl('stats.enabled')));
       add(el('h3', { text: 'Neu hinzugefügt' }));
       sectionRows(add, 'latest');
       add(row('Nur Titel der letzten', 'Ältere Titel blendet JellyDrax in „Kürzlich hinzugefügt“ aus; eine Rubrik ohne neue Titel verschwindet ganz..', selectCtl('home.sections.latest.maxDays', [['3', '3 Tage'], ['7', '7 Tage'], ['14', '14 Tage'], ['30', '30 Tage'], ['0', 'Unbegrenzt (wie Jellyfin)']])));

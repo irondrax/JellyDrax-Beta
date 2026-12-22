@@ -136,6 +136,7 @@
       series: true,
       layout: 'rows'   // Design Kacheln: 'rows' = Posterreihen, 'list' = farbige Rangliste (andere Designs: immer Rangliste)
     },
+    stats: { enabled: true },   // Statistik der Woche: messen und anzeigen
     home: {
       blocks: false,
       compact: true,       // Kompakt-Modus (Vorgabe ab 2.20.0-beta.31): kleinere Karten und Überschriften, engere Abstände
@@ -1570,6 +1571,333 @@
       var libs = sections.querySelector('.verticalSection[data-jdx-kind="libraries"]');
       sections.insertBefore(CONT.el, libs ? libs.nextSibling : sections.firstChild);
     }
+    placeStats();
+  }
+
+  // ======================================================== Statistik der Woche
+  // Stunden, Genres und Tage in Folge des angemeldeten Benutzers. Zwei Quellen:
+  // 1. gemessen: JellyDrax zählt die tatsächlich abgespielte Zeit (ohne Pausen und Spulen). Jedes Gerät legt seine
+  //    Zeiten in den Anzeige-Einstellungen des Benutzers auf dem Server ab (eigener Bereich „jellydrax“), damit alle
+  //    Geräte desselben Kontos zusammenzählen.
+  // 2. geschätzt: Was auf anderen Geräten oder vor dem Einbau lief, kommt aus Jellyfins „zuletzt abgespielt“ und der
+  //    Laufzeit. Gibt es zu einem Titel in dieser Woche gemessene Zeit, gilt nur sie.
+  var STATS = { el: null, uid: '', rec: null, others: [], data: null, sig: '', at: 0, stale: false, loading: false, syncing: null, items: {}, series: {} };
+  var STATS_DOC = 'jellydrax-watch', STATS_CLIENT = 'jellydrax', STATS_CACHE = 'jellydrax-stats';
+  var STATS_KEEP = 15, STATS_SEEN = 400;   // Tage mit Einzelwerten / Tage für „in Folge“
+  var STATS_TYPES = { Movie: 1, Episode: 1, Video: 1, MusicVideo: 1 };
+
+  function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dayShift(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function weekStart() { var n = new Date(); return dayShift(n, -((n.getDay() + 6) % 7)); }
+
+  // Aufzeichnung dieses Geräts: { d: { Tag: { Titel-ID: Sekunden } }, s: [Tage mit Wiedergabe] }
+  function statsClean(r) {
+    var ok = r && typeof r === 'object', out = { d: ok && r.d && typeof r.d === 'object' ? r.d : {}, s: ok && Array.isArray(r.s) ? r.s : [] };
+    var min = dayKey(dayShift(new Date(), -STATS_KEEP));
+    Object.keys(out.d).forEach(function (k) { if (k < min || !out.d[k] || typeof out.d[k] !== 'object') delete out.d[k]; });
+    out.s = out.s.filter(function (x, i, l) { return typeof x === 'string' && l.indexOf(x) === i; }).sort().slice(-STATS_SEEN);
+    return out;
+  }
+  function statsParse(t) { try { return statsClean(JSON.parse(t)); } catch (e) { return statsClean(null); } }
+  function statsRec(uid) {
+    if (STATS.uid !== uid) {
+      STATS.uid = uid; STATS.others = []; STATS.data = null; STATS.sig = ''; STATS.at = 0; STATS.stale = true;
+      var raw = null;
+      try { raw = localStorage.getItem(STATS_DOC + '-' + uid); } catch (e) { /* ohne Speicher */ }
+      STATS.rec = statsParse(raw);
+      try {
+        var c = JSON.parse(localStorage.getItem(STATS_CACHE) || 'null');
+        if (c && c.uid === uid && c.week === dayKey(weekStart())) STATS.data = c.r;
+      } catch (e) { /* ohne Zwischenspeicher */ }
+    }
+    return STATS.rec;
+  }
+  function statsStore() { try { localStorage.setItem(STATS_DOC + '-' + STATS.uid, JSON.stringify(STATS.rec)); } catch (e) { /* Speicher voll: Abgleich mit dem Server läuft weiter */ } }
+  function statsAdd(uid, id, sec) {
+    var rec = statsRec(uid), k = dayKey(new Date()), day = rec.d[k] || (rec.d[k] = {});
+    day[id] = Math.round(((day[id] || 0) + sec) * 10) / 10;
+    var sum = Object.keys(day).reduce(function (n, x) { return n + day[x]; }, 0);
+    if (sum >= 60 && rec.s.indexOf(k) < 0) rec.s.push(k);
+    statsStore();
+  }
+
+  // Abgleich mit dem Server: Werte der anderen Geräte lesen, die eigenen ablegen. Jedes Gerät schreibt nur seinen
+  // Eintrag. Überschreiben sich zwei Geräte doch einmal, trägt das andere seinen beim nächsten Abgleich wieder ein.
+  function statsDevice() { var id = String(api().deviceId()); return 'w-' + hashStr(id).toString(36) + hashStr(id.split('').reverse().join('')).toString(36); }
+  function statsSync(uid) {
+    var a = api();
+    if (!a || !a.getDisplayPreferences || !a.updateDisplayPreferences) return Promise.resolve();
+    if (STATS.syncing) return STATS.syncing;
+    statsRec(uid);
+    STATS.syncing = a.getDisplayPreferences(STATS_DOC, uid, STATS_CLIENT).then(function (p) {
+      if (!p || STATS.uid !== uid) return null;
+      var prefs = p.CustomPrefs || (p.CustomPrefs = {}), own = statsDevice(), rec = STATS.rec;
+      STATS.others = Object.keys(prefs).filter(function (k) { return /^w-/.test(k) && k !== own; }).map(function (k) { return statsParse(prefs[k]); });
+      // eigener Stand auf dem Server (z. B. nach gelöschten App-Daten): je Titel gilt der höhere Wert
+      var srv = statsParse(prefs[own] || 'null');
+      Object.keys(srv.d).forEach(function (k) {
+        var day = rec.d[k] || (rec.d[k] = {});
+        Object.keys(srv.d[k]).forEach(function (id) { day[id] = Math.max(day[id] || 0, +srv.d[k][id] || 0); });
+      });
+      rec.s = rec.s.concat(srv.s);
+      STATS.rec = statsClean(rec);
+      statsStore();
+      var text = JSON.stringify(STATS.rec);
+      if (prefs[own] === text) return null;
+      prefs[own] = text;
+      return a.updateDisplayPreferences(STATS_DOC, p, uid, STATS_CLIENT);
+    }).catch(function (e) { console.warn('[JellyDrax] Statistik: Abgleich', e); }).then(function () { STATS.syncing = null; });
+    return STATS.syncing;
+  }
+
+  // Messung im Player. Gezählt wird die Zeit zwischen zwei Fortschrittsmeldungen des Videos, solange es wirklich läuft.
+  // Welcher Titel läuft, sagt die eigene Sitzung auf dem Server; nach einem Folgenwechsel kann sie kurz den alten
+  // nennen, deshalb wird nach 30 s noch einmal gefragt und erst dann (oder am Ende) verbucht.
+  var WATCH = { v: null, src: '', uid: null, id: null, sure: false, last: 0, pos: 0, pend: 0, played: 0, asked: 0, busy: false, saved: 0 };
+  function watchReset(v, src) {
+    WATCH = { v: v, src: src, uid: v ? userId() : null, id: null, sure: false, last: 0, pos: 0, pend: 0, played: 0, asked: 0, busy: false, saved: 0 };
+  }
+  function watchFlush() {
+    var w = WATCH;
+    if (w.id && w.id !== '-' && w.uid && w.pend >= 1) statsAdd(w.uid, w.id, w.pend);
+    if (w.id) w.pend = 0;
+    w.saved = w.played;
+  }
+  function watchEnd() {
+    var w = WATCH;
+    if (!w.v) return;
+    watchFlush();
+    watchReset(null, '');
+    STATS.stale = true;
+    if (w.uid && w.id && w.id !== '-' && w.uid === userId()) statsSync(w.uid);
+  }
+  function watchAsk() {
+    var a = api(), w = WATCH;
+    if (w.busy || !a || !a.getSessions) return;
+    w.busy = true; w.asked = w.played;
+    var dev = a.deviceId();
+    a.getSessions({ deviceId: dev }).then(function (list) {
+      var own = (list || []).filter(function (x) { return x.DeviceId === dev && x.NowPlayingItem; })[0], cur = own && own.NowPlayingItem;
+      if (!cur) return;
+      w.sure = w.played >= 30;
+      w.id = STATS_TYPES[cur.Type] ? cur.Id : '-';
+    }).catch(function () { /* beim nächsten Mal */ }).then(function () { w.busy = false; });
+  }
+  function watchTime(e) {
+    var v = e.target;
+    if (!S.stats.enabled || !v || !v.classList || !v.classList.contains('htmlvideoplayer')) return;
+    var src = v.currentSrc || v.src || '';
+    if (v !== WATCH.v || src !== WATCH.src) { watchEnd(); watchReset(v, src); }
+    var w = WATCH, now = performance.now(), dt = (now - w.last) / 1000, adv = v.currentTime - w.pos, first = !w.last;
+    w.last = now; w.pos = v.currentTime;
+    // Pause, Spulen (Sprung größer als die vergangene Zeit) und Aussetzer zählen nicht
+    if (first || v.paused || v.seeking || adv <= 0 || dt > 5 || adv > dt * Math.max(1, v.playbackRate || 1) + 1.5) return;
+    w.pend += dt; w.played += dt;
+    if (!w.id ? w.played >= 5 && (!w.asked || w.played - w.asked >= 5) : !w.sure && w.played >= 30 && w.played - w.asked >= 5) watchAsk();
+    if (w.sure && w.played - w.saved >= 15) watchFlush();
+  }
+  document.addEventListener('timeupdate', watchTime, true);   // Medien-Ereignisse steigen nicht auf, Capture fängt sie
+  document.addEventListener('ended', function (e) { if (e.target === WATCH.v) watchEnd(); }, true);
+  window.addEventListener('pagehide', watchFlush);
+
+  // Schätzung aus Jellyfins Daten: [{ id, sid, t, sec }] der zuletzt abgespielten Titel
+  function statsEstimate(uid) {
+    var a = api();
+    var q = function (filter, limit) {
+      return a.getItems(uid, { Recursive: true, IncludeItemTypes: 'Movie,Episode', SortBy: 'DatePlayed', SortOrder: 'Descending', Filters: filter,
+        Limit: limit, Fields: 'Genres', EnableUserData: true, EnableImages: false, EnableTotalRecordCount: false }).then(function (r) { return (r && r.Items) || []; });
+    };
+    return Promise.all([q('IsPlayed', 400), q('IsResumable', 100)]).then(function (r) {
+      var seen = {}, now = Date.now(), list = [];
+      r[1].concat(r[0]).forEach(function (it) {
+        var u = it.UserData || {}, t = Date.parse(u.LastPlayedDate || '');
+        STATS.items[it.Id] = { g: it.Genres || [], s: it.SeriesId || '' };
+        if (seen[it.Id] || !t || t > now) return;
+        seen[it.Id] = 1;
+        list.push({ id: it.Id, t: t, sec: Math.min((u.PlaybackPositionTicks > 0 ? u.PlaybackPositionTicks : it.RunTimeTicks || 0) / 1e7, (now - t) / 1000) });
+      });
+      // Von Hand als gesehen markierte Staffeln tragen alle fast denselben Zeitpunkt: ab drei Titeln im Abstand von
+      // unter einer Minute zählt keiner, bei zweien nur der letzte (der erste wurde sofort weitergeschaltet)
+      list.sort(function (x, y) { return x.t - y.t; });
+      var out = [], group = [];
+      list.forEach(function (x, i) {
+        group.push(x);
+        if (i + 1 < list.length && list[i + 1].t - x.t < 60000) return;
+        if (group.length < 3) out.push(x);
+        group = [];
+      });
+      return out;
+    });
+  }
+  // Genres zu Titeln nachladen, bei Folgen die der Serie
+  function statsGenres(uid, ids) {
+    var a = api();
+    var fetchIds = function (list) {
+      var parts = [];
+      for (var i = 0; i < list.length; i += 50) parts.push(list.slice(i, i + 50));
+      return Promise.all(parts.map(function (p) {
+        return a.getItems(uid, { Ids: p.join(','), Fields: 'Genres', EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false })
+          .then(function (r) { return (r && r.Items) || []; });
+      })).then(function (r) { return [].concat.apply([], r); });
+    };
+    return fetchIds(ids.filter(function (id) { return !STATS.items[id]; })).then(function (items) {
+      items.forEach(function (it) { STATS.items[it.Id] = { g: it.Genres || [], s: it.SeriesId || '' }; });
+      var need = {};
+      ids.forEach(function (id) { var it = STATS.items[id]; if (it && it.s && !STATS.series[it.s]) need[it.s] = 1; });
+      return fetchIds(Object.keys(need));
+    }).then(function (series) { series.forEach(function (it) { STATS.series[it.Id] = it.Genres || []; }); });
+  }
+  // Anteile als ganze Prozent, zusammen immer 100 (die größten Reste werden aufgerundet)
+  function percentages(vals) {
+    var sum = vals.reduce(function (n, v) { return n + v; }, 0);
+    if (!sum) return vals.map(function () { return 0; });
+    var raw = vals.map(function (v) { return v / sum * 100; }), out = raw.map(Math.floor);
+    var rest = 100 - out.reduce(function (n, v) { return n + v; }, 0);
+    raw.map(function (v, i) { return [v - out[i], i]; }).sort(function (x, y) { return y[0] - x[0]; }).slice(0, rest).forEach(function (x) { out[x[1]]++; });
+    return out;
+  }
+  function statsStreak(days) {
+    var have = {}, d = new Date(), n = 0;
+    days.forEach(function (k) { have[k] = 1; });
+    if (!have[dayKey(d)]) d = dayShift(d, -1);   // heute noch nichts geschaut: die Folge bis gestern gilt weiter
+    while (have[dayKey(d)]) { n++; d = dayShift(d, -1); }
+    return n;
+  }
+  function loadStats(uid) {
+    return statsSync(uid).then(function () { return statsEstimate(uid); }).then(function (est) {
+      if (STATS.uid !== uid) return null;
+      var from = weekStart(), fromKey = dayKey(from), per = {}, rec = STATS.rec, seenN = rec.s.length;
+      [rec].concat(STATS.others).forEach(function (r) {
+        Object.keys(r.d).forEach(function (k) { if (k >= fromKey) Object.keys(r.d[k]).forEach(function (id) { per[id] = (per[id] || 0) + (+r.d[k][id] || 0); }); });
+      });
+      var measured = Object.assign({}, per);
+      est.forEach(function (x) {
+        if (x.t >= from.getTime() && !measured[x.id]) per[x.id] = x.sec;
+        // Tage merken: Jellyfin behält je Titel nur die letzte Wiedergabe, frühere Tage gingen sonst verloren
+        var k = dayKey(new Date(x.t));
+        if (rec.s.indexOf(k) < 0) rec.s.push(k);
+      });
+      if (rec.s.length !== seenN) { STATS.rec = rec = statsClean(rec); statsStore(); }
+      var ids = Object.keys(per), days = STATS.others.reduce(function (l, r) { return l.concat(r.s); }, rec.s);
+      return statsGenres(uid, ids).then(function () {
+        var total = 0, sums = {};
+        ids.forEach(function (id) {
+          total += per[id];
+          var it = STATS.items[id], names = it ? (it.s && STATS.series[it.s] && STATS.series[it.s].length ? STATS.series[it.s] : it.g) : [];
+          var parts = {};
+          names.forEach(function (n) { genreParts(n).forEach(function (c) { parts[c.key] = c.label; }); });
+          // mehrere Genres teilen sich die Zeit des Titels
+          var keys = Object.keys(parts);
+          keys.forEach(function (k) { var g = sums[k] || (sums[k] = { label: parts[k], sec: 0 }); g.sec += per[id] / keys.length; });
+        });
+        var list = Object.keys(sums).map(function (k) { return sums[k]; }).sort(function (x, y) { return y.sec - x.sec || (x.label < y.label ? -1 : 1); });
+        if (list.length > 4) list = list.slice(0, 3).concat([{ label: 'Andere', other: true, sec: list.slice(3).reduce(function (n, g) { return n + g.sec; }, 0) }]);
+        var pct = percentages(list.map(function (g) { return g.sec; }));
+        return { sec: Math.round(total), streak: statsStreak(days), genres: list.map(function (g, i) { return { label: g.label, pct: pct[i], other: !!g.other }; }).filter(function (g) { return g.pct > 0; }) };
+      });
+    });
+  }
+
+  function statsTime(sec) {
+    if (sec < 3570) return [String(Math.round(sec / 60)), 'Min.'];
+    var h = sec / 3600;
+    return [h < 9.95 ? h.toFixed(1).replace(/\.0$/, '').replace('.', ',') : String(Math.round(h)), 'Std.'];
+  }
+  var FLAME_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.7 3.6 6 5.7 6 11.2a6 6 0 0 1-12 0c0-2.4 1.1-4.1 2.4-5.3.2 1.7.9 2.7 1.9 3.1C9.9 8.2 10.5 5 12 2.5z"/></svg>';
+  // Ring: je Genre ein Bogen, dazwischen eine schmale Lücke (Umfang = 100)
+  function statsRing(genres) {
+    var at = 0, gap = genres.length > 1 ? 1.4 : 0;
+    var arcs = genres.map(function (g, i) {
+      var len = Math.max(0.4, g.pct - gap), s = '<circle class="jdx-st-c' + (g.other ? 'x' : i) + '" cx="21" cy="21" r="16.5" pathLength="100" stroke-dasharray="' + len + ' ' + (100 - len) + '" stroke-dashoffset="' + (-at) + '"/>';
+      at += g.pct;
+      return s;
+    }).join('');
+    var box = el('div', { class: 'jdx-st-ring', 'aria-hidden': 'true' });
+    box.innerHTML = '<svg viewBox="0 0 42 42"><circle class="jdx-st-track" cx="21" cy="21" r="16.5"/><g transform="rotate(-90 21 21)">' + arcs + '</g></svg>';
+    return box;
+  }
+  function buildStats(d) {
+    var t = statsTime(d.sec), flame = el('span', { class: 'jdx-st-flame' });
+    flame.innerHTML = FLAME_SVG;
+    var color = function (g, i) { return 'jdx-st-c' + (g.other ? 'x' : i); };
+    return el('section', { id: 'jdx-stats', 'aria-label': 'Deine Statistik' }, [
+      el('h2', { class: 'jdx-st-title', text: 'Statistik' }),
+      el('div', { class: 'jdx-st-time' }, [el('b', null, [t[0], el('i', { text: t[1] })]), el('span', { text: 'diese Woche' })]),
+      el('div', { class: 'jdx-st-genres' }, [
+        statsRing(d.genres),
+        el('div', { class: 'jdx-st-bar', 'aria-hidden': 'true' }, d.genres.map(function (g, i) { return el('span', { class: color(g, i), style: { flexGrow: String(g.pct) } }); })),
+        d.genres.length ? el('ul', { class: 'jdx-st-list' }, d.genres.map(function (g, i) {
+          return el('li', null, [el('span', { class: 'jdx-st-dot ' + color(g, i) }), el('span', { class: 'jdx-st-name', text: g.label }), el('span', { class: 'jdx-st-pct', text: g.pct + ' %' })]);
+        })) : el('p', { class: 'jdx-st-empty', text: d.sec ? 'Ohne Genre-Angaben' : 'Diese Woche noch nichts geschaut' })
+      ]),
+      el('div', { class: 'jdx-st-streak' }, [flame, el('b', { text: String(d.streak) }), el('span', { text: d.streak === 1 ? 'Tag in Folge' : 'Tage in Folge' })])
+    ]);
+  }
+
+  // Platz und Form je Design (data-mode):
+  //   band – Kacheln: flaches Band unter „Weiterschauen“
+  //   tall – Flix: hochkant rechts neben dem Block mit beiden Reihen
+  //   side – Fade: linke Spalte, unter der Media Bar neben beiden Reihen
+  //   wide – sonst (nur eine Reihe, schmales Fenster …): eigener Block darunter
+  function statsMode(tab) {
+    var th = THEMES[S.theme] || {}, c = CONT.el;
+    if (th.kachel) return 'band';
+    if (window.innerWidth <= 1180 || !contOn() || !c || !tab.contains(c) || c.querySelectorAll('.jdx-cont-sub').length !== 2) return 'wide';
+    if (th.flix) return 'tall';
+    if (!th.fade || !S.mediaBar.enabled || S.mediaBar.style !== 'block' || !MB.el || MB.el.parentNode !== tab || MB.el.classList.contains('hide')) return 'wide';
+    // nur wenn „Weiterschauen“ wirklich neben der Media Bar steht, also vor keiner anderen sichtbaren Reihe
+    if (S.genres.enabled && S.genres.position === 'before') return 'wide';
+    var secs = tab.querySelectorAll('.sections .verticalSection');
+    for (var i = 0; i < secs.length && secs[i] !== c; i++) {
+      var k = secs[i].getAttribute('data-jdx-kind');
+      if (k && k !== 'libraries' && !secs[i].matches('.hide, .jdx-merged-away, .jdx-latest-empty, .jdx-latest-merged') && secs[i].querySelector('.card')) return 'wide';
+    }
+    return 'side';
+  }
+  function placeStats() {
+    var tab = homeTab(), e = STATS.el;
+    if (!tab || !e) return;
+    var sections = tab.querySelector('.sections');
+    if (!sections) return;
+    var mode = statsMode(tab), c = contOn() && CONT.el && sections.contains(CONT.el) ? CONT.el : null;
+    if (e.getAttribute('data-mode') !== mode) e.setAttribute('data-mode', mode);
+    if (tab.getAttribute('data-jdx-stats') !== mode) tab.setAttribute('data-jdx-stats', mode);
+    if (mode === 'tall') { if (e.parentNode !== c) c.appendChild(e); return; }
+    // hinter „Weiterschauen“ – und hinter Jellyfins ausgeblendeter Rubrik, vor der dieser Block immer direkt steht
+    var ref = c, olds = sections.querySelectorAll('.verticalSection:is([data-jdx-kind="resume"], [data-jdx-kind="nextup"])');
+    if (c && c.nextElementSibling && c.nextElementSibling !== e && c.nextElementSibling.matches('.jdx-merged-away')) ref = c.nextElementSibling;
+    if (!ref && olds.length) ref = olds[olds.length - 1];
+    if (!ref) ref = sections.querySelector('.verticalSection[data-jdx-kind="libraries"]');
+    if (ref ? ref.nextElementSibling !== e : sections.firstElementChild !== e) {
+      if (ref) ref.parentNode.insertBefore(e, ref.nextSibling); else sections.insertBefore(e, sections.firstChild);
+    }
+  }
+  function removeStats() {
+    if (STATS.el) STATS.el.remove();
+    STATS.el = null; STATS.sig = '';
+    var tab = homeTab();
+    if (tab) tab.removeAttribute('data-jdx-stats');
+  }
+  function refreshStats() {
+    if (WATCH.v && !WATCH.v.isConnected) watchEnd();   // Player geschlossen
+    var tab = homeTab(), uid = userId();
+    if (!S.stats.enabled || !uid || !api()) { removeStats(); return; }
+    if (!tab) return;
+    statsRec(uid);
+    var age = Date.now() - STATS.at;
+    if (!STATS.loading && tabShown(tab) && (!STATS.at || (STATS.stale && age > 10000) || age > 600000)) {
+      STATS.loading = true; STATS.stale = false;
+      loadStats(uid).then(function (r) {
+        if (!r || STATS.uid !== uid) return;
+        STATS.data = r;
+        try { localStorage.setItem(STATS_CACHE, JSON.stringify({ uid: uid, week: dayKey(weekStart()), r: r })); } catch (e) { /* ohne Zwischenspeicher */ }
+      }).catch(function (e) { console.warn('[JellyDrax] Statistik', e); })
+        .then(function () { STATS.loading = false; STATS.at = Date.now(); refreshStats(); });
+    }
+    if (!STATS.data) return;
+    var sig = uid + JSON.stringify(STATS.data);
+    if (!STATS.el || STATS.sig !== sig) { if (STATS.el) STATS.el.remove(); STATS.el = buildStats(STATS.data); STATS.sig = sig; }
+    placeStats();
   }
 
   // ---------------------------------------------------- Kürzlich hinzugefügt: nur neue Titel
@@ -3698,6 +4026,7 @@
     }
     if (path.indexOf('top10.') === 0) refreshTop10();
     if (path.indexOf('home.continue.') === 0) { if (CONT.el) CONT.el.remove(); CONT.el = null; CONT.key = CONT.key.split('#')[0] + '#'; refreshContinue(); decorateSections(); }
+    if (path.indexOf('stats.') === 0) { if (!S.stats.enabled) { watchEnd(); } refreshStats(); }
     if (path.indexOf('home.sections.') === 0) {
       decorateSections();
       if (path === 'home.sections.genres.shape') { var gt = homeTab(); var gb = document.getElementById('jdx-genres'); if (gb) gb.remove(); if (S.genres.enabled && gt && GENRES.list) renderGenres(gt); }
@@ -4244,6 +4573,8 @@
         add(row('Kartenform', 'Querformat zeigt das Bild der Szene bzw. Serie, Hochformat das Poster', selectCtl('home.continue.shape', [['backdrop', 'Querformat'], ['portrait', 'Poster (Hochformat)']])));
       }
       sectionRows(add, 'continue');
+      add(el('h3', { text: 'Statistik' }));
+      add(row('Statistik der Woche anzeigen', 'Geschaute Stunden seit Montag, Genres und Tage in Folge, zusammen für alle Geräte deines Kontos. In JellyDrax wird die abgespielte Zeit gemessen und in deinem Konto auf dem Server gespeichert; andere Geräte werden aus Jellyfins Daten geschätzt. Aus: Es wird auch nichts gemessen.', toggleCtl('stats.enabled')));
       add(el('h3', { text: 'Neu hinzugefügt' }));
       sectionRows(add, 'latest');
       add(row('Nur Titel der letzten', 'Ältere Titel blendet JellyDrax in „Kürzlich hinzugefügt“ aus; eine Rubrik ohne neue Titel verschwindet ganz..', selectCtl('home.sections.latest.maxDays', [['3', '3 Tage'], ['7', '7 Tage'], ['14', '14 Tage'], ['30', '30 Tage'], ['0', 'Unbegrenzt (wie Jellyfin)']])));
@@ -4480,6 +4811,7 @@
     refreshTop10();
     decorateSections();
     refreshContinue();
+    refreshStats();
     ensureDetailRatings();
     decorateDetailPage();
     updateNavState();
@@ -4524,7 +4856,7 @@
     document.documentElement.classList.add('jdx');
   }
   document.addEventListener('DOMContentLoaded', tick);
-  document.addEventListener('viewshow', function () { CONT.stale = true; setTimeout(tick, 50); }, true);
+  document.addEventListener('viewshow', function () { CONT.stale = true; STATS.stale = true; setTimeout(tick, 50); }, true);
   window.addEventListener('hashchange', function () { routeClass(); setTimeout(tick, 120); });
   // Klick auf das Logo oben links (Pseudo-Element ::before der ersten Kopfzeilen-Leiste): Startseite neu laden
   document.addEventListener('click', function (e) {

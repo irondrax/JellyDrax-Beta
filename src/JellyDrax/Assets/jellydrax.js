@@ -788,6 +788,7 @@
     n = posters(+S.fade.poster || 3); m = thumbs(+S.fade.thumb || 3);
     [['--fd-vw', vw + 'px'], ['--fd-n', String(n)], ['--fd-m', String(m)], ['--fd-ln', String(ln)], ['--fd-lm', String(lm)]].forEach(function (k) { if (root.style.getPropertyValue(k[0]) !== k[1]) root.style.setProperty(k[0], k[1]); });
     FD.w = w; FD.cw = (w - (n - 1) * FD_GAP) / n; FD.cb = (w - (m - 1) * FD_GAP) / m;
+    FD.lcw = (w - (ln - 1) * FD_GAP) / ln; FD.lcb = (w - (lm - 1) * FD_GAP) / lm;
   }
   // Kartenbreite wie --fd-cw und --fd-cb im CSS. Gerechnet statt gemessen: eine gerade aufgeklappte Karte wäre breiter
   function fadeCard(card) { return /Portrait|Square/.test(card.className) ? FD.cw : FD.cb; }
@@ -851,16 +852,44 @@
   }
   // schmales Fenster oder anderes Design: eigene Ränder und Breiten wieder entfernen
   function fadeReset() {
-    document.querySelectorAll('#homeTab .verticalSection, #jdx-stats').forEach(function (e) {
+    document.querySelectorAll('#homeTab .verticalSection, .libraryPage > .verticalSection, #jdx-stats').forEach(function (e) {
       if (e.__jdxPlus === undefined) return;
       delete e.__jdxPlus; fadeMargin(e, 0, 0); e.style.removeProperty('--fd-cw'); e.style.removeProperty('--fd-cb');
     });
+  }
+  // Bibliotheken: Seiten aus Reihen („Vorschläge“, „Genres“). Eine kurze Reihe bekommt nur, was sie braucht, die nächste
+  // rückt daneben. Kartengrößen wie im Raster derselben Bibliothek (FD.lcw, FD.lcb)
+  function fadeShelf() {
+    var page = document.querySelector('.libraryPage:not(.hide, .itemDetailPage, .homePage)');
+    if (!page) return;
+    var secs = Array.prototype.filter.call(page.children, function (e) { return e.matches('.verticalSection') && e.offsetWidth > 0 && e.querySelector('.emby-scroller .card'); });
+    if (!secs.length) return;
+    var cs = getComputedStyle(page), n = FD_COLS, gap = parseFloat(cs.columnGap) || FD_GAP;
+    var col = (page.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (n - 1) * gap) / n;
+    if (!(col > 0) || !FD.lcw) return;
+    var keep = [FD.cw, FD.cb], shift = [];
+    FD.cw = FD.lcw; FD.cb = FD.lcb;
+    for (var p = 0; p < secs.length;) {
+      var a = secs[p], b = secs[p + 1], na = fadeNeed(a, n, col, gap), nb = b ? fadeNeed(b, n, col, gap) : 99, rest;
+      if (window.innerWidth <= 1180 || !b || (na > n * 5 / 8 && nb > n * 5 / 8)) { fadeSpan(a, n); p++; continue; }
+      if (na <= nb) { fadeSpan(a, na); fadeSpan(b, n - na); rest = fadeRest(a, na, n, col, gap); shift.push([a, 0, rest], [b, -rest, 0]); }
+      else { fadeSpan(a, n - nb); fadeSpan(b, nb); rest = fadeRest(b, nb, n, col, gap); shift.push([a, 0, -rest], [b, rest, 0]); }
+      p += 2;
+    }
+    secs.forEach(function (e) {
+      var m = shift.filter(function (s) { return s[0] === e; })[0] || [e, 0, 0];
+      e.__jdxPlus = -(m[1] + m[2]);
+      fadeMargin(e, m[1], m[2]);
+      fadeFit(e, n, col, gap);
+    });
+    FD.cw = keep[0]; FD.cb = keep[1];
   }
   function fadeHome() {
     var was = document.documentElement.style.getPropertyValue('--fd-vw');
     fadeSide();
     fadeGrid();
     if (!isFade()) { if (was) fadeReset(); return; }
+    fadeShelf();
     var tab = homeTab();
     if (!tab || !tabShown(tab) || window.innerWidth <= 1180) { if (STATS.el) STATS.el.removeAttribute('data-fd'); if (tab && window.innerWidth <= 1180) fadeReset(); return; }
     var cs = getComputedStyle(tab), n = FD_COLS, half = n / 2, gap = parseFloat(cs.columnGap) || FD_GAP;

@@ -68,13 +68,13 @@
       bgImage: 'linear-gradient(#101418, #101418)',
       prevImage: ktPrev(['#2563eb', '#16a34a', '#db2777', '#ea580c', '#7c3aed']),
       bg: '#101418', surface: '#1b222a', surface2: '#252e38', text: '#ffffff', muted: '#9aa4ae', accent: '#2563eb', accent2: '#ffffff' },
-    // Fade (ab 2.20.0-beta.62): alles steht in einzelnen Glasblöcken, die Farbe des Hintergrunds kommt aus dem gerade
-    // gezeigten Titel (siehe „Stimmung“). Navigation als schwebende Leiste oben. CSS: html.jdx-fade
+    // Fade (ab 2.20.0-beta.62): keine Kästen, die Bilder laufen weich in den dunklen Hintergrund aus; dessen Farbe kommt
+    // aus dem gerade gezeigten Titel (siehe „Stimmung“). Navigation als Leiste links, ein- und ausklappbar. CSS: html.jdx-fade
     fade: { name: 'Fade', design: 'fade', variantName: 'Standard', fade: true,
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
-      bgImage: 'radial-gradient(60vw 60vh at 18% 12%, #27406b 0, transparent 70%), radial-gradient(55vw 60vh at 74% 24%, #5b3a66 0, transparent 70%), radial-gradient(60vw 60vh at 62% 96%, #6b4a34 0, transparent 70%), linear-gradient(#0b111a, #0b111a)',
-      bg: '#0b111a', surface: '#1c2531', surface2: '#2a3542', text: '#ffffff', muted: '#c0c8d2', accent: '#ffffff', accent2: '#dfe6ee' }
+      bgImage: 'radial-gradient(60vw 60vh at 22% 12%, #232a45 0, transparent 70%), radial-gradient(55vw 60vh at 78% 24%, #33233c 0, transparent 70%), radial-gradient(60vw 60vh at 62% 96%, #33261f 0, transparent 70%), linear-gradient(#0c0d14, #0c0d14)',
+      bg: '#0c0d14', surface: '#1a1c26', surface2: '#272a37', text: '#ffffff', muted: '#c0c8d2', accent: '#ffffff', accent2: '#dfe6ee' }
   };
   // Vorschau der Kachel-Varianten: Mosaik aus Farbflächen (nur in den Auswahl-Kacheln der Einstellungen)
   function ktPrev(c) {
@@ -90,7 +90,7 @@
       variants: ['flix', 'flixdark', 'flixneon', 'flixgraphite', 'flixamoled'], def: 'flixdark' },
     kachel: { name: 'Kacheln', desc: 'Flache Farbkacheln ohne Rundung, Bibliotheken als bunte Kacheln neben der Media Bar',
       variants: ['kachel'], def: 'kachel' },
-    fade: { name: 'Fade', desc: 'Einzelne Glasblöcke, schwebende Navigation oben; der Hintergrund nimmt die Farben des Titels an',
+    fade: { name: 'Fade', desc: 'Bilder laufen weich in den dunklen Hintergrund aus, der die Farben des Titels annimmt; ausklappbare Leiste links',
       variants: ['fade'], def: 'fade' }
   };
   function isFade() { return !!(THEMES[S.theme] && THEMES[S.theme].fade); }
@@ -150,7 +150,10 @@
     },
     fade: {
       follow: true,        // Hintergrund nimmt die Farben der überfahrenen Karte an
-      expand: false        // Poster klappt beim Überfahren zum Breitbild auf
+      expand: false,       // Poster klappt beim Überfahren zum Breitbild auf
+      poster: 3,           // Größe der Poster: 1 (sehr klein) bis 5 (sehr groß), gilt auf allen Seiten
+      thumb: 3,            // Größe der Miniaturen (Querformat), ebenso
+      side: true           // Leiste links ausgeklappt (mit Namen)
     },
     hideFirstTitle: true,
     centerLibraries: true,
@@ -351,6 +354,13 @@
       st.designState = {};
       delete st.themeState;
       st.uiRev = 3;
+    }
+    // 2.20.0-beta.62: In Fade gibt es zwei Größen für alle Seiten statt einer je Rubrik; die bisherige Wahl wird übernommen
+    if (st.uiRev < 4) {
+      var hs = st.home && st.home.sections || {}, step = { small: 2, medium: 3, large: 4 };
+      var sizeOf = function (k) { return step[hs[k] && hs[k].size] || 3; };
+      if (st.fade) { st.fade.poster = sizeOf('latest') !== 3 ? sizeOf('latest') : sizeOf('genres'); st.fade.thumb = sizeOf('continue'); }
+      st.uiRev = 4;
     }
     if (st.font === 'lcars') st.font = 'condensed';
     if (st.font === 'helvetica') st.font = 'segoe';   // Schrift „Helvetica / Arial“ entfiel mit dem Design Schweiz (2.20.0-beta.39)
@@ -600,7 +610,7 @@
     c.drawImage(img, (W - w * 1.35) / 2, (H - h * 1.35) / 2, w * 1.35, h * 1.35);
     c.filter = 'none';
     var g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(9, 14, 23, 0.4)'); g.addColorStop(1, 'rgba(9, 14, 23, 0.62)');
+    g.addColorStop(0, 'rgba(12, 13, 20, 0.66)'); g.addColorStop(1, 'rgba(12, 13, 20, 0.84)');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
   function moodShow(url) {
@@ -661,7 +671,7 @@
     var c = card.getBoundingClientRect(), f = frame.getBoundingClientRect(), l = Math.abs(c.left - f.left) < 10;
     card.classList.toggle('jdx-edge-l', l);
     // aufgeklappt („Poster klappt auf“) ist die Karte zwei Karten und einen Abstand breit
-    var wide = S.fade.expand && /overflowPortrait/.test(card.className) && card.closest('#homeTab') ? c.left + c.width * 2 + 16 : c.right;
+    var wide = S.fade.expand && /overflowPortrait/.test(card.className) && card.closest('#homeTab') ? c.left + c.width * 2 + FD_GAP : c.right;
     card.classList.toggle('jdx-edge-r', !l && (Math.abs(c.right - f.right) < 10 || Math.abs(wide - f.right) < 10));
   }
   // „Poster klappt auf“: Breitbild des Titels erst beim Überfahren laden
@@ -671,7 +681,7 @@
     if (frame && !card.__jdxOpen) {
       card.__jdxOpen = true;
       card.addEventListener('mouseleave', function () { card.__jdxOpen = false; }, { once: true });
-      card.classList.toggle('jdx-noexpand', card.getBoundingClientRect().left + base * 2 + 16 > frame.getBoundingClientRect().right + 1);
+      card.classList.toggle('jdx-noexpand', card.getBoundingClientRect().left + base * 2 + FD_GAP > frame.getBoundingClientRect().right + 1);
     }
     var id = card.getAttribute('data-id'), a = api();
     if (!id || !a || card.__jdxWide === id || !card.closest('#homeTab') || !/Portrait/.test(card.className)) return;
@@ -709,6 +719,39 @@
     e.preventDefault(); e.stopImmediatePropagation();
     sc.scrollToPosition(Math.round(to * w), false);
   }, true);
+  // ---- Leiste links: Jellyfins Navigation steht senkrecht am linken Rand. Ausgeklappt zeigt sie die Namen und der Inhalt
+  // rückt nach rechts (Einstellung fade.side). In schmalen Fenstern bleibt sie eingeklappt; dort legt sie sich beim
+  // Ausklappen über den Inhalt und schließt sich nach der Auswahl wieder.
+  var SIDE = { fly: false };
+  var SIDE_STACK = '.MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root';
+  function sideWide() { return window.innerWidth > 1400; }
+  function sideOpen() { return sideWide() ? !!S.fade.side : SIDE.fly; }
+  function fadeSide() {
+    var r = document.documentElement, fade = isFade(), stack = fade ? document.querySelector(SIDE_STACK) : null, b = document.querySelector('.jdx-side-toggle');
+    if (sideWide()) SIDE.fly = false;
+    if (!r.classList.contains('transparentDocument') || !fade) r.classList.toggle('jdx-side', !!stack && stack.offsetWidth > 0 && !document.body.classList.contains('dashboardDocument'));
+    r.classList.toggle('jdx-side-open', fade && sideWide() && !!S.fade.side);
+    r.classList.toggle('jdx-side-fly', fade && !sideWide() && SIDE.fly);
+    if (!stack) { if (b && !fade) b.remove(); return; }
+    if (!b || b.parentElement !== stack) {
+      if (b) b.remove();
+      b = el('button', { type: 'button', class: 'jdx-side-toggle' }, [icon('chevron_left'), el('span', { class: 'jdx-side-label', text: 'Einklappen' })]);
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); sideToggle(); });
+      stack.appendChild(b);
+    }
+    var open = sideOpen(), label = open ? 'Leiste einklappen' : 'Leiste ausklappen';
+    if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.setAttribute('aria-expanded', String(open)); }
+  }
+  // Der ganze Inhalt rückt dabei; statt zu springen, blendet die Seite weich in den neuen Stand über
+  function sideToggle() {
+    hideRailTip();
+    if (!sideWide()) { SIDE.fly = !SIDE.fly; fadeSide(); return; }
+    var go = function () { S.fade.side = !S.fade.side; save(); fadeHome(); };
+    if (document.startViewTransition && !S.reduceMotion) document.startViewTransition(go); else go();
+  }
+  document.addEventListener('click', function (e) {
+    if (SIDE.fly && !(e.target.closest && e.target.closest('.jdx-side-toggle'))) { SIDE.fly = false; fadeSide(); }
+  });
   // Startseite: die Reihen so auf das Spaltenraster verteilen, dass jede Zeile gefüllt ist. Normal stehen zwei Reihen
   // nebeneinander (je die Hälfte); eine kurze Reihe („Neue Serien“ mit einer Karte) bekommt nur so viele Spalten, wie
   // sie braucht, den Rest die Reihe oder die Statistik daneben. Bleibt eine Reihe übrig, geht sie über die ganze Breite.
@@ -716,24 +759,43 @@
     n = String(n);
     if (e.style.getPropertyValue('--fd-span') !== n) e.style.setProperty('--fd-span', n);
   }
-  // Kartenbreite einer Reihe wie --fd-cw und --fd-cb im CSS. Gerechnet statt gemessen: eine gerade aufgeklappte Karte wäre breiter
-  function fadeCard(sec, card, n, col, gap) {
-    var size = sec.getAttribute('data-jdx-size'), flat = !/Portrait|Square/.test(card.className), half = n / 2 * (col + gap) - gap;
-    var part = function (k) { return (half - (k - 1) * gap) / k; };
-    return size === 'small' ? part(flat ? 3 : 5) : size === 'large' ? (flat ? (2 * half - gap) / 3 : part(3)) : flat ? (n === 10 ? part(2) : 2 * col + gap) : col;
+  // ---- Größen: „Poster“ und „Miniaturen“ (Einstellung 1 bis 5) legen fest, wie viele Karten in eine Zeile passen. Jede Stufe
+  // ist eine andere Anzahl, wirkt also immer, und die Zeile endet stets mit einer ganzen Karte. Mittel sind auf einem
+  // Full-HD-Bildschirm acht Poster oder vier Miniaturen. Die Poster-Anzahl bleibt gerade, damit zwei halbe Reihen aufgehen.
+  var FD_GAP = 24, FD_COLS = 24;   // Abstand wie --fd-gap, feines Raster der Startseite (--fd-g)
+  var FD = { w: 0, cw: 0, cb: 0 };
+  var FADE_SIZES = ['Sehr klein', 'Klein', 'Mittel', 'Groß', 'Sehr groß'];
+  function fadeGrid() {
+    var root = document.documentElement, vw = root.clientWidth;
+    if (!isFade()) {
+      if (root.style.getPropertyValue('--fd-vw')) ['--fd-vw', '--fd-n', '--fd-m'].forEach(function (k) { root.style.removeProperty(k); });
+      return;
+    }
+    if (!vw) return;
+    var cs = getComputedStyle(root), pad = parseFloat(cs.getPropertyValue('--fd-pad')) || 44, side = parseFloat(cs.getPropertyValue('--fd-side')) || 0;
+    var w = vw - side - 2 * pad, wide = window.innerWidth > 1180;
+    var n = w >= 2500 ? 12 : w >= 1950 ? 10 : wide ? 8 : w >= 660 ? 6 : w >= 440 ? 4 : 3;
+    var m = wide ? n / 2 : w >= 660 ? 3 : w >= 440 ? 2 : 1;
+    var p = 3 - (+S.fade.poster || 3), t = 3 - (+S.fade.thumb || 3);
+    n = wide ? n + 2 * p : Math.max(2, n + (p > 0 ? 2 * p : p));
+    m = Math.max(1, m + t);
+    [['--fd-vw', vw + 'px'], ['--fd-n', String(n)], ['--fd-m', String(m)]].forEach(function (k) { if (root.style.getPropertyValue(k[0]) !== k[1]) root.style.setProperty(k[0], k[1]); });
+    FD.w = w; FD.cw = (w - (n - 1) * FD_GAP) / n; FD.cb = (w - (m - 1) * FD_GAP) / m;
   }
-  // Eine Reihe, die weder halb noch ganz so breit ist wie die Seite, geht mit diesen Breiten nicht immer auf: dort die
-  // Karten leicht anpassen, damit am Ende keine angeschnitten ist
+  // Kartenbreite wie --fd-cw und --fd-cb im CSS. Gerechnet statt gemessen: eine gerade aufgeklappte Karte wäre breiter
+  function fadeCard(card) { return /Portrait|Square/.test(card.className) ? FD.cw : FD.cb; }
+  // Eine Reihe, die nicht über die ganze Seite geht, geht mit diesen Breiten nicht immer auf: dort die Karten leicht
+  // anpassen, damit am Ende keine angeschnitten ist
   function fadeFit(sec, n, col, gap) {
     var span = parseInt(sec.style.getPropertyValue('--fd-span'), 10), cards = sec.querySelectorAll('.card:not(.jdx-old)'), w = '';
-    if (span === n && sec === CONT.el && cards.length && sec.querySelectorAll('.jdx-cont-sub').length < 2) {
-      // wenige Titel über die ganze Breite: die Karten werden so breit, dass die Reihe voll ist
-      var c = fadeContCount(sec), own = fadeCard(sec, cards[0], n, col, gap), full = n * (col + gap);
-      if (c > 2 && c * (own + gap) < full - 1 && !/Portrait|Square/.test(cards[0].className)) w = (Math.floor((full / c - gap) * 100) / 100) + 'px';
-    }
-    else if (span && cards.length && (sec.__jdxPlus || span !== n && span !== n / 2)) {
-      var cw = fadeCard(sec, cards[0], n, col, gap), row = span * (col + gap) + (sec.__jdxPlus || 0);
-      if (cards.length * (cw + gap) > row + 1) { var k = Math.max(1, Math.round(row / (cw + gap))); w = (Math.floor((row / k - gap) * 100) / 100) + 'px'; }
+    if (span && cards.length) {
+      var cw = fadeCard(cards[0]), row = span * (col + gap) + (sec.__jdxPlus || 0), count = cards.length;
+      // „Weiterschauen“ und „Als Nächstes“ nebeneinander: jede hat die halbe Breite
+      if (sec === CONT.el && sec.querySelectorAll('.jdx-cont-sub').length > 1) { count = fadeContCount(sec); if (getComputedStyle(sec).display === 'grid') row /= 2; }
+      if (count * (cw + gap) > row + 1) {
+        var fit = Math.floor((row / Math.max(1, Math.round(row / (cw + gap))) - gap) * 100) / 100;
+        if (Math.abs(fit - cw) > 0.6) w = fit + 'px';
+      }
     }
     ['--fd-cw', '--fd-cb'].forEach(function (p) {
       if (sec.style.getPropertyValue(p) === w) return;
@@ -751,7 +813,7 @@
   function fadeRest(sec, span, n, col, gap) {
     var cards = sec.querySelectorAll('.card:not(.jdx-old)');
     if (!cards.length || !cards[0].offsetWidth) return 0;
-    var used = Math.max(cards.length * (fadeCard(sec, cards[0], n, col, gap) + gap) - gap, fadeHead(sec));
+    var used = Math.max(cards.length * (fadeCard(cards[0]) + gap) - gap, fadeHead(sec));
     return Math.max(0, Math.floor(span * (col + gap) - gap - used));
   }
   function fadeMargin(e, l, r) {
@@ -765,7 +827,7 @@
   function fadeNeed(sec, n, col, gap) {
     var cards = sec.querySelectorAll('.card:not(.jdx-old)');
     if (!cards.length || !cards[0].offsetWidth) return 99;
-    var cw = fadeCard(sec, cards[0], n, col, gap);
+    var cw = fadeCard(cards[0]);
     var w = cards.length * (cw + gap), head = fadeHead(sec);
     return Math.max(1, Math.ceil((w - 2) / (col + gap)), Math.ceil((head + gap) / (col + gap)));
   }
@@ -784,13 +846,13 @@
     });
   }
   function fadeHome() {
-    var root = document.documentElement;
-    if (!isFade()) { if (root.style.getPropertyValue('--fd-vw')) { root.style.removeProperty('--fd-vw'); fadeReset(); } return; }
-    var vw = root.clientWidth + 'px';
-    if (root.clientWidth && root.style.getPropertyValue('--fd-vw') !== vw) root.style.setProperty('--fd-vw', vw);
+    var was = document.documentElement.style.getPropertyValue('--fd-vw');
+    fadeSide();
+    fadeGrid();
+    if (!isFade()) { if (was) fadeReset(); return; }
     var tab = homeTab();
     if (!tab || !tabShown(tab) || window.innerWidth <= 1180) { if (STATS.el) STATS.el.removeAttribute('data-fd'); if (tab && window.innerWidth <= 1180) fadeReset(); return; }
-    var cs = getComputedStyle(tab), n = parseInt(cs.getPropertyValue('--fd-n'), 10) || 8, half = n / 2, gap = parseFloat(cs.columnGap) || 16;
+    var cs = getComputedStyle(tab), n = FD_COLS, half = n / 2, gap = parseFloat(cs.columnGap) || FD_GAP;
     var col = (tab.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (n - 1) * gap) / n;
     if (!(col > 0)) return;
     var need = function (e) { return fadeNeed(e, n, col, gap); };
@@ -801,8 +863,8 @@
     var panel = '', shift = [];   // [Block, Rand links, Rand rechts]
     var rest = function (e, span) { return fadeRest(e, span, n, col, gap); };
     if (stats && side) {
-      // rechts neben der Media Bar: zwei Spalten, in schmaleren Fenstern drei
-      var sw = 2 * col + gap >= 340 ? 2 : 3;
+      // rechts neben der Media Bar: ein Viertel der Breite, in schmaleren Fenstern mindestens 320 Pixel
+      var sw = Math.max(n / 4, Math.ceil((320 + gap) / (col + gap)));
       fadeSpan(stats, sw);
       all = all.filter(function (e) { if (!e.classList.contains('jdx-mb')) return true; fadeSpan(e, n - sw); return false; });
     }
@@ -811,12 +873,12 @@
       var needs = latest.map(need), sum = needs.reduce(function (a, b) { return a + b; }, 0), use = 0;
       // Passt beides in eine Hälfte, rückt die nächste Reihe in die andere nach
       var after = all.filter(function (e) { return e !== CONT.el && latest.indexOf(e) < 0 && !e.classList.contains('jdx-mb'); })[0];
-      if (latest.length && sum <= half - 2 && after && !wide(after)) {
+      if (latest.length && sum <= half - n / 4 && after && !wide(after)) {
         latest.forEach(function (e, i) { fadeSpan(e, needs[i]); });
         fadeSpan(stats, half - sum); fadeSpan(after, half);
         use = latest.length;
         all = all.filter(function (e) { return e !== after; });
-      } else if (latest.length && sum <= n - 3) { latest.forEach(function (e, i) { fadeSpan(e, needs[i]); }); fadeSpan(stats, n - sum); use = latest.length; }
+      } else if (latest.length && sum <= n * 5 / 8) { latest.forEach(function (e, i) { fadeSpan(e, needs[i]); }); fadeSpan(stats, n - sum); use = latest.length; }
       else if (latest.length % 2) { var one = Math.min(half, needs[0]); fadeSpan(latest[0], one); fadeSpan(stats, n - one); use = 1; }
       else fadeSpan(stats, n);
       // nur, wenn die neuen Titel wirklich direkt nach der Statistik kommen
@@ -837,7 +899,7 @@
       if (wide(e)) return true;
       if (!side || !stats || e !== CONT.el) return false;
       if (e.querySelectorAll('.jdx-cont-sub').length > 1) return true;   // zwei Reihen nebeneinander
-      return e.querySelector('.card:is(.overflowPortraitCard, .portraitCard, .squareCard, .overflowSquareCard)') ? need(e) > half : fadeContCount(e) > 2;
+      return e.querySelector('.card:is(.overflowPortraitCard, .portraitCard, .squareCard, .overflowSquareCard)') ? need(e) > half : fadeContCount(e) > 2 && fadeContCount(e) * (FD.cb + gap) > 0.6 * n * (col + gap);
     };
     for (var p = 0; p < all.length;) {
       var a = all[p], b = all[p + 1], c = all[p + 2];
@@ -847,7 +909,7 @@
       if (solo(a) || !b || solo(b)) { fadeSpan(a, n); p++; continue; }
       if (a.classList.contains('jdx-mb')) { fadeSpan(a, half); fadeSpan(b, n - half); p += 2; continue; }
       var na = need(a), nb = need(b), ra, rb;
-      if (na < half && nb < half && c && !solo(c) && na + nb <= n - 3 && need(c) > half) {
+      if (na < half && nb < half && c && !solo(c) && na + nb <= n * 5 / 8 && need(c) > half) {
         fadeSpan(a, na); fadeSpan(b, nb); fadeSpan(c, n - na - nb);
         ra = rest(a, na); rb = rest(b, nb);
         shift.push([a, 0, ra], [b, -ra, ra + rb], [c, -(ra + rb), 0]);
@@ -1125,7 +1187,7 @@
   // Am Anfang der Reihe ist „Zurück“ gesperrt (und per CSS unsichtbar), am Ende „Weiter“. Neu geprüft beim Scrollen,
   // bei neuen Karten und bei geänderter Größe der Reihe – nicht im Takt.
   function rowArrows(scroller) {
-    var step = function (dir) { scroller.scrollBy({ left: dir * (isFade() ? scroller.clientWidth + 16 : scroller.clientWidth * (scroller.classList.contains('jdx-fit') ? 1 : 0.85)), behavior: 'smooth' }); };
+    var step = function (dir) { scroller.scrollBy({ left: dir * (isFade() ? scroller.clientWidth + FD_GAP : scroller.clientWidth * (scroller.classList.contains('jdx-fit') ? 1 : 0.85)), behavior: 'smooth' }); };
     var prev = el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]);
     var next = el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')]);
     var queued = false;
@@ -2799,14 +2861,13 @@
       e.target.closest('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-root');
     if (!b) { hideRailTip(); return; }
     var label = b.parentElement.firstElementChild === b ? (/^de/i.test(navigator.language || '') ? 'Startseite' : 'Home') : (b.textContent || '').trim();
-    // Fade: der aktive Bereich zeigt seinen Namen schon in der Leiste
-    if (!label || (fade && b.matches('.MuiButton-colorPrimary, .jdx-nav-active'))) { hideRailTip(); return; }
+    // Fade: ausgeklappt stehen die Namen schon in der Leiste
+    if (!label || (fade && sideOpen())) { hideRailTip(); return; }
     var r = b.getBoundingClientRect();
     if (!railTip) { railTip = el('div', { class: 'jdx-rail-tip' }); document.body.appendChild(railTip); }
     railTip.textContent = label;
-    railTip.classList.toggle('is-below', fade);
-    railTip.style.left = (fade ? r.left + r.width / 2 : r.right + 14) + 'px';
-    railTip.style.top = (fade ? r.bottom + 14 : r.top + r.height / 2) + 'px';
+    railTip.style.left = (r.right + 14) + 'px';
+    railTip.style.top = (r.top + r.height / 2) + 'px';
   });
   window.addEventListener('hashchange', hideRailTip);
 
@@ -4237,6 +4298,7 @@
       if (path === 'genres.types') { S.genres.selected = null; refreshGenres(true); }
       else { var t = homeTab(); var b = document.getElementById('jdx-genres'); if (b) b.remove(); if (S.genres.enabled && t && GENRES.list) renderGenres(t); else refreshGenres(true); }
     }
+    if (path.indexOf('fade.') === 0) fadeHome();
     if (path.indexOf('top10.') === 0) refreshTop10();
     if (path.indexOf('home.continue.') === 0) { if (CONT.el) CONT.el.remove(); CONT.el = null; CONT.key = CONT.key.split('#')[0] + '#'; refreshContinue(); decorateSections(); }
     if (path.indexOf('stats.') === 0) { if (!S.stats.enabled) { watchEnd(); } refreshStats(); }
@@ -4466,9 +4528,16 @@
   var CARD_SIZES = [['small', 'Klein'], ['medium', 'Mittel (wie Jellyfin)'], ['large', 'Groß']];
   var CARD_SHAPES = [['portrait', 'Poster (Hochformat)'], ['backdrop', 'Querformat']];
 
+  // Fade: zwei Größen für alle Seiten (statt einer je Rubrik)
+  function fadeSizeRows(add) {
+    var name = function (v) { return FADE_SIZES[Math.round(v) - 1] || ''; };
+    add(row('Größe der Poster', 'Hochformat: Startseite, Bibliotheken, Suche, Favoriten und Filmseiten', rangeCtl('fade.poster', 1, 5, 1, name)));
+    add(row('Größe der Miniaturen', 'Querformat: „Weiterschauen“, „Als Nächstes“, Folgen und Heimvideos', rangeCtl('fade.thumb', 1, 5, 1, name)));
+  }
+
   // Größe und Titel einer Rubrik
   function sectionRows(add, id, withShape) {
-    add(row('Kartengröße', null, selectCtl('home.sections.' + id + '.size', CARD_SIZES)));
+    if (!isFade()) add(row('Kartengröße', null, selectCtl('home.sections.' + id + '.size', CARD_SIZES)));
     if (withShape) add(row('Kartenform', null, selectCtl(withShape, CARD_SHAPES)));
     add(row('Titel unter den Karten', null, toggleCtl('home.sections.' + id + '.titles')));
   }
@@ -4677,6 +4746,8 @@
       if (!ktFixed) add(row('Stärke der Struktur', null, rangeCtl('textureStrength', 5, 100, 5, function (v) { return v + ' %'; })));
       if (!ktFixed) add(row('Eckenradius', 'Karten, Schaltflächen und Dialoge', rangeCtl('radius', 0, 24, 1, px)));
       if (fadeOn) {
+        fadeSizeRows(add);
+        add(row('Leiste links ausgeklappt', 'Zeigt neben den Symbolen die Namen. Umschalten geht auch mit dem Pfeil unten in der Leiste; in schmalen Fenstern bleibt sie eingeklappt.', toggleCtl('fade.side')));
         add(row('Hintergrund folgt der Karte', 'Beim Überfahren nimmt der Hintergrund die Farben des Titels an. Aus: Er richtet sich nur nach der Media Bar bzw. der Filmseite.', toggleCtl('fade.follow')));
         add(row('Poster klappt auf', 'Beim Überfahren wird das Poster in den Reihen der Startseite zum Breitbild. Die Karten daneben rücken dabei zur Seite.', toggleCtl('fade.expand')));
       }
@@ -4771,9 +4842,10 @@
         : 'Schaltet Übergänge und Bewegungen weitgehend ab', toggleCtl('reduceMotion')));
       add(row('Geschwindigkeit', 'Faktor für alle Animationen (kleiner = schneller)', rangeCtl('speed', 0.5, 2, 0.1, function (v) { return v.toFixed(1) + '×'; })));
     } else if (activeTab === 'home') {
+      if (fadeOn) { add(el('h3', { text: 'Größe der Karten' })); fadeSizeRows(add); }
       add(el('h3', { text: 'Darstellung' }));
       if (!ktFixed) add(row('Rubriken als Glas-Blöcke', 'Jede Rubrik steht auf einer eigenen abgerundeten Glasfläche statt durchgehend auf dem Hintergrund', toggleCtl('home.blocks')));
-      add(row('Kompakt-Modus', 'Die ganze Startseite rückt enger zusammen: etwa 25 % kleinere Karten, kleinere Überschriften und Kartentexte, weniger Abstand zwischen den Rubriken. Mehr Titel pro Reihe.', toggleCtl('home.compact')));
+      if (!fadeOn) add(row('Kompakt-Modus', 'Die ganze Startseite rückt enger zusammen: etwa 25 % kleinere Karten, kleinere Überschriften und Kartentexte, weniger Abstand zwischen den Rubriken. Mehr Titel pro Reihe.', toggleCtl('home.compact')));
       add(row('Scrollleiste ausblenden', 'Scrollen per Mausrad und Touchpad bleibt möglich', toggleCtl('hideScrollbar')));
       add(el('h3', { text: 'Meine Medien' }));
       if (!ktTiles) add(row('Rubriken-Reihe zentrieren', 'Die Bibliotheks-Buttons unter der Media Bar mittig ausrichten', toggleCtl('centerLibraries')));

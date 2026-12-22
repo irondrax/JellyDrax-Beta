@@ -653,6 +653,13 @@
   }, { passive: true });
   // „Poster klappt auf“: Breitbild des Titels erst beim Überfahren laden
   function fadeWide(card) {
+    // am rechten Rand der Reihe (oder in einer kurzen Reihe) ist kein Platz: dort klappt nichts auf, statt abgeschnitten zu werden
+    var frame = card.closest('#homeTab .emby-scroller'), base = card.offsetWidth;
+    if (frame && !card.__jdxOpen) {
+      card.__jdxOpen = true;
+      card.addEventListener('mouseleave', function () { card.__jdxOpen = false; }, { once: true });
+      card.classList.toggle('jdx-noexpand', card.getBoundingClientRect().left + base * 2 + 16 > frame.getBoundingClientRect().right + 1);
+    }
     var id = card.getAttribute('data-id'), a = api();
     if (!id || !a || card.__jdxWide === id || !card.closest('#homeTab') || !/Portrait/.test(card.className)) return;
     card.__jdxWide = id;
@@ -673,6 +680,90 @@
       box.style.setProperty('--jdx-gy', Math.round(glow.ev.clientY - r.top) + 'px');
     });
   }, { passive: true });
+  // Jellyfins Pfeile rechnen den Abstand zwischen den Karten nicht mit, nach dem Blättern stünde eine Karte halb am Rand.
+  // In Fade blättern sie um ganze Karten weiter.
+  document.addEventListener('click', function (e) {
+    if (!isFade() || !e.target.closest) return;
+    var btn = e.target.closest('.verticalSection > .emby-scrollbuttons .emby-scrollbuttons-button');
+    if (!btn) return;
+    var sc = btn.closest('.verticalSection').querySelector(':scope > .emby-scroller'), items = sc && sc.querySelector('.itemsContainer');
+    if (!items || !sc.scrollToPosition || !sc.getScrollPosition) return;
+    var cards = Array.prototype.filter.call(items.children, function (c) { return c.offsetWidth > 0; });
+    if (!cards.length) return;
+    var gap = parseFloat(getComputedStyle(items).columnGap) || 0, w = cards[0].getBoundingClientRect().width + gap;
+    var fit = Math.max(1, Math.floor((items.clientWidth + gap + 2) / w)), dir = btn === btn.parentElement.firstElementChild ? -1 : 1;
+    var to = Math.max(0, Math.min(cards.length - fit, Math.round(sc.getScrollPosition() / w) + dir * fit));
+    e.preventDefault(); e.stopImmediatePropagation();
+    sc.scrollToPosition(Math.round(to * w), false);
+  }, true);
+  // Startseite: die Reihen so auf das Spaltenraster verteilen, dass jede Zeile gefüllt ist. Normal stehen zwei Reihen
+  // nebeneinander (je die Hälfte); eine kurze Reihe („Neue Serien“ mit einer Karte) bekommt nur so viele Spalten, wie
+  // sie braucht, den Rest die Reihe oder die Statistik daneben. Bleibt eine Reihe übrig, geht sie über die ganze Breite.
+  function fadeSpan(e, n) {
+    n = String(n);
+    if (e.style.getPropertyValue('--fd-span') !== n) e.style.setProperty('--fd-span', n);
+  }
+  // Spalten, die eine Reihe wirklich braucht (Karten und Überschrift); ohne Karten (lädt noch) unbegrenzt
+  function fadeNeed(sec, n, col, gap) {
+    var cards = sec.querySelectorAll('.card:not(.jdx-old)');
+    if (!cards.length || !cards[0].offsetWidth) return 99;
+    // Breite rechnen statt messen (wie --fd-cw und --fd-cb im CSS): eine gerade aufgeklappte Karte wäre breiter
+    var size = sec.getAttribute('data-jdx-size'), flat = !/Portrait|Square/.test(cards[0].className), half = n / 2 * (col + gap) - gap;
+    var part = function (k) { return (half - (k - 1) * gap) / k; };
+    var cw = size === 'small' ? part(flat ? 3 : 5) : size === 'large' ? (flat ? half * 0.66 : part(3)) : flat ? (n === 10 ? part(2) : 2 * col + gap) : col;
+    var w = cards.length * (cw + gap), t = sec.querySelector('.sectionTitleTextButton, .sectionTitle');
+    var head = 0;
+    if (t) { var r = document.createRange(); r.selectNodeContents(t.closest('.sectionTitleContainer') || t); head = r.getBoundingClientRect().width; }
+    return Math.max(1, Math.ceil((w - 2) / (col + gap)), Math.ceil((head + gap) / (col + gap)));
+  }
+  function fadeHome() {
+    var root = document.documentElement;
+    if (!isFade()) { if (root.style.getPropertyValue('--fd-vw')) root.style.removeProperty('--fd-vw'); return; }
+    var vw = root.clientWidth + 'px';
+    if (root.clientWidth && root.style.getPropertyValue('--fd-vw') !== vw) root.style.setProperty('--fd-vw', vw);
+    var tab = homeTab();
+    if (!tab || !tabShown(tab) || window.innerWidth <= 1180) { if (STATS.el) STATS.el.removeAttribute('data-fd'); return; }
+    var cs = getComputedStyle(tab), n = parseInt(cs.getPropertyValue('--fd-n'), 10) || 8, half = n / 2, gap = parseFloat(cs.columnGap) || 16;
+    var col = (tab.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (n - 1) * gap) / n;
+    if (!(col > 0)) return;
+    var need = function (e) { return fadeNeed(e, n, col, gap); };
+    var stats = STATS.el && STATS.el.isConnected ? STATS.el : null, side = tab.getAttribute('data-jdx-stats') === 'side';
+    var all = Array.prototype.filter.call(tab.querySelectorAll('.jdx-mb, .verticalSection, #jdx-top10.jdx-top-duo'), function (e) { return e.offsetWidth > 0 && !(e.parentElement && e.parentElement.closest('.jdx-top-duo')); });
+    var wide = function (e) { return e.matches('.jdx-mb:not([data-style="block"]), .jdx-top-duo'); };
+    var latest = all.filter(function (e) { return e.getAttribute('data-jdx-kind') === 'latest'; });
+    var panel = '';
+    if (stats && side) fadeSpan(stats, half);
+    else if (stats) {
+      // Statistik neben die neuen Titel, wenn die nur wenige Karten haben oder sonst eine Reihe übrig bliebe
+      var needs = latest.map(need), sum = needs.reduce(function (a, b) { return a + b; }, 0), use = 0;
+      // Passt beides in eine Hälfte, rückt die nächste Reihe in die andere nach
+      var after = all.filter(function (e) { return e !== CONT.el && latest.indexOf(e) < 0 && !e.classList.contains('jdx-mb'); })[0];
+      if (latest.length && sum <= half - 2 && after && !wide(after)) {
+        latest.forEach(function (e, i) { fadeSpan(e, needs[i]); });
+        fadeSpan(stats, half - sum); fadeSpan(after, half);
+        use = latest.length;
+        all = all.filter(function (e) { return e !== after; });
+      } else if (latest.length && sum <= n - 3) { latest.forEach(function (e, i) { fadeSpan(e, needs[i]); }); fadeSpan(stats, n - sum); use = latest.length; }
+      else if (latest.length % 2) { var one = Math.min(half, needs[0]); fadeSpan(latest[0], one); fadeSpan(stats, n - one); use = 1; }
+      else fadeSpan(stats, n);
+      // nur, wenn die neuen Titel wirklich direkt nach der Statistik kommen
+      if (use) { panel = 'panel'; all = all.filter(function (e) { return latest.indexOf(e) < 0 || latest.indexOf(e) >= use; }); }
+    }
+    if (stats && (stats.getAttribute('data-fd') || '') !== panel) { if (panel) stats.setAttribute('data-fd', panel); else stats.removeAttribute('data-fd'); }
+    var open = null;
+    all.forEach(function (e) {
+      if (wide(e)) { if (open) fadeSpan(open, n); open = null; fadeSpan(e, n); return; }
+      if (!open) { open = e; return; }
+      var a = open, b = e, left = half;
+      open = null;
+      if (!a.classList.contains('jdx-mb')) {
+        var na = need(a), nb = need(b);
+        if (nb < half && na > half) left = n - nb; else if (na < half && nb > half) left = na;
+      }
+      fadeSpan(a, left); fadeSpan(b, n - left);
+    });
+    if (open) fadeSpan(open, n);
+  }
   // Bewertung unter dem Titel der Karten: Community-Wertung aus Jellyfin. Geholt wird sie gesammelt und nur einmal je
   // Titel; sie steht als Attribut an der Karte, damit Jellyfins eigener Aufbau unverändert bleibt.
   var RATE = { map: {}, loading: false };
@@ -930,7 +1021,7 @@
   // Am Anfang der Reihe ist „Zurück“ gesperrt (und per CSS unsichtbar), am Ende „Weiter“. Neu geprüft beim Scrollen,
   // bei neuen Karten und bei geänderter Größe der Reihe – nicht im Takt.
   function rowArrows(scroller) {
-    var step = function (dir) { scroller.scrollBy({ left: dir * scroller.clientWidth * (scroller.classList.contains('jdx-fit') ? 1 : 0.85), behavior: 'smooth' }); };
+    var step = function (dir) { scroller.scrollBy({ left: dir * (isFade() ? scroller.clientWidth - 16 : scroller.clientWidth * (scroller.classList.contains('jdx-fit') ? 1 : 0.85)), behavior: 'smooth' }); };
     var prev = el('button', { type: 'button', title: 'Zurück', onclick: function () { step(-1); } }, [icon('chevron_left')]);
     var next = el('button', { type: 'button', title: 'Weiter', onclick: function () { step(1); } }, [icon('chevron_right')]);
     var queued = false;
@@ -4823,6 +4914,7 @@
     placeAlpha();
     moodRefresh();
     fadeRatings();
+    fadeHome();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     refreshNextMovie();
     refreshAdmin();
@@ -4872,7 +4964,7 @@
   }, true);
   window.addEventListener('popstate', function () { routeClass(); setTimeout(tick, 120); });
   window.addEventListener('scroll', updateHeroHeader, { passive: true });
-  window.addEventListener('resize', function () { updatePull(); placeAlpha(); var ht = homeTab(); if (ht) fitCards(ht); });
+  window.addEventListener('resize', function () { updatePull(); placeAlpha(); fadeHome(); var ht = homeTab(); if (ht) fitCards(ht); });
   document.addEventListener('visibilitychange', syncPause);
   // Tastenkürzel des Fensters (Vollbild, Neu laden, Entwicklertools …) an das Programm geben: Hat die Seite den
   // Fokus, kommen die Tasten sonst nicht immer beim Fenster an. Doppelte Meldungen fängt das Programm ab.

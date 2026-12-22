@@ -1324,6 +1324,9 @@ html.transparentDocument #jdx-update-toast { display: none; }
 .jdx-slide.is-active { visibility: visible; z-index: 2; }
 .jdx-slide.is-leaving { visibility: visible; z-index: 1; }
 
+/* Jellyfin blendet jedes Poster 0,5 s lang ein, auch wenn es schon gespeichert ist; das wirkt wie erneutes Laden */
+html.jdx .lazy-image-fadein { animation-duration: 0.15s; }
+
 .jdx-slide-media { position: absolute; inset: 0; }
 .jdx-slide-img {
   position: absolute;

@@ -974,6 +974,7 @@
   }
 
   // Media Bar eines Server-Plugins: ausgeblendet, aber deren Trailer laufen sonst unsichtbar weiter
+  // („Media Bar Enhanced“ startet hier gar nicht erst, siehe mediaBarEnhancedLoaded)
   function silencePluginBar() {
     var c = document.getElementById('slides-container');
     if (!c) return;
@@ -1054,6 +1055,41 @@
     (names || []).forEach(function (n) { genreParts(n).forEach(function (c) { keys[c.key] = true; }); });
     return keys;
   }
+
+  // Bilder nacheinander und mit niedriger Priorität in den Zwischenspeicher holen, für den nächsten Start
+  var quiet = [], quietOn = false;
+  function quietLoad(urls, first) {
+    urls = urls.filter(function (u) { return u && quiet.indexOf(u) < 0; });
+    quiet = first ? urls.concat(quiet) : quiet.concat(urls);
+    if (quietOn || !quiet.length) return;
+    quietOn = true;
+    var step = function () {
+      if (!quiet.length) { quietOn = false; return; }
+      // während ein Film läuft, gehört die Leitung dem Film
+      if (/^#\/video/.test(location.hash)) { setTimeout(step, 10000); return; }
+      var img = new Image();
+      img.fetchPriority = 'low';
+      img.onload = img.onerror = function () { setTimeout(step, 100); };
+      img.src = quiet.shift();
+    };
+    step();
+  }
+
+  // Genre-Reihen: Auswahl je Reihe. Jellyfin baut die Startseite bei jeder Rückkehr neu auf; ohne Merken kämen jedes Mal
+  // andere Titel und Poster. mem: in dieser Sitzung gezeigt; im Speicher des Browsers: Auswahl für den nächsten Start
+  var GROWS = { mem: {}, store: null }, GROWS_STORE = 'jellydrax-genre-rows';
+  function growStore() {
+    if (!GROWS.store) { try { GROWS.store = JSON.parse(localStorage.getItem(GROWS_STORE) || 'null'); } catch (e) { /* leer beginnen */ } }
+    return GROWS.store || (GROWS.store = {});
+  }
+  function growSave(key, value) {
+    var st = growStore();
+    st[key] = Object.assign({ at: Date.now() }, value);
+    // nur die zuletzt benutzten Reihen behalten
+    Object.keys(st).sort(function (x, y) { return st[y].at - st[x].at; }).slice(16).forEach(function (k) { delete st[k]; });
+    try { localStorage.setItem(GROWS_STORE, JSON.stringify(st)); } catch (e) { /* ohne Speicher: beim Start neu laden */ }
+  }
+  function growFresh(o, ms) { return !!o && Date.now() - o.at < ms; }
 
   var GENRES = { list: null, loading: false, key: '' };
 
@@ -1415,21 +1451,59 @@
     if (S.genres.sort === 'latest') { q.SortBy = 'DateCreated'; q.SortOrder = 'Descending'; }
     else if (S.genres.sort === 'rating') { q.SortBy = 'CommunityRating,SortName'; q.SortOrder = 'Descending'; }
     else q.SortBy = 'Random';
-    a.getItems(uid, q).then(function (r) {
+    var key = [uid, g.key, q.GenreIds, q.IncludeItemTypes, S.genres.count, S.genres.sort].join('|');
+    var paint = function (items) {
+      var box = section.querySelector('.itemsContainer');
+      box.textContent = '';
+      items.forEach(function (it) { box.appendChild(genreCard(it)); });
+    };
+    var load = function () { return a.getItems(uid, q).then(function (r) {
       // Nur Titel, deren eigene Genre-Liste (Metadaten) das Genre der Rubrik enthält; jeder Titel nur einmal
       // (dieselbe Serie kann in mehreren Bibliotheken liegen)
       var seen = {};
-      var items = (r && r.Items || []).filter(function (it) {
+      return (r && r.Items || []).filter(function (it) {
         if (!genreKeys(it.Genres)[g.key]) return false;
         var pid = it.ProviderIds || {};
         var id = it.Type + ':' + (pid.Tmdb || pid.Imdb || pid.Tvdb || (genreNorm(it.Name) + '|' + (it.ProductionYear || '')));
         if (seen[id]) return false;
         return (seen[id] = true);
-      }).slice(0, S.genres.count);
-      var box = section.querySelector('.itemsContainer');
-      box.textContent = '';
+      }).slice(0, S.genres.count).map(function (it) { delete it.ImageBlurHashes; return it; });
+    }); };
+    // Stand nachholen: gesehen, angefangen, neues Poster, gelöscht
+    var sig = function (it) { var u = it.UserData || {}; return [it.Id, (it.ImageTags || {}).Primary, !!u.Played, u.UnplayedItemCount || 0, Math.round(u.PlayedPercentage || 0)].join('|'); };
+    var check = function (m) {
+      a.getItems(uid, { Ids: m.items.map(function (i) { return i.Id; }).join(','), Fields: q.Fields, ImageTypeLimit: 1, EnableImageTypes: q.EnableImageTypes, EnableUserData: true, EnableTotalRecordCount: false }).then(function (r) {
+        var by = {};
+        (r && r.Items || []).forEach(function (i) { delete i.ImageBlurHashes; by[i.Id] = i; });
+        var now = m.items.map(function (i) { return by[i.Id]; }).filter(Boolean);
+        if (!now.length || now.map(sig).join() === m.items.map(sig).join()) return;
+        m.items = now;
+        if (section.isConnected) paint(now);
+      }).catch(function () { /* der gemerkte Stand bleibt stehen */ });
+    };
+    // Auswahl für den nächsten Start samt den ersten Postern holen
+    var prepare = function (m) {
+      setTimeout(function () {
+        load().then(function (items) {
+          if (!items.length) return;
+          growSave(key, { items: items });
+          quietLoad(items.slice(0, 14).map(function (it) { return cardImage(it, S.home.sections.genres.shape === 'backdrop' ? 'backdrop' : 'portrait'); }));
+          // feste Reihenfolge (neu, bestbewertet): neue Titel gleich zeigen
+          if (S.genres.sort !== 'random' && !mbSame(items, m.items)) { m.items = items; if (section.isConnected) paint(items); }
+        }).catch(function () { /* beim nächsten Start wird normal geladen */ });
+      }, 9000);
+    };
+    var mem = GROWS.mem[key], next = growStore()[key];
+    if (growFresh(mem, 20 * 60 * 1000)) { paint(mem.items); check(mem); return; }
+    if (growFresh(next, 14 * 864e5)) {
+      mem = GROWS.mem[key] = { at: Date.now(), items: next.items };
+      paint(mem.items); check(mem); prepare(mem);
+      return;
+    }
+    load().then(function (items) {
       if (!items.length) { section.remove(); return; }
-      items.forEach(function (it) { box.appendChild(genreCard(it)); });
+      mem = GROWS.mem[key] = { at: Date.now(), items: items };
+      paint(items); prepare(mem);
     }).catch(function () { section.remove(); });
   }
 
@@ -1486,9 +1560,17 @@
     var key = [userId(), g.types].join('|');
     if (force || key !== GENRES.key) {
       if (GENRES.loading) return;
-      GENRES.loading = true;
       GENRES.key = key;
-      loadGenreList().then(function (list) { GENRES.list = list; }).catch(function () { GENRES.list = []; })
+      var old = growStore()['list|' + key];
+      if (!force && growFresh(old, 14 * 864e5)) {
+        // bekannte Genres sofort zeigen, den neuen Stand für den nächsten Start holen
+        GENRES.list = old.list;
+        setTimeout(function () { loadGenreList().then(function (list) { if (list.length) growSave('list|' + key, { list: list }); }).catch(function () { /* egal */ }); }, 8000);
+        renderGenres(tab);
+        return;
+      }
+      GENRES.loading = true;
+      loadGenreList().then(function (list) { GENRES.list = list; if (list.length) growSave('list|' + key, { list: list }); }).catch(function () { GENRES.list = []; })
         .then(function () { GENRES.loading = false; var t = homeTab(); if (t) renderGenres(t); });
       return;
     }
@@ -1653,13 +1735,21 @@
         meta.length ? el('span', { class: 'jdx-top-line-meta' }, meta) : null,
         play
       ]);
-      if (pics[i]) { var pre = new Image(); pre.src = pics[i]; }
+
       li.addEventListener('mouseenter', function () { show(i); });
       li.addEventListener('focus', function () { show(i); });
       li.addEventListener('click', function () { showDetails(it); });
       li.addEventListener('keydown', function (e) { if (e.key === 'Enter') showDetails(it); });
       list.appendChild(li);
     });
+    // übrige Poster vorladen, sobald sie gebraucht werden könnten: beim Start hätten sichtbare Bilder sonst Konkurrenz von 20 großen
+    var preload = function () {
+      if (!pics) return;
+      pics.forEach(function (u) { if (u) { var pre = new Image(); pre.fetchPriority = 'low'; pre.src = u; } });
+      preload = function () {};
+    };
+    setTimeout(function () { preload(); }, 6000);
+    card.addEventListener('mouseenter', function () { preload(); });
     card.addEventListener('mouseleave', function () { show(0); });
     card.appendChild(el('div', { class: 'jdx-top-card-body' }, [
       el('div', { class: 'jdx-top-card-head' }, [
@@ -3542,6 +3632,80 @@
     });
   }
 
+  // Vorrat: die nächste Auswahl liegt samt Bildern schon bereit. Sonst wartet jeder Start auf die Abfrage und auf Bilder, die der
+  // Server für diese Titel oft zum ersten Mal verkleinern muss (je Bild bis zu 2,5 s).
+  var MB_STOCK = 'jellydrax-mb-next', MB_RANDOM = ['random', 'unwatched', 'favorites'];
+  function mbStock(key) {
+    try {
+      var o = JSON.parse(localStorage.getItem(MB_STOCK) || 'null');
+      return o && o.key === key && o.items && o.items.length && Date.now() - o.at < 14 * 864e5 ? o.items : null;
+    } catch (e) { return null; }
+  }
+  function mbSame(a, b) { return a.length === b.length && a.every(function (x, i) { return x.Id === b[i].Id; }); }
+  // alles, was man auf der Folie sieht und was sich zwischen zwei Starts ändern kann
+  function mbSig(it) {
+    var u = it.UserData || {};
+    return [it.Id, it.Name, (it.BackdropImageTags || [])[0], (it.ImageTags || {}).Logo, it.ChildCount, !!u.IsFavorite, u.PlaybackPositionTicks > 0].join('|');
+  }
+  // Titel austauschen, ohne die sichtbare Folie anzufassen
+  function mbSwap(items) {
+    var cur = MB.items[MB.idx], keep = slides()[MB.idx], at = -1;
+    if (!MB.el || !items.length) return;
+    items.forEach(function (it, i) { if (cur && it.Id === cur.Id) at = i; });
+    if (!keep || at < 0 || mbSig(items[at]) !== mbSig(cur)) { MB.items = items; renderSlides(); return; }
+    items[at] = Object.assign(cur, items[at]);
+    MB.items = items;
+    MB.idx = at;
+    var stage = keep.parentNode;
+    Array.prototype.slice.call(stage.children).forEach(function (n) { if (n !== keep) n.remove(); });
+    items.forEach(function (it, i) { if (i === at) stage.appendChild(keep); else stage.insertBefore(buildSlide(it, i), i < at ? keep : null); });
+    keep.setAttribute('data-i', at);
+    buildIndicators();
+    updateIndicators();
+    lazyNear();
+  }
+  // Stand der Titel aus dem Vorrat nachholen: Favorit, Fortsetzen, inzwischen gesehen oder gelöscht
+  function mbCheck(key, stock) {
+    var a = api(), uid = userId(), q = itemsQuery();
+    ['SortBy', 'SortOrder', 'Filters', 'MinCommunityRating'].forEach(function (k) { delete q[k]; });
+    q.Ids = stock.map(function (i) { return i.Id; }).join(',');
+    q.Limit = stock.length;
+    a.getItems(uid, q).then(function (r) {
+      if (!MB.el || MB.key !== key || MB.items !== stock) return;
+      var by = {}, src = S.mediaBar.source;
+      (r && r.Items || []).forEach(function (i) { by[i.Id] = i; });
+      var now = stock.map(function (i) { return by[i.Id]; }).filter(function (i) {
+        var u = i && i.UserData || {};
+        return i && i.BackdropImageTags && i.BackdropImageTags.length && !(src === 'unwatched' && u.Played) && !(src === 'favorites' && !u.IsFavorite) &&
+          !(isDuo() && MB.reco && MB.reco.Id === i.Id && stock.length > 1);
+      });
+      if (!now.length) { refreshMediaBar(true); return; }
+      if (now.map(mbSig).join() === stock.map(mbSig).join()) stock.forEach(function (i) { i.UserData = by[i.Id].UserData; });
+      else mbSwap(now);
+    }).catch(function () { /* der Vorrat bleibt stehen */ });
+  }
+  // Auswahl für den nächsten Start holen und ihre Bilder nacheinander laden, erst wenn die Startseite steht
+  function mbPrepare(key) {
+    clearTimeout(MB.prepT);
+    var run = MB.prep = (MB.prep || 0) + 1;
+    MB.prepT = setTimeout(function () {
+      if (MB.key !== key || !userId()) return;
+      loadItems().then(function (items) {
+        if (run !== MB.prep || MB.key !== key || !items.length) return;
+        try { localStorage.setItem(MB_STOCK, JSON.stringify({ key: key, at: Date.now(), items: items })); } catch (e) { return; }
+        // feste Reihenfolge (neu, bestbewertet …): neue Titel gleich zeigen
+        if (MB_RANDOM.indexOf(S.mediaBar.source) < 0 && MB.el && !mbSame(items, MB.items)) mbSwap(items.map(clone));
+        var urls = [];
+        // die ersten drei Folien, die beim Start gebraucht werden, zuerst
+        items.slice(0, 2).concat(items.slice(-1), items.slice(2, -1)).forEach(function (it) {
+          urls.push(imageUrl(it, 'Backdrop', { maxWidth: 1920 }));
+          if (S.mediaBar.showLogo) urls.push(imageUrl(it, 'Logo', { maxWidth: 800 }));
+        });
+        quietLoad(urls, true);
+      }).catch(function () { /* beim nächsten Start wird normal geladen */ });
+    }, 3000);
+  }
+
   function applyMediaBarAttrs() {
     var m = S.mediaBar, e = MB.el;
     e.setAttribute('data-style', m.style);
@@ -3722,6 +3886,13 @@
     });
   }
 
+  function lazyNear() {
+    var all = slides(), n = all.length;
+    if (!n) return;
+    lazyImages(all[(MB.idx + 1) % n]);
+    lazyImages(all[(MB.idx - 1 + n) % n]);
+  }
+
   function buildIndicators() {
     var ind = MB.el.querySelector('.jdx-mb-ind');
     ind.textContent = '';
@@ -3815,7 +3986,7 @@
     applyMediaBarAttrs();
   }
 
-  function renderSlides() {
+  function renderSlides(start) {
     var stage = MB.el.querySelector('.jdx-mb-stage');
     renderReco();
     ensureReco(false);
@@ -3827,9 +3998,9 @@
       return;
     }
     MB.items.forEach(function (item, i) { stage.appendChild(buildSlide(item, i)); });
-    MB.idx = 0;
+    MB.idx = start > 0 && start < MB.items.length ? start : 0;
     buildIndicators();
-    activate(0, 1, true);
+    activate(MB.idx, 1, true);
   }
 
   function slides() { return MB.el ? MB.el.querySelectorAll('.jdx-slide') : []; }
@@ -3848,15 +4019,15 @@
       prevSlide._leaveTimer = setTimeout(function () { prevSlide.classList.remove('is-leaving'); }, (S.mediaBar.transition || 1.2) * 1400 + 100);
     }
     var cur = all[i];
-    var n = all.length;
+    var pic = cur.querySelector('.jdx-slide-img[data-src]'), src = first && pic && pic.getAttribute('data-src');
     lazyImages(cur);
-    lazyImages(all[(i + 1) % n]);
-    lazyImages(all[(i - 1 + n) % n]);
     // Animation neu starten
     cur.classList.remove('is-active');
     void cur.offsetWidth;
     cur.classList.add('is-active');
     MB.idx = i;
+    // beim ersten Bild warten die Nachbarn, sonst teilen sich drei große Bilder Leitung und Server
+    if (src) { var im = new Image(); im.onload = im.onerror = function () { if (MB.el) lazyNear(); }; im.src = src; } else lazyNear();
     updateIndicators();
     stopTrailer();
     MB.el.classList.remove('has-video');
@@ -4344,8 +4515,10 @@
     if (!MB.el || !tab.contains(MB.el)) {
       if (MB.el) MB.el.remove();
       createMediaBar(tab);
-      MB.key = '';
       MB.visible = tabShown(tab);
+      // Jellyfin hat die Startseite neu aufgebaut: dieselben Titel weiter zeigen statt neu zu laden
+      if (!MB.loading && MB.items.length && MB.key === mediaBarKey() && Date.now() - MB.loadedAt < 20 * 60 * 1000) { renderSlides(MB.idx); updatePull(); }
+      else MB.key = '';
     } else if (tab.firstElementChild !== MB.el) {
       tab.insertBefore(MB.el, tab.firstChild);
     }
@@ -4354,6 +4527,20 @@
     var stale = Date.now() - MB.loadedAt > 20 * 60 * 1000 && !MB.visible;
     if ((force || key !== MB.key || stale) && !MB.loading) {
       MB.key = key;
+      var stock = mbStock(key);
+      if (stock && isDuo() && MB.reco && stock.length > 1) stock = stock.filter(function (i) { return i.Id !== MB.reco.Id; });
+      // liegt gerade nichts Neues bereit, normal laden
+      if (stock && !(force && mbSame(stock, MB.items))) {
+        MB.items = stock;
+        MB.loadedAt = Date.now();
+        renderSlides();
+        updatePull();
+        mbCheck(key, stock);
+        mbPrepare(key);
+        syncPause();
+        updateHeroHeader();
+        return;
+      }
       MB.loading = true;
       ensureReco(false).then(loadItems).then(function (items) {
         MB.items = items;
@@ -4365,6 +4552,7 @@
         MB.loading = false;
         if (MB.el) renderSlides();
         updatePull();
+        if (MB.items.length) mbPrepare(key);
       });
     }
     syncPause();
@@ -5310,6 +5498,10 @@
     checkUpdates: checkUpdates
   };
 
+  // „Media Bar Enhanced“ (Server-Plugin) bricht ab, wenn es schon läuft. JellyDrax blendet diese Leiste immer aus; ohne die
+  // Sperre lädt sie unsichtbar beim Start und dann alle 10 Sekunden große Bilder und zeigt solange ihren Ladebildschirm
+  window.mediaBarEnhancedLoaded = true;
+
   // Farben so früh wie möglich setzen (verhindert Aufblitzen des Standard-Themes)
   if (document.documentElement) {
     document.documentElement.classList.add('jdx');
@@ -5348,6 +5540,11 @@
     else if (e.key === 'Escape' && document.getElementById('jdx-settings')) { e.preventDefault(); e.stopPropagation(); closeSettings(); }
   }, true);
   setInterval(tick, 700);
+  // Beim Start kurz öfter nachsehen, damit die Media Bar steht, sobald es die Startseite gibt
+  var early = setInterval(function () {
+    if (MB.el || performance.now() > 20000 || (started && !S.mediaBar.enabled)) { clearInterval(early); return; }
+    if (started && !document.hidden && api() && homeTab() && userId()) tick();
+  }, 80);
   // Metro-Stil: in einem zufälligen Takt von 20–40 Sekunden wechseln zufällig viele bunte Kacheln (mindestens zwei)
   // untereinander ihre Startfarben. Die Kacheln, die wechseln, kippen kurz weg.
   function tileFlip(tile, next) {

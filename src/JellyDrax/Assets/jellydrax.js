@@ -731,6 +731,8 @@
     if (!r.classList.contains('transparentDocument') || !fade) r.classList.toggle('jdx-side', !!stack && stack.offsetWidth > 0 && !document.body.classList.contains('dashboardDocument'));
     r.classList.toggle('jdx-side-open', fade && sideWide() && !!S.fade.side);
     r.classList.toggle('jdx-side-fly', fade && !sideWide() && SIDE.fly);
+    var a = document.querySelector('.jdx-side-admin');
+    if (a && (!stack || a.parentElement !== stack || !isAdmin())) { a.remove(); a = null; }
     if (!stack) { if (b && !fade) b.remove(); return; }
     if (!b || b.parentElement !== stack) {
       if (b) b.remove();
@@ -738,6 +740,8 @@
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); sideToggle(); });
       stack.appendChild(b);
     }
+    // Weg in den Adminbereich, wie „Übersicht“ im Profilmenü: nur für Administratoren
+    if (!a && isAdmin()) stack.insertBefore(el('a', { class: 'jdx-side-admin', href: '#/dashboard' }, [icon('dashboard'), el('span', { class: 'jdx-side-label', text: 'Übersicht' })]), b);
     var open = sideOpen(), label = open ? 'Leiste einklappen' : 'Leiste ausklappen';
     if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.setAttribute('aria-expanded', String(open)); }
   }
@@ -3219,7 +3223,7 @@
   document.addEventListener('mouseover', function (e) {
     var fade = isFade();
     var b = (fade || document.documentElement.classList.contains('jdx-flix')) && e.target.closest &&
-      e.target.closest('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > .MuiButton-root');
+      e.target.closest('.MuiAppBar-root .MuiToolbar-root > .MuiStack-root > :is(.MuiButton-root, .jdx-side-admin)');
     if (!b) { hideRailTip(); return; }
     var label = b.parentElement.firstElementChild === b ? (/^de/i.test(navigator.language || '') ? 'Startseite' : 'Home') : (b.textContent || '').trim();
     // Fade: ausgeklappt stehen die Namen schon in der Leiste
@@ -5615,8 +5619,10 @@
     var a = api(), uid = userId();
     if (!a || !uid || uid === ADMIN.uid) { if (!uid) { ADMIN.uid = null; ADMIN.user = null; } return; }
     ADMIN.uid = uid; ADMIN.user = null;
-    a.getCurrentUser().then(function (u) { if (ADMIN.uid === uid) ADMIN.user = u; }, function () { ADMIN.uid = null; });
+    fadeSide();
+    a.getCurrentUser().then(function (u) { if (ADMIN.uid === uid) { ADMIN.user = u; fadeSide(); } }, function () { ADMIN.uid = null; });
   }
+  function isAdmin() { return !!(ADMIN.user && ADMIN.user.Policy && ADMIN.user.Policy.IsAdministrator); }
 
   window.JellyDrax = {
     version: VERSION,
@@ -5624,7 +5630,7 @@
     closeSettings: closeSettings,
     toggleSettings: function () { document.getElementById('jdx-settings') ? closeSettings() : openSettings(); },
     // für das Kontextmenü des Fensters (Eintrag „Adminbereich“): nur Administratoren
-    isAdmin: function () { return !!(ADMIN.user && ADMIN.user.Policy && ADMIN.user.Policy.IsAdministrator); },
+    isAdmin: isAdmin,
     get settings() { return clone(S); },
     themes: THEMES,
     refresh: function () { refreshMediaBar(true); },

@@ -5492,14 +5492,14 @@ html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not
   overflow: hidden auto; scrollbar-width: none; background: none; box-shadow: none; transition: width var(--fd-t) var(--fd-ease);
 }
 html.jdx.jdx-fade:not(.jdx-side):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root > .MuiStack-root { --fd-side: 60px; }
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-root, .jdx-side-toggle) {
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-root, .jdx-side-toggle, .jdx-side-admin) {
   flex: 0 0 auto; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; min-width: 0; height: 46px; margin: 0 !important; padding: 0 0 0 13px !important;
   overflow: hidden; border: 0; border-radius: 12px !important; white-space: nowrap; text-align: left; cursor: pointer;
   color: rgba(255, 255, 255, 0.66) !important; background: none !important; box-shadow: none !important;
   font: 550 0 var(--jdx-font) !important; text-transform: none !important; transition: color var(--fd-t) var(--fd-ease), background-color var(--fd-t) var(--fd-ease);
 }
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-root, .jdx-side-toggle):hover { color: #fff !important; background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent) !important; }
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-root, .jdx-side-toggle):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-root, .jdx-side-toggle, .jdx-side-admin):hover { color: #fff !important; background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent) !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-root, .jdx-side-toggle, .jdx-side-admin):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root .MuiButton-startIcon { display: inline-flex !important; flex: 0 0 auto; margin: 0 !important; }
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root .MuiButton-startIcon :is(svg, .material-icons) { width: 22px; height: 22px; font-size: 22px; }
 /* gewählter Bereich: weiß auf einem Schimmer, der nach rechts ausläuft */
@@ -5513,13 +5513,17 @@ html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root[aria-haspopup] .MuiButton-endIcon { display: none; }
 /* Ein- und Ausklappen ganz unten */
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-side-toggle { order: 99; margin-top: auto !important; }
+/* darüber der Weg in den Adminbereich (nur Administratoren) */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-side-admin { order: 98; margin-top: auto !important; text-decoration: none; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-side-admin ~ .jdx-side-toggle { margin-top: 0 !important; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-side-admin .material-icons { flex: 0 0 auto; width: 22px; font-size: 22px; }
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-side-toggle .material-icons { flex: 0 0 auto; width: 22px; font-size: 24px; transform: rotate(180deg); transition: transform var(--fd-t) var(--fd-ease); }
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-side-toggle .jdx-side-label { display: none; }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.jdx-side-toggle, .jdx-side-admin) .jdx-side-label { display: none; }
 /* ausgeklappt */
-html.jdx.jdx-fade:is(.jdx-side-open, .jdx-side-fly):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-root:not(:first-child), .jdx-side-toggle) { font-size: 0.95rem !important; }
+html.jdx.jdx-fade:is(.jdx-side-open, .jdx-side-fly):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.MuiButton-root:not(:first-child), .jdx-side-toggle, .jdx-side-admin) { font-size: 0.95rem !important; }
 html.jdx.jdx-fade:is(.jdx-side-open, .jdx-side-fly):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child::after { content: "Start"; position: static; display: block; width: auto; height: auto; margin: 0 0 0 -14px; padding: 0; transform: none; font: 550 0.95rem/1 var(--jdx-font); opacity: 1; background: none; }
 html.jdx.jdx-fade:is(.jdx-side-open, .jdx-side-fly):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-side-toggle .material-icons { transform: none; }
-html.jdx.jdx-fade:is(.jdx-side-open, .jdx-side-fly):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .jdx-side-toggle .jdx-side-label { display: inline; }
+html.jdx.jdx-fade:is(.jdx-side-open, .jdx-side-fly):not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > :is(.jdx-side-toggle, .jdx-side-admin) .jdx-side-label { display: inline; }
 /* schmale Fenster: ausgeklappt liegt sie über dem Inhalt und läuft über ihm aus */
 html.jdx.jdx-fade.jdx-side-fly:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root { width: 330px; padding-right: 110px; background: linear-gradient(90deg, rgba(8, 9, 14, 0.97) 55%, rgba(8, 9, 14, 0)); }
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::before, html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::after { z-index: 2; }   /* Logo und BETA bleiben davor */

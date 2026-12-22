@@ -2573,6 +2573,8 @@
       // genaue Breite (clientWidth ist auf ganze Pixel gerundet und kann einen halben Pixel zu viel melden)
       if (inner !== sc) avail = Math.min(avail, inner.getBoundingClientRect().width - parseFloat(ci.paddingLeft) - parseFloat(ci.paddingRight));
     }
+    // hier liegt zwischen den Karten zusätzlich Jellyfins eigener Abstand (column-gap)
+    if (wraps) avail -= (parseFloat(ci.columnGap) || 0) * (n - 1);
     var w = wraps ? Math.floor(avail / n * 100) / 100 - 0.01 : Math.ceil((avail + 1) / n * 100) / 100;
     return w.toFixed(2) + 'px';
   }

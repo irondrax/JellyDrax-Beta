@@ -5170,6 +5170,10 @@ html.jdx .alphaPicker-fixed-right:not([data-jdx-az="ok"]) { visibility: hidden; 
 @keyframes jdx-az-in { from, 80% { opacity: 0; } }
 html.jdx .mainAnimatedPage:not(#videoOsdPage):not(.hide):has(.alphaPicker-fixed-right) { animation-fill-mode: backwards; }
 html.jdx .alphaPicker-fixed-right:hover { opacity: 1; }
+/* Jellyfins ältere Listen (Ordner, Genres …): waagerecht in der Zeile mit Sortieren und Filter, scrollt mit der Seite */
+html.jdx .alphaPicker.alphaPicker-fixed-right { position: absolute !important; z-index: 2; }
+html.jdx .alphaPicker.alphaPicker-fixed-right .alphaPickerRow { flex-direction: row !important; align-items: center; }
+html.jdx .alphaPicker.alphaPicker-fixed-right .alphaPickerButton { width: 14px !important; min-width: 0; height: 24px !important; margin: 0 !important; padding: 0 !important; justify-content: center; align-items: center; font: 500 10px/1 var(--jdx-font) !important; color: var(--jdx-text); }
 html.jdx .alphaPicker-fixed-right > .MuiPaper-root { background: none !important; box-shadow: none !important; }
 html.jdx .alphaPicker-fixed-right .MuiToggleButtonGroup-root { flex-direction: row !important; flex-wrap: nowrap; }
 html.jdx .alphaPicker-fixed-right .MuiToggleButton-root {
@@ -5218,14 +5222,6 @@ html.jdx-dragging, html.jdx-dragging * { cursor: grabbing !important; user-selec
    ========================================================================================================== */
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:is([data-type="Person"], [data-type="Actor"], [data-type="Director"], [data-type="Writer"], [data-type="Producer"], [data-type="GuestStar"], [data-type="Composer"], [data-type="Creator"])):not(:has(.defaultCardBackground)) .cardBox:not(.visualCardBox) > :is(.cardText, .cardFooter) { display: none !important; }
 html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:is([data-type="Person"], [data-type="Actor"], [data-type="Director"], [data-type="Writer"], [data-type="Producer"], [data-type="GuestStar"], [data-type="Composer"], [data-type="Creator"])):not(:has(.defaultCardBackground)) .cardImageContainer::before { content: none !important; }
-/* Heimvideos (Typ „Video“): Titel beim Überfahren als dezente Zeile unten auf dem Bild, weil sie sonst keinen Namen zeigen */
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Video"] .cardBox { position: relative; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Video"]:hover .cardBox > :is(.cardText, .cardFooter) {
-  display: block !important; position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-  margin: 0 !important; padding: 26px 10px 8px !important; z-index: 3; pointer-events: none;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.82)); text-align: left;
-}
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Video"]:hover .cardBox > :is(.cardText, .cardFooter) .cardText-secondary { display: none !important; }
 
 /* „Weiterschauen“ von JellyDrax (ab 2.20.0-beta.56): Jellyfins eigene Rubriken „Weiterschauen“ und „Als Nächstes“
    sofort ausblenden, nicht erst nach der Prüfung der Startseite – sonst stehen sie beim Laden kurz doppelt da */
@@ -5256,9 +5252,9 @@ html.jdx.jdx-kachel #homeTab .card.jdx-ser-hide { display: none !important; }
 
 /* Folgen ohne Titel: beim Überfahren Serie und Folgentitel als flache Leiste unten im Bild. Jellyfin setzt die
    Zeilen je nach Seite direkt in die Karte (.cardText) oder in eine .cardFooter; beides liegt dann über dem Bild */
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) { --jdx-ep-bar: 50px; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) .cardBox:not(.visualCardBox) { position: relative; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > :is(.cardFooter, .cardText) {
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) { --jdx-ep-bar: 50px; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) .cardBox:not(.visualCardBox) { position: relative; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > :is(.cardFooter, .cardText) {
   display: block !important;
   position: absolute;
   left: 0;
@@ -5274,11 +5270,11 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episod
   text-align: left !important;
   pointer-events: none;
 }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardFooter { height: var(--jdx-ep-bar); padding-top: 4px !important; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText { height: calc(var(--jdx-ep-bar) / 2); }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText-first { bottom: calc(var(--jdx-ep-bar) / 2); padding-top: 4px !important; height: calc(var(--jdx-ep-bar) / 2); }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText:not(.cardText-first):not(.cardText-secondary) { display: none !important; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter .cardText, .cardBox > .cardText) {
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardFooter { height: var(--jdx-ep-bar); padding-top: 4px !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText { height: calc(var(--jdx-ep-bar) / 2); }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText-first { bottom: calc(var(--jdx-ep-bar) / 2); padding-top: 4px !important; height: calc(var(--jdx-ep-bar) / 2); }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText:not(.cardText-first):not(.cardText-secondary) { display: none !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter .cardText, .cardBox > .cardText) {
   margin: 0 !important;
   padding-left: 0;
   padding-right: 0;
@@ -5289,10 +5285,20 @@ html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episod
   text-overflow: ellipsis;
   text-align: left !important;
 }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter .cardText, .cardBox > .cardText):is(.cardText-first) { font-weight: 700; }
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter, .cardBox > .cardText) :is(a, button, bdi) { color: #fff !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter .cardText, .cardBox > .cardText):is(.cardText-first) { font-weight: 700; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) :is(.cardFooter, .cardBox > .cardText) :is(a, button, bdi) { color: #fff !important; }
 /* Knöpfe unten rechts stehen über der Leiste, nicht auf dem Text */
-html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card[data-type="Episode"]:not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) .cardOverlayButton-br { bottom: calc(var(--jdx-ep-bar) + 2px) !important; }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Episode"], [data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) .cardOverlayButton-br { bottom: calc(var(--jdx-ep-bar) + 2px) !important; }
+/* Heimvideos (Videos, Fotos, Alben, Ordner): dieselbe Leiste, aber nur eine Zeile mit dem Namen */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)) { --jdx-ep-bar: 29px; }
+/* Fotos haben in Ordnern keine Titelzeile; der Name steht dort nur als aria-label am Bild */
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(:has(.cardText)) .cardImageContainer[aria-label]::after {
+  content: attr(aria-label); position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; box-sizing: border-box; height: var(--jdx-ep-bar);
+  padding: 4px 0.8em 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; pointer-events: none;
+  font: 700 0.9rem/21px var(--jdx-font); color: #fff; background: rgba(0, 0, 0, 0.8);
+}
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText-first { bottom: 0; height: var(--jdx-ep-bar); }
+html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardText:not(.cardText-first), html.jdx.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is([data-type="Video"], [data-type="Photo"], [data-type="PhotoAlbum"], [data-type="Folder"]):not(.jdx-top-card):not(:is(#jdx-continue, [data-jdx-kind="resume"], [data-jdx-kind="nextup"]) .card):not(:has(.defaultCardBackground)):is(:hover, :focus-within) .cardBox:not(.visualCardBox) > .cardFooter .cardText:not(.cardText-first) { display: none !important; }
 
 /* Pfeile der Reihen (ab 2.20.0-beta.59): am Anfang verschwindet „Zurück“, am Ende „Weiter“ – in jedem Design,
    für Jellyfins Rubriken (gesperrte Knöpfe) und für die eigenen Reihen von JellyDrax (Genres, Weiterschauen) */

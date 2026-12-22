@@ -4436,13 +4436,16 @@
   // Buchstabenleiste der Bibliotheken: Sie steht in der zweiten Zeile der Kopfleiste, möglichst in der Mitte, sonst in der
   // breitesten Lücke zwischen deren Knöpfen. Die Knöpfe sind je Bibliothek und Design verschieden breit, deshalb wird gemessen.
   function placeAlpha() {
-    var a = document.querySelector('.mainAnimatedPage:not(.hide) .alphaPicker-fixed-right');
+    var a = Array.prototype.filter.call(document.querySelectorAll('.mainAnimatedPage:not(.hide) .alphaPicker-fixed-right'), function (x) { return x.offsetWidth; })[0];
     if (!a) return;
-    var row = document.querySelector('.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root');
+    // Jellyfins ältere Listen (Ordner, Genres …) haben eine eigene Leiste; dort steht sie in der Zeile der Seite und scrollt mit
+    var old = a.classList.contains('alphaPicker');
+    var row = old ? (a.closest('.pageTabContent') || a.closest('.mainAnimatedPage')).querySelector('.itemsViewSettingsContainer') :
+      document.querySelector('.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root');
     var W = document.documentElement.clientWidth, pad = 12, w = a.offsetWidth, h = a.offsetHeight;
     if (!row || !w) return;
     // die Knöpfe selbst messen: der rechte Behälter von Jellyfin füllt die ganze Zeile
-    var r = row.getBoundingClientRect(), used = [], parts = row.querySelectorAll('button, a, input, .MuiChip-root, .MuiTypography-root');
+    var r = row.getBoundingClientRect(), used = [], parts = row.querySelectorAll('button, a, input, .paging, .MuiChip-root, .MuiTypography-root');
     for (var i = 0; i < parts.length; i++) {
       var c = parts[i].getBoundingClientRect();
       if (c.width > 1) used.push([c.left, c.right]);
@@ -4456,8 +4459,9 @@
     });
     var lo = best[0] + pad, hi = best[1] - pad - w, ok = hi >= lo;
     if (ok) {
-      a.style.setProperty('--jdx-az-left', Math.round(Math.max(lo, Math.min(hi, (W - w) / 2))) + 'px');
-      a.style.setProperty('--jdx-az-top', Math.round(r.top + (r.height - h) / 2) + 'px');
+      var o = old && a.offsetParent ? a.offsetParent.getBoundingClientRect() : { left: 0, top: 0 };
+      a.style.setProperty('--jdx-az-left', Math.round(Math.max(lo, Math.min(hi, (W - w) / 2)) - o.left) + 'px');
+      a.style.setProperty('--jdx-az-top', Math.round(r.top + (r.height - h) / 2 - o.top) + 'px');
     }
     a.setAttribute('data-jdx-az', ok ? 'ok' : 'none');
   }

@@ -4433,6 +4433,34 @@
     return !!(window.ApiClient || document.querySelector('.skinHeader, .mainAnimatedPages, #reactRoot .skinBody, .skinBody'));
   }
 
+  // Buchstabenleiste der Bibliotheken: Sie steht in der zweiten Zeile der Kopfleiste, möglichst in der Mitte, sonst in der
+  // breitesten Lücke zwischen deren Knöpfen. Die Knöpfe sind je Bibliothek und Design verschieden breit, deshalb wird gemessen.
+  function placeAlpha() {
+    var a = document.querySelector('.mainAnimatedPage:not(.hide) .alphaPicker-fixed-right');
+    if (!a) return;
+    var row = document.querySelector('.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root');
+    var W = document.documentElement.clientWidth, pad = 12, w = a.offsetWidth, h = a.offsetHeight;
+    if (!row || !w) return;
+    // die Knöpfe selbst messen: der rechte Behälter von Jellyfin füllt die ganze Zeile
+    var r = row.getBoundingClientRect(), used = [], parts = row.querySelectorAll('button, a, input, .MuiChip-root, .MuiTypography-root');
+    for (var i = 0; i < parts.length; i++) {
+      var c = parts[i].getBoundingClientRect();
+      if (c.width > 1) used.push([c.left, c.right]);
+    }
+    used.sort(function (x, y) { return x[0] - y[0]; });
+    var best = null, from = pad;
+    used.concat([[W - pad, W]]).forEach(function (u) {
+      // bei gleicher Breite gewinnt die rechte Lücke
+      if (!best || u[0] - from >= best[1] - best[0] - 1) best = [from, u[0]];
+      from = Math.max(from, u[1]);
+    });
+    var lo = best[0] + pad, hi = best[1] - pad - w, ok = hi >= lo;
+    if (ok) {
+      a.style.setProperty('--jdx-az-left', Math.round(Math.max(lo, Math.min(hi, (W - w) / 2))) + 'px');
+      a.style.setProperty('--jdx-az-top', Math.round(r.top + (r.height - h) / 2) + 'px');
+    }
+    a.setAttribute('data-jdx-az', ok ? 'ok' : 'none');
+  }
   function tick() {
     // Fenster minimiert oder verdeckt: nichts prüfen (spart Rechenzeit im Hintergrund)
     if (started && document.hidden) return;
@@ -4456,6 +4484,7 @@
     decorateDetailPage();
     updateNavState();
     decorateNavIcons();
+    placeAlpha();
     moodRefresh();
     fadeRatings();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
@@ -4507,7 +4536,7 @@
   }, true);
   window.addEventListener('popstate', function () { routeClass(); setTimeout(tick, 120); });
   window.addEventListener('scroll', updateHeroHeader, { passive: true });
-  window.addEventListener('resize', function () { updatePull(); var ht = homeTab(); if (ht) fitCards(ht); });
+  window.addEventListener('resize', function () { updatePull(); placeAlpha(); var ht = homeTab(); if (ht) fitCards(ht); });
   document.addEventListener('visibilitychange', syncPause);
   // Tastenkürzel des Fensters (Vollbild, Neu laden, Entwicklertools …) an das Programm geben: Hat die Seite den
   // Fokus, kommen die Tasten sonst nicht immer beim Fenster an. Doppelte Meldungen fängt das Programm ab.

@@ -2721,6 +2721,8 @@ html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child .MuiButton-startIcon { display: none !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child::after {
   content: "home";
+  /* im Knopf statt frei positioniert: sonst rutscht das Symbol rechts hinaus */
+  position: static; display: block; width: auto; height: auto; margin: 0; padding: 0; transform: none; background: none;
   font-family: "Material Icons";
   font-size: 23px;
   font-weight: normal;
@@ -2853,14 +2855,8 @@ html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .vertical-li
 html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .vertical-list > * + * :is(.listItem, #jdx-x-none) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
 html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .vertical-list :is(.listItem, #jdx-x-none):hover { background: rgba(255, 255, 255, 0.07) !important; box-shadow: none; }
 html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .vertical-list .listItemImage { border-radius: calc(var(--jdx-radius) * 0.7); }
-html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right {
-  top: calc(56px + (100% - 56px) / 2) !important;
-  bottom: auto !important;
-  right: 12px !important;
-  transform: translateY(-50%);
-}
 html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right > .MuiPaper-root {
-  padding: 8px 3px;
+  padding: 5px 8px;
   border-radius: 999px;
   background: var(--fx-pill) !important;
   box-shadow: inset 0 0 0 1px var(--fx-pill-line), 0 18px 40px -18px rgba(0, 0, 0, 0.7);
@@ -2870,7 +2866,6 @@ html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker
 html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root {
   width: 24px;
   min-width: 0;
-  height: clamp(16px, calc((100vh - 150px) / 27), 24px);
   padding: 0 !important;
   border: 0 !important;
   border-radius: 999px !important;
@@ -2880,6 +2875,10 @@ html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker
   color: var(--fx-pill-fg) !important;
   background: transparent !important;
 }
+/* Tastenbreite nach dem Platz links neben der Filterleiste */
+html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root { width: 17px !important; height: 24px !important; font-size: 10.5px !important; }
+@media (max-width: 1450px) { html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root { width: 12px !important; } }
+@media (max-width: 1200px) { html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root { width: 9px !important; font-size: 9px !important; } }
 html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root:hover { color: #fff !important; background: rgba(255, 255, 255, 0.1) !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected { color: var(--fx-pill-active-fg) !important; background: var(--fx-pill-active) !important; }
 html.jdx.jdx-flix:not(.transparentDocument) .libraryPage:not(.hide) .alphaPicker-fixed-right .MuiTouchRipple-root { display: none; }
@@ -4054,7 +4053,7 @@ html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:n
 }
 /* erster Knopf (Servername): heißt hier „Start“ */
 html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child { font-size: 0 !important; }
-html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child::after { content: "Start"; font-size: 0.88rem; }
+html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root > .MuiButton-root:first-child::after { content: "Start"; position: static; display: block; width: auto; height: auto; margin: 0; padding: 0; transform: none; background: none; font-size: 0.88rem; }
 /* Symbole rechts (Design, Suche, Profil …) als kleine quadratische Kacheln */
 html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root { order: 2; display: flex; gap: 6px; margin: 0 0 0 6px !important; }
 html.jdx.jdx-kachel:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiBox-root :is(.MuiIconButton-root, .jdx-toolbarBtn):not(:has(> .MuiAvatar-root)) {
@@ -5156,18 +5155,20 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, 
   pointer-events: none;
 }
 html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] :is(#homeTab, .homePage .sections, .searchResults, .itemDetailPage .detailPageSecondaryContainer) .verticalSection:has(> .emby-scroller) > .emby-scroller > .itemsContainer { pointer-events: auto; }
-/* Buchstabenleiste in der Kopfleiste: fixiert über der Kopfleiste (76 px hoch), im freien Raum zwischen Logo und
-   Navigation. Fixierte Elemente verändern das Seitenlayout nicht; die Leiste wird dafür nicht mehr verschoben. */
+/* Buchstabenleiste in der zweiten Zeile der Kopfleiste. placeAlpha() (jellydrax.js) misst dort den freien Platz und
+   setzt --jdx-az-left / --jdx-az-top; bis dahin und ohne freien Platz bleibt sie unsichtbar. */
 html.jdx .alphaPicker-fixed-right {
-  position: fixed !important; top: -40px !important; right: auto !important; bottom: auto !important; left: 250px !important;
-  transform: none !important; height: 40px !important; width: auto !important; max-height: none !important;
+  position: fixed !important; top: var(--jdx-az-top, 90px) !important; right: auto !important; bottom: auto !important; left: var(--jdx-az-left, 250px) !important;
+  transform: none !important; height: 38px !important; width: auto !important; max-height: none !important;
   display: flex !important; flex-direction: row !important; align-items: center !important;
-  background: none !important; box-shadow: none !important; z-index: 1300; opacity: 0.8;
+  background: none !important; box-shadow: none !important; z-index: 1101; opacity: 0.8;
+  animation: jdx-az-in calc(var(--jdx-t) * 1.8) ease backwards;
 }
-/* Fade: Die Buchstaben liegen unter der zweiten Zeile der Kopfleiste: Deren freie Fläche der Kopfleiste lässt Klicks durch,
-   nur ihre Knöpfe fangen sie ab (sonst wären die Buchstaben zu sehen, aber nicht anklickbar) */
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root) { pointer-events: none; }
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root > .MuiToolbar-root:first-child, html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root :is(button, a, input, [role="tab"]) { pointer-events: auto; }
+html.jdx .alphaPicker-fixed-right:not([data-jdx-az="ok"]) { visibility: hidden; }
+/* Behält die Seite nach dem Einblenden ihre Verschiebung (animation … both), richtet sich die fixierte Leiste nach der
+   Seite statt nach dem Fenster und liegt unter der Kopfleiste. Während des Einblendens ist die Leiste unsichtbar. */
+@keyframes jdx-az-in { from, 80% { opacity: 0; } }
+html.jdx .mainAnimatedPage:not(#videoOsdPage):not(.hide):has(.alphaPicker-fixed-right) { animation-fill-mode: backwards; }
 html.jdx .alphaPicker-fixed-right:hover { opacity: 1; }
 html.jdx .alphaPicker-fixed-right > .MuiPaper-root { background: none !important; box-shadow: none !important; }
 html.jdx .alphaPicker-fixed-right .MuiToggleButtonGroup-root { flex-direction: row !important; flex-wrap: nowrap; }
@@ -5501,7 +5502,7 @@ html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root + .
 html.jdx.jdx-fade .MuiTabs-indicator { display: none; }
 
 /* Buchstabenleiste mittig in derselben Zeile */
-html.jdx.jdx-fade .alphaPicker-fixed-right { top: -53px !important; left: 50% !important; transform: translateX(-50%) !important; height: 38px !important; padding: 0 8px !important; border-radius: 999px; background: rgba(255, 255, 255, 0.13) !important; box-shadow: var(--fd-edge) !important; opacity: 1; }
+html.jdx.jdx-fade .alphaPicker-fixed-right { height: 38px !important; padding: 0 8px !important; border-radius: 999px; background: rgba(255, 255, 255, 0.13) !important; box-shadow: var(--fd-edge) !important; opacity: 1; }
 html.jdx.jdx-fade .alphaPicker-fixed-right .MuiToggleButton-root { width: 21px !important; height: 26px !important; padding: 0 !important; font-size: 11.5px !important; color: #dfe5ec !important; border-radius: 999px !important; }
 html.jdx.jdx-fade .alphaPicker-fixed-right .MuiToggleButton-root:hover { background: rgba(255, 255, 255, 0.22) !important; }
 html.jdx.jdx-fade .alphaPicker-fixed-right .MuiToggleButton-root.Mui-selected { color: #10151d !important; background: #fff !important; }

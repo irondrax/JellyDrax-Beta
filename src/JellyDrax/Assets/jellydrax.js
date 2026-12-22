@@ -1863,13 +1863,14 @@
   }
 
   // ======================================================== Statistik der Woche
-  // Stunden, Genres und Tage in Folge des angemeldeten Benutzers. Zwei Quellen:
+  // Stunden, Genres und Tage in Folge des angemeldeten Benutzers. Drei Quellen:
   // 1. gemessen: JellyDrax zählt die tatsächlich abgespielte Zeit (ohne Pausen und Spulen). Jedes Gerät legt seine
   //    Zeiten in den Anzeige-Einstellungen des Benutzers auf dem Server ab (eigener Bereich „jellydrax“), damit alle
   //    Geräte desselben Kontos zusammenzählen.
-  // 2. geschätzt: Was auf anderen Geräten oder vor dem Einbau lief, kommt aus Jellyfins „zuletzt abgespielt“ und der
-  //    Laufzeit. Gibt es zu einem Titel in dieser Woche gemessene Zeit, gilt nur sie.
-  var STATS = { el: null, uid: '', rec: null, others: [], data: null, sig: '', at: 0, stale: false, loading: false, syncing: null, items: {}, series: {} };
+  // 2. Protokoll des Servers: Beginn und Ende jeder Wiedergabe in allen anderen Apps (statsLog). Von Hand als gesehen
+  //    Markiertes steht dort nicht. Lesen dürfen es nur Administratoren.
+  // 3. geschätzt, wenn es kein Protokoll gibt: Jellyfins „zuletzt abgespielt“ und die Stelle im Film bzw. die Laufzeit.
+  var STATS = { el: null, uid: '', rec: null, others: [], data: null, sig: '', at: 0, stale: false, loading: false, syncing: null, items: {}, series: {}, noLog: '' };
   var STATS_DOC = 'jellydrax-watch', STATS_CLIENT = 'jellydrax', STATS_CACHE = 'jellydrax-stats';
   var STATS_KEEP = 15, STATS_SEEN = 400;   // Tage mit Einzelwerten / Tage für „in Folge“
   var STATS_TYPES = { Movie: 1, Episode: 1, Video: 1, MusicVideo: 1 };
@@ -1878,11 +1879,14 @@
   function dayShift(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function weekStart() { var n = new Date(); return dayShift(n, -((n.getDay() + 6) % 7)); }
 
-  // Aufzeichnung dieses Geräts: { d: { Tag: { Titel-ID: Sekunden } }, s: [Tage mit Wiedergabe] }
+  // Aufzeichnung dieses Geräts: { d: { Tag: { Titel-ID: Sekunden } }, s: [Tage mit Wiedergabe], p: [[Beginn, Ende, Titel-ID]] }.
+  // p (Zeiten in Sekunden): gemessene Wiedergaben, damit sie aus dem Protokoll des Servers nicht noch einmal zählen
   function statsClean(r) {
-    var ok = r && typeof r === 'object', out = { d: ok && r.d && typeof r.d === 'object' ? r.d : {}, s: ok && Array.isArray(r.s) ? r.s : [] };
+    var ok = r && typeof r === 'object', out = { d: ok && r.d && typeof r.d === 'object' ? r.d : {}, s: ok && Array.isArray(r.s) ? r.s : [], p: ok && Array.isArray(r.p) ? r.p : [] };
     var min = dayKey(dayShift(new Date(), -STATS_KEEP));
     Object.keys(out.d).forEach(function (k) { if (k < min || !out.d[k] || typeof out.d[k] !== 'object') delete out.d[k]; });
+    var old = dayShift(new Date(), -STATS_KEEP).getTime() / 1000;
+    out.p = out.p.filter(function (x) { return Array.isArray(x) && x[0] > old && x[1] >= x[0] && x[2]; }).slice(-200);
     out.s = out.s.filter(function (x, i, l) { return typeof x === 'string' && l.indexOf(x) === i; }).sort().slice(-STATS_SEEN);
     return out;
   }
@@ -1901,11 +1905,13 @@
     return STATS.rec;
   }
   function statsStore() { try { localStorage.setItem(STATS_DOC + '-' + STATS.uid, JSON.stringify(STATS.rec)); } catch (e) { /* Speicher voll: Abgleich mit dem Server läuft weiter */ } }
-  function statsAdd(uid, id, sec) {
+  function statsAdd(uid, id, sec, begin) {
     var rec = statsRec(uid), k = dayKey(new Date()), day = rec.d[k] || (rec.d[k] = {});
     day[id] = Math.round(((day[id] || 0) + sec) * 10) / 10;
     var sum = Object.keys(day).reduce(function (n, x) { return n + day[x]; }, 0);
     if (sum >= 60 && rec.s.indexOf(k) < 0) rec.s.push(k);
+    var at = Math.round(begin / 1000), end = Math.round(Date.now() / 1000), play = rec.p.filter(function (x) { return x[0] === at && x[2] === id; })[0];
+    if (play) play[1] = end; else rec.p.push([at, end, id]);
     statsStore();
   }
 
@@ -1928,6 +1934,7 @@
         Object.keys(srv.d[k]).forEach(function (id) { day[id] = Math.max(day[id] || 0, +srv.d[k][id] || 0); });
       });
       rec.s = rec.s.concat(srv.s);
+      srv.p.forEach(function (x) { if (!rec.p.some(function (y) { return y[0] === x[0] && y[2] === x[2]; })) rec.p.push(x); });
       STATS.rec = statsClean(rec);
       statsStore();
       var text = JSON.stringify(STATS.rec);
@@ -1941,13 +1948,13 @@
   // Messung im Player. Gezählt wird die Zeit zwischen zwei Fortschrittsmeldungen des Videos, solange es wirklich läuft.
   // Welcher Titel läuft, sagt die eigene Sitzung auf dem Server; nach einem Folgenwechsel kann sie kurz den alten
   // nennen, deshalb wird nach 30 s noch einmal gefragt und erst dann (oder am Ende) verbucht.
-  var WATCH = { v: null, src: '', uid: null, id: null, sure: false, last: 0, pos: 0, pend: 0, played: 0, asked: 0, busy: false, saved: 0 };
+  var WATCH = { v: null, begin: 0, src: '', uid: null, id: null, sure: false, last: 0, pos: 0, pend: 0, played: 0, asked: 0, busy: false, saved: 0 };
   function watchReset(v, src) {
-    WATCH = { v: v, src: src, uid: v ? userId() : null, id: null, sure: false, last: 0, pos: 0, pend: 0, played: 0, asked: 0, busy: false, saved: 0 };
+    WATCH = { v: v, src: src, begin: Date.now(), uid: v ? userId() : null, id: null, sure: false, last: 0, pos: 0, pend: 0, played: 0, asked: 0, busy: false, saved: 0 };
   }
   function watchFlush() {
     var w = WATCH;
-    if (w.id && w.id !== '-' && w.uid && w.pend >= 1) statsAdd(w.uid, w.id, w.pend);
+    if (w.id && w.id !== '-' && w.uid && w.pend >= 1) statsAdd(w.uid, w.id, w.pend, w.begin);
     if (w.id) w.pend = 0;
     w.saved = w.played;
   }
@@ -1996,13 +2003,14 @@
         Limit: limit, Fields: 'Genres', EnableUserData: true, EnableImages: false, EnableTotalRecordCount: false }).then(function (r) { return (r && r.Items) || []; });
     };
     return Promise.all([q('IsPlayed', 400), q('IsResumable', 100)]).then(function (r) {
-      var seen = {}, now = Date.now(), list = [];
+      var seen = {}, now = Date.now(), from = weekStart().getTime(), list = [];
       r[1].concat(r[0]).forEach(function (it) {
         var u = it.UserData || {}, t = Date.parse(u.LastPlayedDate || '');
         STATS.items[it.Id] = { g: it.Genres || [], s: it.SeriesId || '' };
         if (seen[it.Id] || !t || t > now) return;
         seen[it.Id] = 1;
-        list.push({ id: it.Id, t: t, sec: Math.min((u.PlaybackPositionTicks > 0 ? u.PlaybackPositionTicks : it.RunTimeTicks || 0) / 1e7, (now - t) / 1000) });
+        // t ist das Ende: der Server setzt die Zeit während der Wiedergabe laufend neu. Vor Montag Geschautes zählt nicht mit
+        list.push({ id: it.Id, t: t, sec: Math.min((u.PlaybackPositionTicks > 0 ? u.PlaybackPositionTicks : it.RunTimeTicks || 0) / 1e7, Math.max(0, t - from) / 1000) });
       });
       // Von Hand als gesehen markierte Staffeln tragen alle fast denselben Zeitpunkt: ab drei Titeln im Abstand von
       // unter einer Minute zählt keiner, bei zweien nur der letzte (der erste wurde sofort weitergeschaltet)
@@ -2016,6 +2024,55 @@
       });
       return out;
     });
+  }
+  // Wiedergaben seit Montag aus dem Protokoll des Servers: [{ id, a, b, sec }], Beginn und Ende in Millisekunden.
+  // null: nicht lesbar oder leer, dann wird geschätzt
+  function statsLog(uid) {
+    var a = api(), from = weekStart().getTime();
+    if (STATS.noLog === uid) return Promise.resolve(null);
+    // einen Tag früher beginnen, damit eine Wiedergabe über Mitternacht zum Montag ihren Beginn hat
+    return a.getJSON(a.getUrl('System/ActivityLog/Entries', { minDate: new Date(from - 864e5).toISOString(), hasUserId: true, limit: 3000 })).then(function (r) {
+      var plain = function (v) { return String(v || '').replace(/-/g, '').toLowerCase(); }, me = plain(uid);
+      var ev = (r && r.Items || []).filter(function (x) { return /^VideoPlayback(Stopped)?$/.test(x.Type) && x.ItemId && plain(x.UserId) === me; })
+        .map(function (x) { return { id: plain(x.ItemId), t: Date.parse(x.Date), stop: x.Type === 'VideoPlaybackStopped' }; })
+        .sort(function (x, y) { return x.t - y.t; });
+      if (!ev.length) return null;
+      var ids = ev.map(function (e) { return e.id; }).filter(function (x, i, l) { return l.indexOf(x) === i; }), parts = [], info = {};
+      for (var i = 0; i < ids.length; i += 50) parts.push(ids.slice(i, i + 50));
+      return Promise.all(parts.map(function (p) {
+        return a.getItems(uid, { Ids: p.join(','), Fields: 'Genres', EnableUserData: true, EnableImages: false, EnableTotalRecordCount: false });
+      })).then(function (rs) {
+        rs.forEach(function (q) { (q && q.Items || []).forEach(function (it) {
+          if (!STATS_TYPES[it.Type]) return;
+          info[it.Id] = { run: (it.RunTimeTicks || 0) / 1e7, u: it.UserData || {} };
+          STATS.items[it.Id] = { g: it.Genres || [], s: it.SeriesId || '' };
+        }); });
+        var out = [], sum = {};
+        ev.forEach(function (e, i) {
+          var it = info[e.id], end = 0;
+          if (e.stop || !it) return;
+          var same = ev.slice(i + 1).filter(function (x) { return x.id === e.id; })[0];
+          if (same && same.stop) end = same.t;
+          else {
+            // Ende nicht gemeldet (App abgestürzt oder Film läuft noch): bis zur nächsten Wiedergabe, sonst bis zur letzten Meldung des Titels
+            var next = ev.slice(i + 1).filter(function (x) { return !x.stop; })[0], last = Date.parse(it.u.LastPlayedDate || '') || 0;
+            end = Math.min(next ? next.t : Infinity, same ? same.t : last);
+          }
+          var b = Math.min(end, Date.now()), a0 = Math.max(e.t, from);
+          if (!(b > a0)) return;
+          // Pausen stehen nicht im Protokoll: länger als der Titel zählt eine Wiedergabe nie
+          var sec = Math.min((b - a0) / 1000, it.run || Infinity);
+          out.push({ id: e.id, at: e.t, a: a0, b: b, sec: sec });
+          sum[e.id] = (sum[e.id] || 0) + sec;
+        });
+        // und bei einem angefangenen Titel zusammen nicht mehr als bis zu der Stelle, an der er steht
+        out.forEach(function (x) {
+          var u = info[x.id].u, pos = !u.Played && u.PlaybackPositionTicks > 0 ? u.PlaybackPositionTicks / 1e7 : 0;
+          if (pos && sum[x.id] > pos) x.sec *= pos / sum[x.id];
+        });
+        return out;
+      });
+    }).catch(function (e) { if (e && (e.status === 401 || e.status === 403)) STATS.noLog = uid; return null; });
   }
   // Genres zu Titeln nachladen, bei Folgen die der Serie
   function statsGenres(uid, ids) {
@@ -2052,22 +2109,48 @@
     return n;
   }
   function loadStats(uid) {
-    return statsSync(uid).then(function () { return statsEstimate(uid); }).then(function (est) {
+    return statsSync(uid).then(function () { return Promise.all([statsEstimate(uid), statsLog(uid)]); }).then(function (res) {
       if (STATS.uid !== uid) return null;
-      var from = weekStart(), fromKey = dayKey(from), per = {}, rec = STATS.rec, seenN = rec.s.length;
-      [rec].concat(STATS.others).forEach(function (r) {
-        Object.keys(r.d).forEach(function (k) { if (k >= fromKey) Object.keys(r.d[k]).forEach(function (id) { per[id] = (per[id] || 0) + (+r.d[k][id] || 0); }); });
+      var est = res[0], log = res[1], from = weekStart(), rec = STATS.rec, seenN = rec.s.length, all = [rec].concat(STATS.others);
+      var week = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return dayKey(dayShift(from, i)); }), per = {}, plays = [];
+      var day = week.map(function () { return {}; });   // je Wochentag: Titel-ID → Sekunden
+      all.forEach(function (r) {
+        plays = plays.concat(r.p);
+        week.forEach(function (k, i) { Object.keys(r.d[k] || {}).forEach(function (id) { day[i][id] = (day[i][id] || 0) + (+r.d[k][id] || 0); }); });
       });
-      var measured = Object.assign({}, per), days7 = [0, 0, 0, 0, 0, 0, 0], week = days7.map(function (_, i) { return dayKey(dayShift(from, i)); });
-      [rec].concat(STATS.others).forEach(function (r) {
-        week.forEach(function (k, i) { if (r.d[k]) Object.keys(r.d[k]).forEach(function (id) { days7[i] += +r.d[k][id] || 0; }); });
-      });
+      var own = day.map(function (d) { return Object.assign({}, d); });
+      var ownPlay = function (id, test) { return plays.some(function (x) { return x[2] === id && test(x[0] * 1000, x[1] * 1000); }); };
+      if (log) {
+        // Wiedergaben, die JellyDrax selbst gemessen hat, sind schon dabei; der Beginn darf um zwei Minuten abweichen
+        var extra = week.map(function () { return {}; });
+        log.filter(function (x) { return !ownPlay(x.id, function (s) { return Math.abs(s - x.at) < 120000; }); }).forEach(function (x) {
+          week.forEach(function (k, i) {
+            var part = Math.min(x.b, dayShift(from, i + 1).getTime()) - Math.max(x.a, dayShift(from, i).getTime());
+            if (part > 0) extra[i][x.id] = (extra[i][x.id] || 0) + x.sec * part / (x.b - x.a);
+          });
+        });
+        extra.forEach(function (e, i) {
+          Object.keys(e).forEach(function (id) {
+            // gemessen von einer älteren Version, die Beginn und Ende noch nicht merkte: der größere Wert gilt
+            var old = own[i][id] && !ownPlay(id, function (s) { return dayKey(new Date(s)) === week[i]; });
+            day[i][id] = old ? Math.max(own[i][id], e[id]) : (own[i][id] || 0) + e[id];
+          });
+          if (Object.keys(e).reduce(function (n, id) { return n + e[id]; }, 0) >= 60 && rec.s.indexOf(week[i]) < 0) rec.s.push(week[i]);
+        });
+      }
       est.forEach(function (x) {
-        var k = dayKey(new Date(x.t));
-        if (x.t >= from.getTime() && !measured[x.id]) { per[x.id] = x.sec; if (week.indexOf(k) >= 0) days7[week.indexOf(k)] += x.sec; }
+        var k = dayKey(new Date(x.t)), i = week.indexOf(k);
+        if (i >= 0 && log) return;
+        if (i >= 0) {
+          var have = own.reduce(function (n, d) { return n + (d[x.id] || 0); }, 0);
+          // zuletzt in JellyDrax gelaufen: gemessen ist genauer. Sonst lief danach noch eine andere App
+          if (!have) day[i][x.id] = x.sec;
+          else if (plays.some(function (p) { return p[2] === x.id; }) && !ownPlay(x.id, function (s, e) { return x.t > s - 120000 && x.t < e + 180000; })) day[i][x.id] = (day[i][x.id] || 0) + Math.max(0, x.sec - have);
+        }
         // Tage merken: Jellyfin behält je Titel nur die letzte Wiedergabe, frühere Tage gingen sonst verloren
         if (rec.s.indexOf(k) < 0) rec.s.push(k);
       });
+      var days7 = day.map(function (d) { return Object.keys(d).reduce(function (n, id) { per[id] = (per[id] || 0) + d[id]; return n + d[id]; }, 0); });
       if (rec.s.length !== seenN) { STATS.rec = rec = statsClean(rec); statsStore(); }
       var ids = Object.keys(per), days = STATS.others.reduce(function (l, r) { return l.concat(r.s); }, rec.s);
       return statsGenres(uid, ids).then(function () {
@@ -4910,7 +4993,7 @@
       }
       sectionRows(add, 'continue');
       add(el('h3', { text: 'Statistik' }));
-      add(row('Statistik der Woche anzeigen', 'Geschaute Stunden seit Montag, Genres und Tage in Folge, zusammen für alle Geräte deines Kontos. In JellyDrax wird die abgespielte Zeit gemessen und in deinem Konto auf dem Server gespeichert; andere Geräte werden aus Jellyfins Daten geschätzt. Aus: Es wird auch nichts gemessen.', toggleCtl('stats.enabled')));
+      add(row('Statistik der Woche anzeigen', 'Geschaute Stunden seit Montag, Genres und Tage in Folge, zusammen für alle Geräte deines Kontos. In JellyDrax wird die abgespielte Zeit gemessen und in deinem Konto auf dem Server gespeichert; Wiedergaben in anderen Apps kommen aus dem Protokoll des Servers (für Administratoren lesbar), sonst werden sie geschätzt. Aus: Es wird auch nichts gemessen.', toggleCtl('stats.enabled')));
       add(el('h3', { text: 'Neu hinzugefügt' }));
       sectionRows(add, 'latest');
       add(row('Nur Titel der letzten', 'Ältere Titel blendet JellyDrax in „Kürzlich hinzugefügt“ aus; eine Rubrik ohne neue Titel verschwindet ganz..', selectCtl('home.sections.latest.maxDays', [['3', '3 Tage'], ['7', '7 Tage'], ['14', '14 Tage'], ['30', '30 Tage'], ['0', 'Unbegrenzt (wie Jellyfin)']])));

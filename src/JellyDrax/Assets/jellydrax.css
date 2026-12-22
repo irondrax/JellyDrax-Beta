@@ -823,6 +823,7 @@ html.jdx.jdx-ornament #homeTab :is(.sectionTitle-cards, .jdx-genre-section .sect
   transition: opacity calc(0.4s * var(--jdx-speed, 1)) ease;
 }
 .jdx-top-poster-img.is-on { opacity: 1; }
+.jdx-top-poster-rank { display: none; }   /* Platz auf dem Poster, nur im Design Fade */
 .jdx-top-line {
   display: grid;
   grid-template-columns: 2em minmax(0, 1fr) auto 30px;
@@ -5611,7 +5612,7 @@ html.jdx.jdx-reduce-motion[data-jdx-hover="glow"] .card:hover { transform: none;
 
 /* ---- Startseite: zwei Spalten. Jellyfins Behälter lösen sich auf (display: contents), damit Media Bar, Weiterschauen
    und alle Reihen nebeneinander im selben Raster stehen ---- */
-html.jdx.jdx-fade #homeTab.is-active { display: grid; grid-template-columns: repeat(var(--fd-n), minmax(0, 1fr)); gap: var(--fd-gap); align-items: start; padding: 8px var(--fd-pad) 40px !important; box-sizing: border-box; }
+html.jdx.jdx-fade #homeTab.is-active { display: grid; grid-auto-flow: row dense; grid-template-columns: repeat(var(--fd-n), minmax(0, 1fr)); gap: var(--fd-gap); align-items: start; padding: 8px var(--fd-pad) 40px !important; box-sizing: border-box; }
 html.jdx.jdx-fade #homeTab.is-active :is(.sections, #jdx-genres, #jdx-top10.jdx-top-rows, .sections > div:not(.verticalSection)):not(.hide) { display: contents; }
 html.jdx.jdx-fade #homeTab .verticalSection:is(.jdx-latest-empty, .jdx-latest-merged, .jdx-merged-away, .hide, :not(:has(.card, .jdx-genre-placeholder))) { display: none; }
 /* Titel der neuen Filme und Serien: im Fade-Block unter dem Bild (die Vorgabe im eigenen CSS blendet sie sonst aus) */
@@ -5619,6 +5620,27 @@ html.jdx.jdx-fade #homeTab .verticalSection[data-jdx-kind="latest"]:not(.jdx-not
 /* die Bibliotheken stehen schon in der Navigation */
 html.jdx.jdx-fade #homeTab .verticalSection:is([data-jdx-kind="libraries"], :has(.homeLibraryButton)) { display: none; }
 html.jdx.jdx-fade #homeTab #jdx-top10.jdx-top-duo, html.jdx.jdx-fade #homeTab .jdx-mb:not([data-style="block"]) { grid-column: 1 / -1; margin: 0; border-radius: var(--fd-r); }
+/* Top 10 als Rangliste: Überschrift und Kanten wie bei den übrigen Reihen. Das Poster ist ein Block wie jede Karte und gibt
+   die Höhe vor; die zehn Zeilen teilen sich diese Höhe, Liste und Poster enden dadurch auf derselben Linie */
+html.jdx.jdx-fade #jdx-top10.jdx-top-duo { gap: var(--fd-gap); }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-card { container-type: inline-size; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-card-body { grid-template-columns: minmax(0, 1fr) clamp(232px, 33cqw, 340px); grid-template-rows: 34px minmax(0, auto); gap: 8px var(--fd-gap); padding: 0; }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-card-head { align-items: center; gap: 8px; padding: 0; }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-card-title { font: 600 1.18rem/1.25 var(--jdx-font); }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-sub { color: var(--jdx-muted); font-size: 0.8rem; letter-spacing: 0; }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-rank-list { gap: 5px; }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-line { flex: 1 1 0; min-height: 28px; }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-poster { display: block; align-self: start; box-sizing: content-box; padding: var(--fd-in); border-radius: var(--fd-r); background: var(--fd-block); box-shadow: var(--fd-edge); }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-poster-img { inset: var(--fd-in); border-radius: var(--fd-ri); }
+html.jdx.jdx-fade #jdx-top10 .jdx-top-poster-rank { left: var(--fd-in); bottom: var(--fd-in); display: flex; border-radius: 0 var(--fd-ri); }
+/* schmal: die beiden Listen untereinander, dafür mit allen Angaben */
+@media (max-width: 1180px) {
+  html.jdx.jdx-fade #jdx-top10.jdx-top-duo { grid-template-columns: minmax(0, 1fr); }
+  html.jdx.jdx-fade #jdx-top10 .jdx-top-line-meta span:not(:first-child):not(.jdx-reco-star) { display: inline; }
+  html.jdx.jdx-fade #jdx-top10 .jdx-top-line-meta .jdx-reco-star.jdx-reco-star { display: inline-flex; align-items: center; }
+}
+@container (max-width: 660px) { html.jdx.jdx-fade #jdx-top10 .jdx-top-line-meta span:not(:first-child):not(.jdx-reco-star) { display: none; } }
+@container (max-width: 540px) { html.jdx.jdx-fade #jdx-top10 .jdx-top-card-body { grid-template-columns: minmax(0, 1fr) 38cqw; } }
 /* Wie viele Spalten eine Reihe bekommt, rechnet das Skript aus (fadeHome): jede Zeile ist damit immer ganz gefüllt */
 html.jdx.jdx-fade #homeTab :is(.jdx-mb, #jdx-stats, .verticalSection) { grid-column: span var(--fd-span, var(--fd-n)); }
 /* #homeTab doppelt: die allgemeinen Breiten für „Klein“ und „Groß“ (vw) gelten hier nicht, sonst gingen die Karten nicht auf */
@@ -5648,7 +5670,7 @@ html.jdx.jdx-fade-expand #homeTab#homeTab .card.overflowPortraitCard:not(.jdx-no
 html.jdx.jdx-fade-expand #homeTab .card.overflowPortraitCard:not(.jdx-noexpand):hover .cardImageContainer::after { opacity: 1; transition-delay: 0.3s; }
 /* Rangzahl der Top 10 */
 html.jdx.jdx-fade .jdx-top-row .jdx-top-sub { color: var(--jdx-muted); font-size: 0.8rem; }
-html.jdx.jdx-fade .jdx-top-rank-badge { position: absolute; left: 0; bottom: 0; z-index: 3; min-width: 36px; height: 36px; padding: 0 9px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font: 800 1.15rem/1 var(--jdx-font); color: #10151d; background: #fff; border-radius: 0 11px 0 0; pointer-events: none; }
+html.jdx.jdx-fade :is(.jdx-top-rank-badge, .jdx-top-poster-rank) { position: absolute; left: 0; bottom: 0; z-index: 3; min-width: 36px; height: 36px; padding: 0 9px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font: 800 1.15rem/1 var(--jdx-font); color: #10151d; background: #fff; border-radius: 0 11px 0 0; pointer-events: none; }
 @media (max-width: 1180px) { html.jdx.jdx-fade #homeTab :is(.jdx-mb, #jdx-stats, .verticalSection) { grid-column: 1 / -1; } }
 
 /* ---- Media Bar, Stil „Block“: links das Bild, rechts Titel, Angaben und Knöpfe ---- */

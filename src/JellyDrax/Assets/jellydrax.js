@@ -841,6 +841,9 @@
     };
     for (var p = 0; p < all.length;) {
       var a = all[p], b = all[p + 1], c = all[p + 2];
+      // kurze Reihe direkt vor der Top 10 als Rangliste: die Reihe danach rückt daneben, sonst bliebe die Zeile leer
+      // (im Raster füllt „dense“ den freien Platz, die Reihenfolge im Dokument bleibt)
+      if (b && c && b.matches('.jdx-top-duo') && !solo(a) && !solo(c) && need(a) <= half) { all[p + 1] = c; all[p + 2] = b; b = c; c = all[p + 2]; }
       if (solo(a) || !b || solo(b)) { fadeSpan(a, n); p++; continue; }
       if (a.classList.contains('jdx-mb')) { fadeSpan(a, half); fadeSpan(b, n - half); p += 2; continue; }
       var na = need(a), nb = need(b), ra, rb;
@@ -1041,7 +1044,7 @@
         url(item.Id, 'Primary', it.Primary, o);
     }
     if (item.Type === 'Episode' && item.SeriesPrimaryImageTag) return url(item.SeriesId, 'Primary', item.SeriesPrimaryImageTag, { maxHeight: 480 });
-    return url(item.Id, 'Primary', it.Primary, { maxHeight: 480 });
+    return url(item.Id, 'Primary', it.Primary, { maxHeight: shape === 'poster' ? 720 : 480 });   // 'poster': großes Bild neben der Rangliste
   }
 
   function cardSub(item) {
@@ -1563,8 +1566,9 @@
     var card = el('div', { class: 'jdx-top-card', 'data-type': type });
     var poster = el('div', { class: 'jdx-top-poster', 'aria-hidden': 'true' });
     var showPoster = crossfade('jdx-top-poster-img', poster, function (empty) { poster.classList.toggle('is-empty', empty); });
-    var pics = items.map(function (it) { return cardImage(it, 'portrait'); });
-    var show = function (i) { showPoster(pics[i] || null); };
+    var rank = poster.appendChild(el('span', { class: 'jdx-top-poster-rank' }));
+    var pics = items.map(function (it) { return cardImage(it, 'poster'); });
+    var show = function (i) { showPoster(pics[i] || null); rank.textContent = String(i + 1); };
     var list = el('ol', { class: 'jdx-top-rank-list' });
     items.forEach(function (it, i) {
       var meta = [];

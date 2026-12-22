@@ -1165,6 +1165,10 @@
   // Karte im Aufbau von Jellyfins eigenen Karten. o: { shape: 'portrait'|'backdrop', chip }
   // Gesehen-Häkchen auf JellyDrax-Karten (z. B. „Weiterschauen“): markiert Filme und Folgen über Jellyfins Schnittstelle
   // und lässt die Reihe „Weiterschauen“ danach neu laden (eine fertige Folge verschwindet dort)
+  // grüner Haken oben rechts, immer sichtbar (gleicher Aufbau wie bei Jellyfins eigenen Karten)
+  function playedMark() {
+    return el('div', { class: 'cardIndicators' }, [el('div', { class: 'playedIndicator indicator' }, [el('span', { class: 'material-icons indicatorIcon check', 'aria-hidden': 'true' })])]);
+  }
   function playedButton(item, ud) {
     if (item.IsFolder) return null;
     // gesehen: Häkchen in der Akzentfarbe (Klasse is-played), ungesehen: weißes Häkchen
@@ -1179,6 +1183,9 @@
         ud.Played = !ud.Played;
         b.title = ud.Played ? 'Als ungesehen markieren' : 'Als gesehen markieren';
         b.classList.toggle('is-played', !!ud.Played);
+        var pic = b.closest('.cardScalable') && b.closest('.cardScalable').querySelector('.cardImageContainer'), mark = pic && pic.querySelector('.cardIndicators');
+        if (mark && !ud.Played) mark.remove();
+        else if (pic && !mark && ud.Played) pic.insertBefore(playedMark(), pic.firstChild);
         CONT.stale = true; CONT.at = 0;
         setTimeout(tick, 50);
       }).catch(function (err) { console.warn('[JellyDrax] Gesehen', err); });
@@ -1208,9 +1215,9 @@
         el('div', { class: 'cardScalable' }, [
           el('div', { class: 'cardPadder ' + (shape === 'backdrop' ? 'cardPadder-overflowBackdrop' : 'cardPadder-overflowPortrait') }),
           el('div', { class: 'cardImageContainer coveredImage cardContent', style: img ? { backgroundImage: 'url("' + img + '")' } : null }, [
-            // o.count: Zahl ungesehener Folgen (wie Jellyfins Zähler), sonst bei gesehenen Ordnern ein Häkchen
+            // o.count: Zahl ungesehener Folgen (wie Jellyfins Zähler), sonst bei gesehenen Titeln ein Häkchen
             o.count > 0 ? el('div', { class: 'cardIndicators' }, [el('div', { class: 'countIndicator indicator', text: o.count > 99 ? '99+' : String(o.count) })]) :
-              o.count === 0 && ud.Played ? el('div', { class: 'cardIndicators' }, [el('div', { class: 'playedIndicator indicator' }, [el('span', { class: 'material-icons indicatorIcon check', 'aria-hidden': 'true' })])]) : null,
+              ud.Played ? playedMark() : null,
             pct > 0 && pct < 100 ? el('div', { class: 'innerCardFooter fullInnerCardFooter innerCardFooterClear' }, [
               el('div', { class: 'itemProgressBar' }, [el('div', { class: 'itemProgressBarForeground', style: { width: pct.toFixed(1) + '%' } })])]) : null
           ]),

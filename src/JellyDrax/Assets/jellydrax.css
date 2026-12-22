@@ -5712,7 +5712,8 @@ html.jdx.jdx-fade :is(.jdx-top-rank-badge, .jdx-top-poster-rank) { position: abs
 .jdx-mb[data-style="block"]:is([data-height="large"], [data-height="full"]) { height: 390px; min-height: 390px; }
 .jdx-mb[data-style="block"] .jdx-mb-stage { perspective: none; container-type: size; }
 .jdx-mb[data-style="block"] .jdx-slide { overflow: visible; }
-.jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 auto 0 0; width: 60%; border-radius: 16px 0 0 16px; overflow: hidden; -webkit-mask: linear-gradient(90deg, #000 68%, transparent); mask: linear-gradient(90deg, #000 68%, transparent); }
+.jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 auto 0 0; width: 60%; border-radius: 16px 0 0 16px; overflow: hidden; --mb-soft: transparent, rgba(0, 0, 0, 0.45) 9px, rgba(0, 0, 0, 0.85) 20px, #000 32px; mask: linear-gradient(90deg, var(--mb-soft), #000 62%, transparent), linear-gradient(var(--mb-soft), #000), linear-gradient(0deg, var(--mb-soft), #000); mask-composite: intersect; }
+/* --mb-soft: Das Bild läuft an allen Rändern kurz in den Hintergrund aus, zum Text hin lang */
 /* Wechsel nacheinander: Der Block hat keinen deckenden Grund, zwei Karten zugleich wären also immer beide zu sehen. Erst
    blendet die alte Karte samt Bild und Text ganz aus (30 % der Dauer), dann kommt die neue mit der gewählten Animation. */
 .jdx-mb[data-style="block"] { --mb-in: jdx-in-fade; --mb-off: calc(var(--jdx-mb-dur) * 0.3); --jdx-t-y: 10px; }
@@ -5771,7 +5772,7 @@ html.jdx.jdx-fade #homeTab .jdx-mb[data-style="block"]::before { content: "Im Ra
 @container (max-width: 860px) { .jdx-mb[data-style="block"] .jdx-btn:not(.jdx-btn-primary, .jdx-btn-icon) { width: 42px; padding: 0; justify-content: center; gap: 0; font-size: 0; } .jdx-mb[data-style="block"] .jdx-btn .material-icons { font-size: 21px; } }
 /* hoher Block (rechts stehen zwei Reihen): Bild oben in voller Breite, Angaben darunter */
 @container (max-aspect-ratio: 13/10) {
-  .jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 0 auto; width: auto; height: 58%; border-radius: 16px 16px 0 0; -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent); }
+  .jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 0 auto; width: auto; height: 58%; border-radius: 16px 16px 0 0; mask: linear-gradient(var(--mb-soft), #000 62%, transparent), linear-gradient(90deg, var(--mb-soft), #000), linear-gradient(270deg, var(--mb-soft), #000); mask-composite: intersect; }
   .jdx-mb[data-style="block"] .jdx-slide-img { background-position: center 25%; }
   .jdx-mb[data-style="block"] .jdx-slide-body { left: 4px; right: 4px; top: calc(54% + 12px); }
   .jdx-mb[data-style="block"] .jdx-overview { -webkit-line-clamp: 2; }

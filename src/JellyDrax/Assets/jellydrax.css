@@ -5409,7 +5409,7 @@ html.jdx.jdx-kachel[data-jdx-hover="ktzoom"] .itemDetailPage .detailPagePrimaryC
    Design „Fade“ (ab 2.20.0-beta.62)
    Keine Kästen: Die Bilder laufen weich in den dunklen Grund aus, Text steht direkt darauf. Beim Überfahren blendet das
    Bild ganz ein. Die Farbe des Grundes kommt aus dem gezeigten Titel (#jdx-mood, siehe jellydrax.js). Glasflächen mit
-   Unschärfe haben nur schwebende Teile: Menüs und die Leiste des Players.
+   Unschärfe haben nur schwebende Teile: Menüs und die Musikleiste.
    ========================================================================================================== */
 /* --fd-fade: bis wohin das Bild voll deckt (100 % = ganz); --fd-el, --fd-er: Auslauf am linken und rechten Ende einer Reihe */
 @property --fd-fade { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
@@ -5905,25 +5905,103 @@ html.jdx.jdx-fade[data-jdx-hover="glow"] .card.personCard .cardBox::before { dis
   html.jdx.jdx-fade .itemDetailPage .detailImageContainer.hide-mobile { display: none; }
 }
 
-/* ---- Player: Bedienung als schwebender Block ---- */
-html.jdx.jdx-fade.jdx-player .videoOsdBottom { background: none !important; padding: 0 0 26px !important; }
+/* ---- Player ohne Kästen: Das Video läuft oben und unten in Dunkel aus, die Bedienung steht direkt darauf ----
+   Reihenfolge: Verläufe, Kopf, Leiste mit Reglern, Menüs, Fenster am Rand (Folgen, Infos, Nächstes), Musikleiste.
+   Server-Themes wie ElegantFin ordnen die Leiste um und geben Fenstern Ränder; das wird hier überall zurückgesetzt. */
+html.jdx.jdx-fade.jdx-player { --fd-sh: 7, 8, 13; --fd-btn: 46px; --fd-play: 64px; --fd-ico: 27px; }
+html.jdx.jdx-fade.jdx-player.jdx-player-compact { --fd-btn: 38px; --fd-play: 50px; --fd-ico: 23px; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom { padding: 9.5em var(--fd-pad) 24px !important; color: #fff; background: linear-gradient(0deg, rgba(var(--fd-sh), 0.94), rgba(var(--fd-sh), 0.84) 24%, rgba(var(--fd-sh), 0.56) 48%, rgba(var(--fd-sh), 0.22) 74%, rgba(var(--fd-sh), 0)) !important; }
+html.jdx.jdx-fade.jdx-player.jdx-player-compact .videoOsdBottom { padding-top: 7em !important; padding-bottom: 16px !important; }
 html.jdx.jdx-fade.jdx-player .videoOsdBottom::before { display: none !important; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .osdControls { box-sizing: border-box; flex: 0 1 1080px !important; flex-direction: column !important; width: min(1080px, calc(100vw - 48px)); max-width: calc(100vw - 48px); margin: 0 auto !important; padding: 14px 20px 12px !important; border: 0 !important; border-radius: var(--fd-r) !important; background: var(--fd-float) !important; -webkit-backdrop-filter: var(--fd-blur); backdrop-filter: var(--fd-blur); box-shadow: var(--fd-edge), 0 18px 44px -18px #000 !important; }
-html.jdx.jdx-fade.jdx-player .skinHeader-withBackground.osdHeader { background: linear-gradient(rgba(0, 0, 0, 0.5), transparent) !important; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider-background-lower:not(.mdl-slider-background-lower-clear) { background: #fff !important; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider-background-upper { background: rgba(255, 255, 255, 0.3) !important; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider::-webkit-slider-thumb { background: #fff; box-shadow: none; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons { margin-top: 4px; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause { width: 48px; height: 48px; padding: 0 !important; margin: 0 8px !important; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light:not(.btnPause) { min-width: 38px; min-height: 38px; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .material-icons { font-size: 23px !important; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause .material-icons { font-size: 28px !important; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light { color: #fff !important; border-radius: 50% !important; transition: background-color var(--fd-t) var(--fd-ease); }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light:not(.btnPause):hover { background: rgba(255, 255, 255, 0.2) !important; }
-html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause { color: #10151d !important; background: #fff !important; box-shadow: none !important; }
-html.jdx.jdx-fade.jdx-player :is(.skip-button, .upNextDialog-button.btnStartNow) { border-radius: 999px !important; color: #10151d !important; background: #fff !important; }
-html.jdx.jdx-fade.jdx-player .upNextDialog { border-radius: var(--fd-r) !important; background: var(--fd-float) !important; -webkit-backdrop-filter: var(--fd-blur); backdrop-filter: var(--fd-blur); box-shadow: var(--fd-edge) !important; }
-/* Musikleiste am unteren Rand: ebenfalls als schwebender Block */
+html.jdx.jdx-fade.jdx-player .skinHeader-withBackground.osdHeader { background: linear-gradient(rgba(var(--fd-sh), 0.82), rgba(var(--fd-sh), 0.5) 40%, rgba(var(--fd-sh), 0.16) 75%, rgba(var(--fd-sh), 0)) !important; }
+/* Ein- und Ausblenden: die Leiste gleitet dabei ein kleines Stück */
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .osdControls { box-sizing: border-box; flex: 1 1 auto !important; display: flex; flex-direction: column !important; width: auto; max-width: none; margin: 0 !important; padding: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; transition: transform 0.35s var(--fd-ease); }
+html.jdx.jdx-fade.jdx-player:not(.jdx-reduce-motion) .videoOsdBottom-hidden .osdControls { transform: translateY(14px); }
+/* Kopf */
+html.jdx.jdx-fade.jdx-player .osdHeader .videoOsd-appBar { padding-left: calc(var(--fd-pad) - 10px); }
+html.jdx.jdx-fade.jdx-player .osdHeader .videoOsd-appBar .MuiTypography-root { font: 650 1.12rem/1.3 var(--jdx-font); color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55); }
+/* Regler: der gespielte Teil wird zur aktuellen Stelle hin heller, der Rest läuft nach rechts aus; Griff nur bei Bedarf */
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider-background-flex { height: 4px; margin-top: -2px; box-shadow: none; background: linear-gradient(90deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.13)); transition: height var(--fd-t) var(--fd-ease), margin-top var(--fd-t) var(--fd-ease); }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .sliderContainer:is(:hover, :focus-within) .mdl-slider-background-flex { height: 7px; margin-top: -3.5px; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider-background-lower:not(.mdl-slider-background-lower-clear) { background: linear-gradient(90deg, rgba(255, 255, 255, 0.3), #fff) !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider-background-upper { background: rgba(255, 255, 255, 0.2) !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider::-webkit-slider-thumb { width: 15px !important; height: 15px !important; border: 0; border-radius: 50% !important; background: #fff; box-shadow: 0 0 14px rgba(255, 255, 255, 0.55); transform: scale(0); transition: transform var(--fd-t) var(--fd-ease); }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .sliderContainer:hover .mdl-slider::-webkit-slider-thumb, html.jdx.jdx-fade.jdx-player .videoOsdBottom .mdl-slider:focus-visible::-webkit-slider-thumb { transform: none; }
+html.jdx.jdx-fade.jdx-player .sliderMarker { border-radius: 2px; background: rgba(255, 255, 255, 0.55) !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom :is(.osdPositionText, .osdDurationText) { font-weight: 600; text-shadow: none; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .osdDurationText, html.jdx.jdx-fade.jdx-player .videoOsdBottom .osdTimeText { color: rgba(255, 255, 255, 0.66); text-shadow: none; }
+/* Vorschaubild über dem Regler: ohne Rahmen, unten auslaufend, die Zeit steht im Auslauf */
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .sliderBubble { border: 0 !important; border-radius: var(--fd-ri); overflow: visible; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .sliderBubbleText { padding: 0.2em 0.4em; font: 650 1.05rem/1.3 var(--jdx-font); font-variant-numeric: tabular-nums; text-shadow: 0 0 12px #000, 0 1px 3px #000; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .chapterThumbContainer { border-radius: var(--fd-ri); box-shadow: none; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .chapterThumbWrapper { -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .chapterThumbTextContainer { display: block; height: auto; padding: 0 0.5em 0.35em; text-align: center; background: none; }
+/* Knöpfe ohne Fläche; beim Überfahren ein weicher Lichtschein statt eines Kreises mit Rand */
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons { min-height: var(--fd-play); margin-top: 4px; padding: 0; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons > .osdTimeText { margin-left: 0; padding-left: 0.5em; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: var(--fd-btn); height: var(--fd-btn); min-width: 0; min-height: 0; margin: 0 2px !important; padding: 0 !important; border-radius: 50% !important; filter: none; color: rgba(255, 255, 255, 0.8) !important; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.3), transparent) 50% / 0 0 no-repeat !important; transition: color var(--fd-t) var(--fd-ease), background-size var(--fd-t) var(--fd-ease), transform var(--fd-t) var(--fd-ease); }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light.hide { display: none !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light:is(:hover, :focus-visible) { color: #fff !important; background-size: 100% 100% !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .paper-icon-button-light .material-icons { font-size: var(--fd-ico) !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause { width: var(--fd-play); height: var(--fd-play); margin: 0 10px !important; color: #0c0d14 !important; background: #fff !important; box-shadow: 0 0 34px -6px rgba(255, 255, 255, 0.45) !important; }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause:is(:hover, :focus-visible) { color: #0c0d14 !important; background: #fff !important; transform: scale(1.06); }
+html.jdx.jdx-fade.jdx-player .videoOsdBottom .buttons .btnPause .material-icons { font-size: calc(var(--fd-play) * 0.56) !important; }
+html.jdx.jdx-fade.jdx-player .osdHeader .MuiIconButton-root { background: radial-gradient(closest-side, rgba(255, 255, 255, 0.3), transparent) 50% / 0 0 no-repeat; transition: background-size var(--fd-t) var(--fd-ease); }
+html.jdx.jdx-fade.jdx-player .osdHeader .MuiIconButton-root:is(:hover, :focus-visible) { background: radial-gradient(closest-side, rgba(255, 255, 255, 0.3), transparent) 50% / 100% 100% no-repeat; }
+/* Überspringen: weiß wie „Abspielen“ */
+html.jdx.jdx-fade.jdx-player .skip-button-container { bottom: 9.5rem; }
+html.jdx.jdx-fade.jdx-player .skip-button { margin-right: var(--fd-pad); padding: 0 18px 0 24px; min-height: 46px; border-radius: 999px !important; font: 650 1rem/1 var(--jdx-font); color: #0c0d14 !important; background: #fff !important; box-shadow: 0 0 40px -8px rgba(255, 255, 255, 0.4); }
+html.jdx.jdx-fade.jdx-player .skip-button:hover { background: #e6e8ee !important; }
+/* Menüs (Ton, Untertitel, Qualität …): dunkel ohne Rand, die Zeile leuchtet links auf und läuft nach rechts aus */
+html.jdx.jdx-fade.jdx-player.transparentDocument .actionSheet:not(.previewPopup) { padding: 4px 0; background: rgba(var(--fd-sh), 0.8) !important; box-shadow: 0 30px 80px -10px rgba(0, 0, 0, 0.9), 0 0 60px rgba(0, 0, 0, 0.35) !important; }
+html.jdx.jdx-fade.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetTitle { padding: 0.5em 1.2em 0.2em; font: 650 1.05rem/1.3 var(--jdx-font); }
+html.jdx.jdx-fade.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetMenuItem { box-sizing: border-box; width: calc(100% - 12px); color: rgba(255, 255, 255, 0.82); background: none !important; }
+html.jdx.jdx-fade.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetMenuItem .listItemIcon.check { display: inline-block !important; color: #fff; }   /* ElegantFin blendet das Häkchen aus */
+html.jdx.jdx-fade.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetMenuItem .listItemBodyText { color: inherit; background: none; }
+html.jdx.jdx-fade.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetMenuItem:has(.listItemIcon.check:not([style*="hidden"])) { color: #fff; font-weight: 700; background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.01)) !important; }
+html.jdx.jdx-fade.jdx-player.transparentDocument .actionSheet:not(.previewPopup) .actionSheetMenuItem:is(:hover, :focus-visible):is(:hover, :focus-visible) { color: #fff; background: linear-gradient(90deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.02)) !important; }
+html.jdx.jdx-fade.jdx-player.transparentDocument .dialogBackdropOpened { opacity: 0.35 !important; }
+/* Episodenliste (Plugin): der rechte Rand wird dunkel und läuft zum Bild hin aus, über der Leiste endet er weich */
+html.jdx.jdx-fade.jdx-epanel #previewPopup .dialogBackdrop { opacity: 1 !important; background: linear-gradient(270deg, rgba(var(--fd-sh, 7, 8, 13), 0.94), rgba(var(--fd-sh, 7, 8, 13), 0.84) 26%, rgba(var(--fd-sh, 7, 8, 13), 0.4) 42%, transparent 58%) !important; -webkit-mask: linear-gradient(#000 calc(100% - var(--jdx-osd-room, 7em) - 50px), transparent calc(100% - var(--jdx-osd-room, 7em) + 10px)); mask: linear-gradient(#000 calc(100% - var(--jdx-osd-room, 7em) - 50px), transparent calc(100% - var(--jdx-osd-room, 7em) + 10px)); }
+html.jdx.jdx-fade.jdx-epanel #previewPopup .previewPopup.actionSheet { right: calc(var(--fd-pad) - 12px); border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.jdx.jdx-fade.jdx-epanel #previewPopup .previewPopupScroller { padding: 14px 0.45em 26px; -webkit-mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 26px), transparent); mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 26px), transparent); }
+html.jdx.jdx-fade.jdx-epanel #previewPopup :is(.listItem, .actionSheetMenuItem) { border-radius: var(--fd-ri) !important; }
+html.jdx.jdx-fade.jdx-epanel #previewPopup :is(.previewListItem, .actionSheetMenuItem):is(:hover, :focus-visible) { background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.01)) !important; }
+html.jdx.jdx-fade.jdx-epanel #previewPopup .selectedListItem { background: linear-gradient(90deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.02)) !important; box-shadow: none; }
+html.jdx.jdx-fade.jdx-epanel #previewPopup .previewItemImageCard :is(.cardBox, .cardScalable, .cardPadder) { background: none !important; box-shadow: none !important; border: 0 !important; }
+html.jdx.jdx-fade.jdx-epanel #previewPopup .previewItemImageCard .cardImageContainer { -webkit-mask: linear-gradient(#000 66%, transparent); mask: linear-gradient(#000 66%, transparent); }
+html.jdx.jdx-fade.jdx-epanel #previewPopup .itemProgressBarForeground { background: #fff !important; }
+/* Wiedergabeinfos (links oben) und Nächste Folge (rechts unten): Text auf einem Schatten, der zum Bild hin ausläuft */
+html.jdx.jdx-fade.jdx-player .playerStats { top: 84px; left: var(--fd-pad); isolation: isolate; border: 0; border-radius: 0; background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; font-family: var(--jdx-font); }
+html.jdx.jdx-fade.jdx-player .playerStats::before { content: ""; position: absolute; inset: -90px -200px -90px calc(-1 * var(--fd-pad)); z-index: -1; pointer-events: none; background: radial-gradient(farthest-side at 0 50%, rgba(var(--fd-sh), 0.94), rgba(var(--fd-sh), 0.84) 50%, rgba(var(--fd-sh), 0.4) 76%, transparent); }
+html.jdx.jdx-fade.jdx-player .playerStats-stats { padding: 0 3em 0 0 !important; flex-wrap: nowrap; max-height: 70vh; overflow: hidden auto; scrollbar-width: none; }
+html.jdx.jdx-fade.jdx-player .playerStats-stat { margin-left: 0; }
+html.jdx.jdx-fade.jdx-player .playerStats-stat-header { font-weight: 700; }
+html.jdx.jdx-fade.jdx-player .playerStats-stat:not(.playerStats-stat-header) .playerStats-stat-label { font-weight: 500; color: rgba(255, 255, 255, 0.6); }
+html.jdx.jdx-fade.jdx-player .playerStats-stat-value { color: #fff; }
+html.jdx.jdx-fade.jdx-player .upNextContainer { box-sizing: border-box; width: min(34em, 80vw); max-width: none; margin: 0 !important; right: 0; padding: 0 var(--fd-pad) 40px 0 !important; border: 0 !important; border-radius: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; background: none !important; font-family: var(--jdx-font); }
+html.jdx.jdx-fade.jdx-player .upNextContainer::before { content: ""; position: absolute; inset: -270px 0 0 -430px; z-index: -1; pointer-events: none; background: radial-gradient(farthest-side at 100% 100%, rgba(var(--fd-sh), 0.95), rgba(var(--fd-sh), 0.86) 52%, rgba(var(--fd-sh), 0.45) 76%, transparent); }
+html.jdx.jdx-fade.jdx-player .upNextDialog { border-radius: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.jdx.jdx-fade.jdx-player .upNextDialog-nextVideoText { font: 600 0.95rem/1.3 var(--jdx-font); color: rgba(255, 255, 255, 0.7); }
+html.jdx.jdx-fade.jdx-player .upNextDialog-title { width: auto; white-space: normal; font: 700 1.35rem/1.25 var(--jdx-font); }
+html.jdx.jdx-fade.jdx-player .upNextDialog-buttons { width: auto; gap: 10px; justify-content: flex-start; flex-direction: row; }
+html.jdx.jdx-fade.jdx-player .upNextDialog-button { margin: 0 !important; min-height: 42px; padding: 0 22px !important; border: 0 !important; border-radius: 999px !important; font: 650 0.95rem/1 var(--jdx-font); color: #fff !important; background: rgba(255, 255, 255, 0.18) !important; box-shadow: none !important; }
+html.jdx.jdx-fade.jdx-player .upNextDialog-button:hover { background: rgba(255, 255, 255, 0.3) !important; }
+html.jdx.jdx-fade.jdx-player .upNextDialog-button.btnStartNow { color: #0c0d14 !important; background: #fff !important; }
+/* Vorschlag am Filmende: das verkleinerte Video läuft zum Vorschlag hin aus, das Poster nach unten */
+html.jdx.jdx-fade.jdx-next-open .videoPlayerContainer { background: radial-gradient(90% 90% at 24% 50%, #1a1c28, #0c0d14 75%) !important; }
+html.jdx.jdx-fade.jdx-next-open .videoPlayerContainer video.htmlvideoplayer { border-radius: var(--fd-r); box-shadow: none; -webkit-mask: linear-gradient(90deg, #000 84%, transparent); mask: linear-gradient(90deg, #000 84%, transparent); }
+html.jdx.jdx-fade #jdx-next { padding: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; gap: 24px; }
+html.jdx.jdx-fade #jdx-next .jdx-next-poster { --fd-fade: 66%; border-radius: var(--fd-ri); box-shadow: none; background-color: transparent; -webkit-mask: linear-gradient(#000 var(--fd-fade), transparent calc(var(--fd-fade) + 34%)); mask: linear-gradient(#000 var(--fd-fade), transparent calc(var(--fd-fade) + 34%)); transition: --fd-fade calc(var(--fd-t) * 1.5) var(--fd-ease); }
+html.jdx.jdx-fade #jdx-next .jdx-next-poster:is(:hover, :focus-visible) { --fd-fade: 100%; transform: none; }
+html.jdx.jdx-fade #jdx-next .jdx-next-head { color: rgba(255, 255, 255, 0.66); }
+html.jdx.jdx-fade #jdx-next .jdx-next-x { background: none; }
+html.jdx.jdx-fade #jdx-next .jdx-next-x:hover { background: radial-gradient(closest-side, rgba(255, 255, 255, 0.34), transparent); }
+/* Lautstärke und Helligkeit per Taste */
+html.jdx.jdx-fade.jdx-player .iconOsd { border-radius: 50%; padding: 2.4em; background: radial-gradient(closest-side, rgba(var(--fd-sh), 0.86) 40%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.jdx.jdx-fade.jdx-player .iconOsdProgressOuter { overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.24); }
+html.jdx.jdx-fade.jdx-player .iconOsdProgressInner { background: linear-gradient(90deg, rgba(255, 255, 255, 0.35), #fff); }
+/* Musikleiste am unteren Rand als schwebender Block */
 html.jdx.jdx-fade .appfooter:has(.nowPlayingBar:not(.hide)) { background: none !important; padding: 0 0 16px; }
 html.jdx.jdx-fade .nowPlayingBar { width: min(980px, calc(100vw - 40px)); margin: 0 auto; border-radius: var(--fd-r); overflow: hidden; background: var(--fd-float) !important; -webkit-backdrop-filter: var(--fd-blur); backdrop-filter: var(--fd-blur); box-shadow: var(--fd-edge), 0 18px 44px -18px #000; }
 

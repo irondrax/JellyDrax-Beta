@@ -720,13 +720,18 @@
   function fadeCard(sec, card, n, col, gap) {
     var size = sec.getAttribute('data-jdx-size'), flat = !/Portrait|Square/.test(card.className), half = n / 2 * (col + gap) - gap;
     var part = function (k) { return (half - (k - 1) * gap) / k; };
-    return size === 'small' ? part(flat ? 3 : 5) : size === 'large' ? (flat ? half * 0.66 : part(3)) : flat ? (n === 10 ? part(2) : 2 * col + gap) : col;
+    return size === 'small' ? part(flat ? 3 : 5) : size === 'large' ? (flat ? (2 * half - gap) / 3 : part(3)) : flat ? (n === 10 ? part(2) : 2 * col + gap) : col;
   }
   // Eine Reihe, die weder halb noch ganz so breit ist wie die Seite, geht mit diesen Breiten nicht immer auf: dort die
   // Karten leicht anpassen, damit am Ende keine angeschnitten ist
   function fadeFit(sec, n, col, gap) {
     var span = parseInt(sec.style.getPropertyValue('--fd-span'), 10), cards = sec.querySelectorAll('.card:not(.jdx-old)'), w = '';
-    if (span && cards.length && (sec.__jdxPlus || span !== n && span !== n / 2)) {
+    if (span === n && sec === CONT.el && cards.length && sec.querySelectorAll('.jdx-cont-sub').length < 2) {
+      // wenige Titel über die ganze Breite: die Karten werden so breit, dass die Reihe voll ist
+      var c = fadeContCount(sec), own = fadeCard(sec, cards[0], n, col, gap), full = n * (col + gap);
+      if (c > 2 && c * (own + gap) < full - 1 && !/Portrait|Square/.test(cards[0].className)) w = (Math.floor((full / c - gap) * 100) / 100) + 'px';
+    }
+    else if (span && cards.length && (sec.__jdxPlus || span !== n && span !== n / 2)) {
       var cw = fadeCard(sec, cards[0], n, col, gap), row = span * (col + gap) + (sec.__jdxPlus || 0);
       if (cards.length * (cw + gap) > row + 1) { var k = Math.max(1, Math.round(row / (cw + gap))); w = (Math.floor((row / k - gap) * 100) / 100) + 'px'; }
     }
@@ -764,6 +769,13 @@
     var w = cards.length * (cw + gap), head = fadeHead(sec);
     return Math.max(1, Math.ceil((w - 2) / (col + gap)), Math.ceil((head + gap) / (col + gap)));
   }
+  // „Weiterschauen“: Karten der längsten Reihe (bei Reitern zählen beide, damit beim Umschalten nichts springt)
+  function fadeContCount(sec) {
+    var c = 0;
+    sec.querySelectorAll('.emby-scroller').forEach(function (s) { c = Math.max(c, s.querySelectorAll('.card').length); });
+    sec.querySelectorAll('.jdx-seg-n').forEach(function (s) { c = Math.max(c, parseInt(s.textContent, 10) || 0); });
+    return c;
+  }
   // schmales Fenster oder anderes Design: eigene Ränder und Breiten wieder entfernen
   function fadeReset() {
     document.querySelectorAll('#homeTab .verticalSection, #jdx-stats').forEach(function (e) {
@@ -788,7 +800,12 @@
     var latest = all.filter(function (e) { return e.getAttribute('data-jdx-kind') === 'latest'; });
     var panel = '', shift = [];   // [Block, Rand links, Rand rechts]
     var rest = function (e, span) { return fadeRest(e, span, n, col, gap); };
-    if (stats && side) fadeSpan(stats, half);
+    if (stats && side) {
+      // rechts neben der Media Bar: zwei Spalten, in schmaleren Fenstern drei
+      var sw = 2 * col + gap >= 340 ? 2 : 3;
+      fadeSpan(stats, sw);
+      all = all.filter(function (e) { if (!e.classList.contains('jdx-mb')) return true; fadeSpan(e, n - sw); return false; });
+    }
     else if (stats) {
       // Statistik neben die neuen Titel, wenn die nur wenige Karten haben oder sonst eine Reihe übrig bliebe
       var needs = latest.map(need), sum = needs.reduce(function (a, b) { return a + b; }, 0), use = 0;
@@ -814,20 +831,31 @@
       if (use) { panel = 'panel'; all = all.filter(function (e) { return latest.indexOf(e) < 0 || latest.indexOf(e) >= use; }); }
     }
     if (stats && (stats.getAttribute('data-fd') || '') !== panel) { if (panel) stats.setAttribute('data-fd', panel); else stats.removeAttribute('data-fd'); }
-    var open = null;
-    all.forEach(function (e) {
-      if (wide(e)) { if (open) fadeSpan(open, n); open = null; fadeSpan(e, n); return; }
-      if (!open) { open = e; return; }
-      var a = open, b = e, left = half;
-      open = null;
-      if (!a.classList.contains('jdx-mb')) {
-        var na = need(a), nb = need(b);
-        if (nb < half && na > half) { left = n - nb; var rb = rest(b, nb); shift.push([a, 0, -rb], [b, rb, 0]); }
-        else if (na < half && nb > half) { left = na; var ra = rest(a, na); shift.push([a, 0, ra], [b, -ra, 0]); }
+    // Zeile für Zeile füllen: zwei lange Reihen teilen sich die Breite; kurze bekommen, was sie brauchen, die lange daneben
+    // den Rest. Unter der Media Bar mit Statistik geht „Weiterschauen“ über die ganze Breite
+    var solo = function (e) {
+      if (wide(e)) return true;
+      if (!side || !stats || e !== CONT.el) return false;
+      if (e.querySelectorAll('.jdx-cont-sub').length > 1) return true;   // zwei Reihen nebeneinander
+      return e.querySelector('.card:is(.overflowPortraitCard, .portraitCard, .squareCard, .overflowSquareCard)') ? need(e) > half : fadeContCount(e) > 2;
+    };
+    for (var p = 0; p < all.length;) {
+      var a = all[p], b = all[p + 1], c = all[p + 2];
+      if (solo(a) || !b || solo(b)) { fadeSpan(a, n); p++; continue; }
+      if (a.classList.contains('jdx-mb')) { fadeSpan(a, half); fadeSpan(b, n - half); p += 2; continue; }
+      var na = need(a), nb = need(b), ra, rb;
+      if (na < half && nb < half && c && !solo(c) && na + nb <= n - 3 && need(c) > half) {
+        fadeSpan(a, na); fadeSpan(b, nb); fadeSpan(c, n - na - nb);
+        ra = rest(a, na); rb = rest(b, nb);
+        shift.push([a, 0, ra], [b, -ra, ra + rb], [c, -(ra + rb), 0]);
+        p += 3; continue;
       }
+      var left = half;
+      if (nb < half && na > half) { left = n - nb; rb = rest(b, nb); shift.push([a, 0, -rb], [b, rb, 0]); }
+      else if (na < half && nb > half) { left = na; ra = rest(a, na); shift.push([a, 0, ra], [b, -ra, 0]); }
       fadeSpan(a, left); fadeSpan(b, n - left);
-    });
-    if (open) fadeSpan(open, n);
+      p += 2;
+    }
     var rows = Array.prototype.slice.call(tab.querySelectorAll('.verticalSection, .jdx-mb'));
     if (stats) rows.push(stats);
     rows.forEach(function (e) {
@@ -2024,22 +2052,14 @@
   // Platz und Form je Design (data-mode):
   //   band – Kacheln: flaches Band unter „Weiterschauen“
   //   tall – Flix: hochkant rechts neben dem Block mit beiden Reihen
-  //   side – Fade: linke Spalte, unter der Media Bar neben beiden Reihen
+  //   side – Fade: rechts neben der Media Bar, gleich hoch
   //   wide – sonst (nur eine Reihe, schmales Fenster …): eigener Block darunter
   function statsMode(tab) {
     var th = THEMES[S.theme] || {}, c = CONT.el;
     if (th.kachel) return 'band';
+    if (th.fade && window.innerWidth > 1180 && S.mediaBar.enabled && S.mediaBar.style === 'block' && MB.el && MB.el.parentNode === tab && !MB.el.classList.contains('hide')) return 'side';
     if (window.innerWidth <= 1180 || !contOn() || !c || !tab.contains(c) || c.querySelectorAll('.jdx-cont-sub').length !== 2) return 'wide';
-    if (th.flix) return 'tall';
-    if (!th.fade || !S.mediaBar.enabled || S.mediaBar.style !== 'block' || !MB.el || MB.el.parentNode !== tab || MB.el.classList.contains('hide')) return 'wide';
-    // nur wenn „Weiterschauen“ wirklich neben der Media Bar steht, also vor keiner anderen sichtbaren Reihe
-    if (S.genres.enabled && S.genres.position === 'before') return 'wide';
-    var secs = tab.querySelectorAll('.sections .verticalSection');
-    for (var i = 0; i < secs.length && secs[i] !== c; i++) {
-      var k = secs[i].getAttribute('data-jdx-kind');
-      if (k && k !== 'libraries' && !secs[i].matches('.hide, .jdx-merged-away, .jdx-latest-empty, .jdx-latest-merged') && secs[i].querySelector('.card')) return 'wide';
-    }
-    return 'side';
+    return th.flix ? 'tall' : 'wide';
   }
   function placeStats() {
     var tab = homeTab(), e = STATS.el;

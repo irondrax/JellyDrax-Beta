@@ -5552,7 +5552,8 @@ html.jdx.jdx-fade .jdx-genre-arrows { gap: 6px; padding: 0; }
 html.jdx.jdx-fade .jdx-cont-arrows { margin-right: 0; }
 html.jdx.jdx-fade :is(.verticalSection > .emby-scrollbuttons .emby-scrollbuttons-button, .jdx-genre-arrows button) { width: 32px !important; height: 32px !important; min-width: 0; margin: 0 !important; padding: 0 !important; position: static; display: inline-flex; align-items: center; justify-content: center; border: 0 !important; border-radius: 50% !important; color: #fff !important; background: rgba(255, 255, 255, 0.14) !important; box-shadow: var(--fd-edge) !important; }
 html.jdx.jdx-fade :is(.verticalSection > .emby-scrollbuttons .emby-scrollbuttons-button, .jdx-genre-arrows button):hover { background: rgba(255, 255, 255, 0.3) !important; }
-html.jdx.jdx-fade .verticalSection > .emby-scrollbuttons .emby-scrollbuttons-button:is(.hide, [disabled]) { display: none; }
+/* feste Plätze: am Reihenende verschwindet „Weiter“, „Zurück“ bleibt links davon stehen und rückt nicht auf seinen Platz */
+html.jdx.jdx-fade .verticalSection > .emby-scrollbuttons .emby-scrollbuttons-button:is(.hide, [disabled]) { display: inline-flex !important; visibility: hidden !important; }
 html.jdx.jdx-fade :is(.emby-scrollbuttons-button, .jdx-genre-arrows button) .material-icons { font-size: 21px; }
 html.jdx.jdx-fade .jdx-seg { background: rgba(255, 255, 255, 0.13); }
 html.jdx.jdx-fade .jdx-seg button.is-active { color: #10151d; background: #fff; }
@@ -5626,7 +5627,7 @@ html.jdx.jdx-fade #homeTab .verticalSection { --fd-cw: var(--fd-col); --fd-cb: c
 /* zehn Spalten: eine Hälfte hat fünf, darin stehen zwei Breitbilder ohne Rest */
 @media (min-width: 2100px) and (max-width: 2799px) { html.jdx.jdx-fade #homeTab .verticalSection { --fd-cb: calc((var(--fd-half) - var(--fd-gap)) / 2); } }
 html.jdx.jdx-fade #homeTab .verticalSection[data-jdx-size="small"] { --fd-cw: calc((var(--fd-half) - 4 * var(--fd-gap)) / 5); --fd-cb: calc((var(--fd-half) - 2 * var(--fd-gap)) / 3); }
-html.jdx.jdx-fade #homeTab .verticalSection[data-jdx-size="large"] { --fd-cw: calc((var(--fd-half) - 2 * var(--fd-gap)) / 3); --fd-cb: calc(var(--fd-half) * 0.66); }
+html.jdx.jdx-fade #homeTab .verticalSection[data-jdx-size="large"] { --fd-cw: calc((var(--fd-half) - 2 * var(--fd-gap)) / 3); --fd-cb: calc((var(--fd-w) - 2 * var(--fd-gap)) / 3); }
 /* schmal: jede Reihe geht über die ganze Breite, „Klein“ hat zwei Karten mehr und „Groß“ weniger als „Mittel“ */
 @media (max-width: 1180px) {
   html.jdx.jdx-fade #homeTab .verticalSection[data-jdx-size="small"] { --fd-cw: calc((var(--fd-w) - (var(--fd-n) + 1) * var(--fd-gap)) / (var(--fd-n) + 2)); --fd-cb: calc((var(--fd-w) - 3 * var(--fd-gap)) / 4); }
@@ -5691,7 +5692,9 @@ html.jdx-reduce-motion .jdx-mb[data-style="block"] .jdx-slide :is(.jdx-slide-img
 .jdx-mb[data-style="block"] :is(.jdx-tagline, .jdx-genres) { display: none; }
 .jdx-mb[data-style="block"] .jdx-meta { gap: 0.35em 0.7em; font-size: 0.85rem; text-shadow: none; }
 .jdx-mb[data-style="block"] .jdx-overview { font-size: 0.9rem; line-height: 1.45; text-shadow: none; }
-.jdx-mb[data-style="block"] .jdx-actions { margin-top: auto; gap: 8px; flex-wrap: nowrap; }
+/* der Text steht unten zusammen: zwischen Beschreibung und Knöpfen ist der Abstand immer gleich, die Knöpfe springen nicht */
+.jdx-mb[data-style="block"] .jdx-slide-body { justify-content: flex-end; }
+.jdx-mb[data-style="block"] .jdx-actions { margin-top: 6px; gap: 8px; flex-wrap: nowrap; }
 .jdx-mb[data-style="block"] .jdx-btn { flex: 0 0 auto; height: 42px; min-width: 42px; padding: 0 17px; border: 0 !important; border-radius: 999px !important; white-space: nowrap; font-size: 0.92rem; color: #fff; background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); transform: none; }
 .jdx-mb[data-style="block"] .jdx-btn:hover { background: rgba(255, 255, 255, 0.3); }
 .jdx-mb[data-style="block"] .jdx-btn-primary { color: #10151d !important; background: #fff !important; }
@@ -5930,7 +5933,7 @@ html.jdx.jdx-fade :is(.jdx-btn, .emby-scrollbuttons-button, .jdx-genre-arrows bu
 
 /* ==========================================================================================================
    Statistik der Woche (#jdx-stats): Stunden, Genres, Tage in Folge. Platz und Form setzt das Skript (data-mode):
-   tall = Flix, hochkant rechts neben „Weiterschauen“ · side = Fade, unter der Media Bar · band = Kacheln, Band aus
+   tall = Flix, hochkant rechts neben „Weiterschauen“ · side = Fade, rechts neben der Media Bar · band = Kacheln, Band aus
    drei Farbkacheln · wide = eigener Block darunter
    ========================================================================================================== */
 #jdx-stats {
@@ -6009,22 +6012,32 @@ html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) .jdx-st-
 html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px 48px; }
 html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-genres { justify-content: center; gap: 24px; }
 html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-list { flex: 0 1 auto; grid-auto-flow: column; gap: 32px; }
-html.jdx.jdx-fade #jdx-stats[data-mode="wide"][data-fd="panel"] { container-type: size; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 16px; }
-html.jdx.jdx-fade #jdx-stats[data-mode="wide"][data-fd="panel"] .jdx-st-streak { grid-column: 2; }
-html.jdx.jdx-fade #jdx-stats[data-mode="wide"][data-fd="panel"] .jdx-st-genres { grid-column: 1 / -1; grid-row: 2; gap: clamp(16px, 6cqw, 40px); }
-html.jdx.jdx-fade #jdx-stats[data-mode="wide"][data-fd="panel"] .jdx-st-ring { width: clamp(104px, 28cqw, 160px); height: clamp(104px, 28cqw, 160px); }
-html.jdx.jdx-fade #jdx-stats[data-mode="wide"][data-fd="panel"] .jdx-st-list { gap: 12px; max-width: 460px; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) { container-type: size; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 16px; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-streak { grid-column: 2; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-genres { grid-column: 1 / -1; grid-row: 2; gap: clamp(16px, 6cqw, 40px); }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-ring { width: clamp(96px, min(32cqw, 48cqh), 190px); height: clamp(96px, min(32cqw, 48cqh), 190px); }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-list { gap: 12px; max-width: 460px; }
 @media (max-width: 760px) {
   html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) { grid-template-columns: minmax(0, 1fr); }
   html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) :is(.jdx-st-time, .jdx-st-genres, .jdx-st-streak) { grid-column: 1; grid-row: auto; justify-content: flex-start; }
   html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-list { flex: 1 1 auto; grid-auto-flow: row; gap: 5px; }
 }
 @media (min-width: 1181px) {
-  html.jdx.jdx-fade #homeTab.is-active[data-jdx-stats="side"] { grid-template-rows: minmax(min-content, 1fr) auto; }
-  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] .jdx-mb[data-style="block"] { grid-row: 1; min-height: 250px; }
-  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] #jdx-stats { grid-row: 2; }
-  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] :is(.jdx-mb[data-style="block"], #jdx-stats) { grid-column: 1 / span var(--fd-span); }
-  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] #jdx-continue { grid-column: span var(--fd-span) / -1; grid-row: 1 / span 2; }
+  /* oben: lange Media Bar, rechts daneben die Statistik; „Weiterschauen“ und alles Weitere darunter. Die Höhe wächst mit
+     dem Fenster, Schrift und Logo mit der Höhe */
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] { --fd-mbh: clamp(320px, 18.5vw, 480px); }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"]:has(.jdx-mb[data-height="small"]) { --fd-mbh: clamp(300px, 16vw, 420px); }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"]:has(.jdx-mb:is([data-height="large"], [data-height="full"])) { --fd-mbh: clamp(340px, 21vw, 560px); }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] .jdx-mb[data-style="block"] { grid-row: 1; grid-column: 1 / span var(--fd-span, 6); height: var(--fd-mbh); min-height: 0; }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] #jdx-stats { grid-row: 1; grid-column: span var(--fd-span, 2) / -1; }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] .jdx-mb .jdx-title-logo { height: clamp(64px, 23cqh, 130px); max-width: min(100%, 460px); }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] .jdx-mb .jdx-title-text { min-height: 0; font-size: clamp(1.5rem, 9cqh, 2.7rem); }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] .jdx-mb .jdx-overview { max-width: 74ch; font-size: clamp(0.9rem, 4.4cqh, 1.2rem); line-height: 1.5; -webkit-line-clamp: 4; flex: 0 0 auto; }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] .jdx-mb[data-height="small"] .jdx-overview { -webkit-line-clamp: 3; }
+  /* „Weiterschauen“ und „Als Nächstes“ als getrennte Reihen: nebeneinander statt untereinander, je eine Hälfte */
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] #jdx-continue:has(.jdx-cont-sub ~ .jdx-cont-sub) { display: grid; grid-template: auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; column-gap: var(--fd-gap); }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] #jdx-continue .jdx-cont-sub ~ .jdx-cont-sub { margin-top: 0 !important; }
+  html.jdx.jdx-fade #homeTab[data-jdx-stats="side"] #jdx-continue[data-jdx-size="large"]:has(.jdx-cont-sub ~ .jdx-cont-sub) { --fd-cb: calc((var(--fd-half) - var(--fd-gap)) / 2); }
 }
 
 /* Kacheln: Überschrift senkrecht wie bei den Reihen, daneben drei eckige Farbkacheln; Genres als Farbbalken */

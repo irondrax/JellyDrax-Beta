@@ -5470,7 +5470,7 @@ html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:not(#jdx-x) { backgr
 /* die allgemeine Unschärfe-Schicht der Kopfleiste läge über den Buchstaben */
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root::after { display: none !important; }
 /* beim Scrollen läuft der Inhalt unter einen weichen Schatten statt unter das Logo */
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root::before { content: ""; position: absolute; inset: 0 0 auto !important; width: auto !important; height: calc(100% + 26px) !important; z-index: -1; pointer-events: none; opacity: 0; transition: opacity var(--fd-t) var(--fd-ease); background: linear-gradient(rgba(10, 11, 17, 0.88) 35%, rgba(10, 11, 17, 0)); }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root::before { content: ""; position: absolute; inset: 0 0 auto !important; width: auto !important; height: calc(100% + 26px) !important; z-index: -1; pointer-events: none; opacity: 0; transition: opacity var(--fd-t) var(--fd-ease); background: linear-gradient(rgba(10, 11, 17, 0.97) 48%, rgba(10, 11, 17, 0.8) 68%, rgba(10, 11, 17, 0)); }
 html.jdx.jdx-fade.jdx-scrolled:not(.transparentDocument) .MuiAppBar-root::before { opacity: 1; }
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root)::before { background: linear-gradient(rgba(10, 11, 17, 0.94) 72%, rgba(10, 11, 17, 0)); }
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) {
@@ -5710,9 +5710,9 @@ html.jdx.jdx-fade :is(.jdx-top-rank-badge, .jdx-top-poster-rank) { position: abs
 .jdx-mb[data-style="block"] .jdx-mb-stage { perspective: none; container-type: size; }
 .jdx-mb[data-style="block"] .jdx-slide { overflow: visible; }
 .jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 auto 0 0; width: 60%; border-radius: 16px 0 0 16px; overflow: hidden; -webkit-mask: linear-gradient(90deg, #000 68%, transparent); mask: linear-gradient(90deg, #000 68%, transparent); }
-/* Wechsel: Der Block hat keinen deckenden Grund, zwei Karten übereinander wären also beide zu lesen. Deshalb bewegt sich
-   nur das Bild in seinem Rahmen (das alte bleibt darunter stehen); der alte Text ist weg, bevor der neue erscheint. */
-.jdx-mb[data-style="block"] { --mb-in: jdx-in-fade; --mb-out: jdx-hold; --jdx-t-y: 10px; }
+/* Wechsel nacheinander: Der Block hat keinen deckenden Grund, zwei Karten zugleich wären also immer beide zu sehen. Erst
+   blendet die alte Karte samt Bild und Text ganz aus (30 % der Dauer), dann kommt die neue mit der gewählten Animation. */
+.jdx-mb[data-style="block"] { --mb-in: jdx-in-fade; --mb-off: calc(var(--jdx-mb-dur) * 0.3); --jdx-t-y: 10px; }
 .jdx-mb[data-style="block"][data-anim="zoom"] { --mb-in: jdx-in-zoom; }
 .jdx-mb[data-style="block"][data-anim="blur"] { --mb-in: jdx-in-blur; }
 .jdx-mb[data-style="block"][data-anim="split"] { --mb-in: jdx-in-split; }
@@ -5720,21 +5720,22 @@ html.jdx.jdx-fade :is(.jdx-top-rank-badge, .jdx-top-poster-rank) { position: abs
 .jdx-mb[data-style="block"][data-anim="wipe"].dir-prev { --mb-in: jdx-in-wipe-prev; }
 .jdx-mb[data-style="block"][data-anim="diagonal"] { --mb-in: jdx-in-diagonal; }
 .jdx-mb[data-style="block"][data-anim="diagonal"].dir-prev { --mb-in: jdx-in-diagonal-prev; }
-.jdx-mb[data-style="block"]:is([data-anim="slide"], [data-anim="metro"]):not([data-kenburns="on"]) { --mb-in: jdx-in-slide; --mb-out: jdx-out-slide; }
-.jdx-mb[data-style="block"]:is([data-anim="slide"], [data-anim="metro"]):not([data-kenburns="on"]).dir-prev { --mb-in: jdx-in-slide-prev; --mb-out: jdx-out-slide-prev; }
-.jdx-mb[data-style="block"][data-anim="rise"]:not([data-kenburns="on"]) { --mb-in: jdx-in-rise; --mb-out: jdx-out-rise; }
-.jdx-mb[data-style="block"][data-anim="rise"]:not([data-kenburns="on"]).dir-prev { --mb-in: jdx-in-rise-prev; --mb-out: jdx-out-rise-prev; }
+.jdx-mb[data-style="block"]:is([data-anim="slide"], [data-anim="metro"]):not([data-kenburns="on"]) { --mb-in: jdx-in-slide; }
+.jdx-mb[data-style="block"]:is([data-anim="slide"], [data-anim="metro"]):not([data-kenburns="on"]).dir-prev { --mb-in: jdx-in-slide-prev; }
+.jdx-mb[data-style="block"][data-anim="rise"]:not([data-kenburns="on"]) { --mb-in: jdx-in-rise; }
+.jdx-mb[data-style="block"][data-anim="rise"]:not([data-kenburns="on"]).dir-prev { --mb-in: jdx-in-rise-prev; }
 .jdx-mb[data-style="block"] .jdx-slide:is(.is-active, .is-leaving) { animation: none !important; }
-.jdx-mb[data-style="block"]:not([data-anim="glitch"]) .jdx-slide.is-active .jdx-slide-img { animation: var(--mb-in) var(--jdx-mb-dur) ease both; }
-.jdx-mb[data-style="block"]:not([data-anim="glitch"]) .jdx-slide.is-leaving .jdx-slide-img { animation: var(--mb-out) var(--jdx-mb-dur) ease both; }
-.jdx-mb[data-style="block"][data-kenburns="on"]:not([data-anim="glitch"]) .jdx-slide.is-active .jdx-slide-img { animation: var(--mb-in) var(--jdx-mb-dur) ease both, jdx-kenburns calc(var(--jdx-mb-interval, 8s) + 3s) linear both; }
-.jdx-mb[data-style="block"][data-kenburns="on"]:not([data-anim="glitch"]) .jdx-slide.is-leaving .jdx-slide-img { animation: var(--mb-out) var(--jdx-mb-dur) ease both, jdx-kenburns calc(var(--jdx-mb-interval, 8s) + 3s) linear both; }
-.jdx-mb[data-style="block"] .jdx-slide.is-leaving .jdx-slide-body { pointer-events: none; animation: jdx-out-fade calc(var(--jdx-mb-dur) * 0.16) ease-out both; }
-.jdx-mb[data-style="block"] .jdx-slide.is-active .jdx-slide-body > * { animation-duration: calc(var(--jdx-mb-dur) * 0.4); animation-delay: calc(var(--jdx-mb-dur) * 0.18); }
-.jdx-mb[data-style="block"] .jdx-slide.is-active .jdx-slide-body > .jdx-meta { animation-delay: calc(var(--jdx-mb-dur) * 0.23); }
-.jdx-mb[data-style="block"] .jdx-slide.is-active .jdx-slide-body > .jdx-overview { animation-delay: calc(var(--jdx-mb-dur) * 0.28); }
-.jdx-mb[data-style="block"] .jdx-slide.is-active .jdx-slide-body > .jdx-actions { animation-delay: calc(var(--jdx-mb-dur) * 0.33); }
-html.jdx-reduce-motion .jdx-mb[data-style="block"] .jdx-slide :is(.jdx-slide-img, .jdx-slide-body, .jdx-slide-body > *) { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+.jdx-mb[data-style="block"]:not([data-anim="glitch"]) .jdx-slide.is-active .jdx-slide-img { animation: var(--mb-in) calc(var(--jdx-mb-dur) * 0.7) ease var(--mb-off) both; }
+.jdx-mb[data-style="block"][data-kenburns="on"]:not([data-anim="glitch"]) .jdx-slide.is-active .jdx-slide-img { animation: var(--mb-in) calc(var(--jdx-mb-dur) * 0.7) ease var(--mb-off) both, jdx-kenburns calc(var(--jdx-mb-interval, 8s) + 3s) linear both; }
+.jdx-mb[data-style="block"][data-kenburns="on"]:not([data-anim="glitch"]) .jdx-slide.is-leaving .jdx-slide-img { animation: jdx-kenburns calc(var(--jdx-mb-interval, 8s) + 3s) linear both; }
+.jdx-mb[data-style="block"] .jdx-slide.is-leaving { pointer-events: none; }
+.jdx-mb[data-style="block"] .jdx-slide.is-leaving :is(.jdx-slide-media, .jdx-slide-body) { animation: jdx-out-fade var(--mb-off) ease-out both; }
+.jdx-mb[data-style="block"][data-anim="glitch"] .jdx-slide.is-leaving { visibility: hidden; }
+.jdx-mb[data-style="block"] .jdx-slide.is-active .jdx-slide-body > * { animation-duration: calc(var(--jdx-mb-dur) * 0.4); animation-delay: var(--mb-off); }
+.jdx-mb[data-style="block"] .jdx-slide.is-active .jdx-slide-body > .jdx-meta { animation-delay: calc(var(--jdx-mb-dur) * 0.36); }
+.jdx-mb[data-style="block"] .jdx-slide.is-active .jdx-slide-body > .jdx-overview { animation-delay: calc(var(--jdx-mb-dur) * 0.42); }
+.jdx-mb[data-style="block"] .jdx-slide.is-active .jdx-slide-body > .jdx-actions { animation-delay: calc(var(--jdx-mb-dur) * 0.48); }
+html.jdx-reduce-motion .jdx-mb[data-style="block"] .jdx-slide :is(.jdx-slide-media, .jdx-slide-img, .jdx-slide-body, .jdx-slide-body > *) { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 .jdx-mb[data-style="block"] .jdx-slide-img { background-position: center; }
 .jdx-mb[data-style="block"] .jdx-slide-shade { display: none; }
 .jdx-mb[data-style="block"] .jdx-slide-body { left: calc(56% + 6px); right: 8px; top: 40px; bottom: 8px; max-width: none; gap: 0.6em; }
@@ -5790,7 +5791,14 @@ html.jdx.jdx-fade #favoritesTab > .sections { display: contents; }
 html.jdx.jdx-fade :is(.searchResults, #favoritesTab) .verticalSection:not(:has(.card)) { display: none; }
 html.jdx.jdx-fade :is(.searchResults, #favoritesTab) .card { flex: 0 0 auto; width: var(--fd-cw) !important; }
 html.jdx.jdx-fade :is(.searchResults, #favoritesTab) .card:is(.overflowBackdropCard, .backdropCard) { width: var(--fd-cb) !important; }
-/* ---- Bibliotheken: Raster aus Blöcken ---- */
+/* ---- Bibliotheken: Raster aus Karten in eigener Größe (--fd-ln, --fd-lm aus fadeGrid) ---- */
+html.jdx.jdx-fade .libraryPage:not(.itemDetailPage, .homePage) {
+  --fd-n: var(--fd-ln, 8);
+  --fd-m: var(--fd-lm, 4);
+  --fd-col: calc((var(--fd-w) - (var(--fd-n) - 1) * var(--fd-gap)) / var(--fd-n));
+  --fd-cw: var(--fd-col);
+  --fd-cb: calc((var(--fd-w) - (var(--fd-m) - 1) * var(--fd-gap)) / var(--fd-m));
+}
 html.jdx.jdx-fade .libraryPage:not(.itemDetailPage, .homePage) .itemsContainer.vertical-wrap { display: grid; grid-template-columns: repeat(var(--fd-n), minmax(0, 1fr)); gap: 28px var(--fd-gap); padding: 8px var(--fd-pad) 40px !important; margin: 0 !important; }
 html.jdx.jdx-fade .libraryPage:not(.itemDetailPage, .homePage) .itemsContainer.vertical-wrap:has(> :is(.backdropCard, .overflowBackdropCard, .smallBackdropCard):first-child) { grid-template-columns: repeat(var(--fd-m), minmax(0, 1fr)); }
 html.jdx.jdx-fade .libraryPage:not(.itemDetailPage, .homePage) .itemsContainer.vertical-wrap > .card { width: auto !important; }
@@ -5858,7 +5866,13 @@ html.jdx.jdx-fade .itemDetailPage .detailSectionContent > * { margin: 0 !importa
 /* leere Behälter von Jellyfin zählen sonst als Abstand */
 html.jdx.jdx-fade .itemDetailPage .detailSectionContent > :is(:empty, .itemGenres, .seriesRecordingEditor:not(:has(*))) { display: none !important; }
 html.jdx.jdx-fade .itemDetailPage .itemDetailsGroup > div:not(:has(.detailsGroupItem:not(.jdx-dg-genres))) { display: none !important; }
-html.jdx.jdx-fade .itemDetailPage .detailSectionContent > .overview-controls:not(.hide) { margin-bottom: -10px !important; }
+/* „Mehr anzeigen“ als Text direkt unter der Handlung (ElegantFin zeigt nur einen kleinen Pfeil weit rechts davon) */
+html.jdx.jdx-fade .itemDetailPage .detailSectionContent > .overview-controls:not(.hide) { height: auto !important; margin: -4px 0 0 !important; justify-content: flex-start !important; }
+html.jdx.jdx-fade .itemDetailPage .overview-controls .overview-expand { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 2px 0 !important; color: #fff !important; font-size: 0.9rem; font-weight: 600; background: none !important; box-shadow: none !important; opacity: 0.8; }
+html.jdx.jdx-fade .itemDetailPage .overview-controls .overview-expand:is(:hover, :focus-visible) { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+html.jdx.jdx-fade .itemDetailPage .overview-controls .overview-expand::after { display: none !important; }
+/* leere Knopfgruppe in der Leiste der Sammlungen: sonst ein einzelner Punkt */
+html.jdx.jdx-fade .MuiButtonGroup-root:empty { display: none !important; }
 html.jdx.jdx-fade .itemDetailPage .detailSectionContent .itemExternalLinks:not(.hide) { display: flex; flex-wrap: wrap; gap: 6px; }
 html.jdx.jdx-fade .itemDetailPage .detailSectionContent .itemExternalLinks > * { margin: 0 !important; }
 html.jdx.jdx-fade .itemDetailPage .detailSectionContent .tagline { font-size: 1.05rem; font-weight: 600; font-style: normal; color: #fff; }
@@ -6129,30 +6143,46 @@ html.jdx #homeTab #jdx-continue.jdx-cont:has(> #jdx-stats) { --st-w: clamp(230px
 
 /* Fade: Überschrift wie bei jeder Reihe, darunter ohne Kasten direkt auf dem Grund. Neben einer kurzen Reihe
    („Neue Serien“ mit einer Karte) wird er so hoch wie deren Karten (data-fd="panel") */
-html.jdx.jdx-fade #jdx-stats { --st-0: #7dd3fc; --st-1: #c4b5fd; --st-2: #f9a8d4; --st-3: #fcd34d; --st-x: rgba(255, 255, 255, 0.42); }
+html.jdx.jdx-fade #jdx-stats { --st-0: #7dd3fc; --st-1: #c4b5fd; --st-2: #f9a8d4; --st-3: #fcd34d; --st-x: rgba(255, 255, 255, 0.42); --st-day: 125, 211, 252; }
 html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) {
-  position: relative; display: grid; grid-template-columns: auto minmax(0, 420px) auto; justify-content: space-between; align-items: center; gap: 16px 24px;
-  margin: 0; padding: 54px 0 8px 4px; border-radius: 0; background: none; box-shadow: none; align-self: stretch;
+  position: relative; display: grid; margin: 0; padding: 46px 0 4px; border-radius: 0; background: none; box-shadow: none; align-self: stretch;
 }
 html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) .jdx-st-title { position: absolute; grid-area: auto; left: 0; top: 0; height: 34px; display: flex; align-items: center; font: 600 1.18rem/1.25 var(--jdx-font); }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) :is(.jdx-st-time, .jdx-st-genres, .jdx-st-streak) { grid-row: 1; align-self: center; }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) .jdx-st-time { grid-column: 1; flex-direction: column; align-items: flex-start; }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) .jdx-st-genres { grid-column: 2; }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) .jdx-st-streak { grid-column: 3; }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) .jdx-st-ring { width: 72px; height: 72px; }
-/* flaches Band über die ganze Breite: Genres nebeneinander */
-html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px 48px; }
-html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-genres { justify-content: center; gap: 24px; }
-html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-list { flex: 0 1 auto; grid-auto-flow: column; gap: 32px; }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) { container-type: size; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 16px; }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-streak { grid-column: 2; }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-genres { grid-column: 1 / -1; grid-row: 2; gap: clamp(16px, 6cqw, 40px); }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-ring { width: clamp(96px, min(32cqw, 48cqh), 190px); height: clamp(96px, min(32cqw, 48cqh), 190px); }
-html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-list { gap: 12px; max-width: 460px; }
-@media (max-width: 760px) {
-  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) { grid-template-columns: minmax(0, 1fr); }
-  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) :is(.jdx-st-time, .jdx-st-genres, .jdx-st-streak) { grid-column: 1; grid-row: auto; justify-content: flex-start; }
-  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-list { flex: 1 1 auto; grid-auto-flow: row; gap: 5px; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"]) .jdx-st-time b { font-size: 2.1rem; line-height: 1; }
+/* Wochenverlauf: sieben Säulen, heute hell; künftige Tage nur angedeutet */
+html.jdx.jdx-fade #jdx-stats .jdx-st-week { display: flex; align-items: stretch; gap: 8px; min-width: 0; min-height: 0; }
+html.jdx.jdx-fade #jdx-stats .jdx-st-week li { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; min-height: 0; }
+html.jdx.jdx-fade #jdx-stats .jdx-st-col { flex: 1 1 auto; display: flex; align-items: flex-end; width: 100%; max-width: 40px; min-height: 0; border-radius: 6px; background: linear-gradient(0deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015)); }
+html.jdx.jdx-fade #jdx-stats .jdx-st-col i { width: 100%; border-radius: 6px; background: linear-gradient(0deg, rgba(var(--st-day), 0.32), rgba(var(--st-day), 0.72)); transition: filter var(--fd-t) var(--fd-ease); }
+html.jdx.jdx-fade #jdx-stats .jdx-st-week small { flex: 0 0 auto; color: var(--jdx-muted); font-size: 0.78rem; line-height: 1; }
+html.jdx.jdx-fade #jdx-stats .jdx-st-week .is-today .jdx-st-col i { background: linear-gradient(0deg, rgba(255, 255, 255, 0.5), #fff); }
+html.jdx.jdx-fade #jdx-stats .jdx-st-week .is-today small { color: #fff; font-weight: 700; }
+html.jdx.jdx-fade #jdx-stats .jdx-st-week .is-next { opacity: 0.45; }
+html.jdx.jdx-fade #jdx-stats .jdx-st-week li:hover .jdx-st-col i { filter: brightness(1.35); }
+/* neben der Media Bar oder neben einer kurzen Reihe: die Woche füllt, was Kopfzeile und Genres frei lassen */
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) { container-type: size; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-items: stretch; gap: 14px 16px; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-time { grid-area: 1 / 1; align-items: baseline; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-streak { grid-area: 1 / 2; align-self: end; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-week { grid-area: 2 / 1 / auto / -1; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-genres { grid-area: 3 / 1 / auto / -1; gap: clamp(14px, 5cqw, 28px); }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]):not(:has(.jdx-st-week)) .jdx-st-genres { grid-row: 2 / -1; }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-ring { width: clamp(84px, 31cqh, 150px); height: clamp(84px, 31cqh, 150px); }
+html.jdx.jdx-fade #jdx-stats:is([data-mode="side"], [data-mode="wide"][data-fd="panel"]) .jdx-st-list { gap: clamp(3px, 1.6cqh, 9px); }
+/* flaches Band über die ganze Breite: Zeit, Woche, Genres und Tage in einer Zeile */
+html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) { grid-template-columns: auto minmax(160px, 1fr) minmax(0, 1.2fr) auto; align-items: center; gap: 16px 40px; }
+html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-time { grid-area: 1 / 1; align-self: center; flex-direction: column; align-items: flex-start; gap: 4px; }
+html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-week { grid-area: 1 / 2; height: 92px; }
+html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-genres { grid-area: 1 / 3; gap: 20px; }
+html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-streak { grid-area: 1 / 4; }
+html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-ring { width: 84px; height: 84px; }
+html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-list { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px 24px; }
+@media (max-width: 900px) {
+  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) { grid-template-columns: minmax(0, 1fr) auto; }
+  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-time { flex-direction: row; align-items: baseline; }
+  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-streak { grid-area: 1 / 2; }
+  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-week { grid-area: 2 / 1 / auto / -1; }
+  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-genres { grid-area: 3 / 1 / auto / -1; }
+  html.jdx.jdx-fade #jdx-stats[data-mode="wide"]:not([data-fd="panel"]) .jdx-st-list { grid-template-columns: repeat(auto-fit, minmax(max(150px, 34%), 1fr)); }
 }
 @media (min-width: 1181px) {
   /* oben: lange Media Bar, rechts daneben die Statistik; „Weiterschauen“ und alles Weitere darunter. Die Höhe wächst mit

@@ -149,10 +149,11 @@
       }
     },
     fade: {
-      follow: true,        // Hintergrund nimmt die Farben der überfahrenen Karte an
       expand: false,       // Poster klappt beim Überfahren zum Breitbild auf
-      poster: 3,           // Größe der Poster: 1 (sehr klein) bis 5 (sehr groß), gilt auf allen Seiten
+      poster: 3,           // Größe der Poster: 1 (sehr klein) bis 5 (sehr groß), überall außer in den Bibliotheken
       thumb: 3,            // Größe der Miniaturen (Querformat), ebenso
+      lib: 3,              // Größe der Karten in den Bibliotheken
+      libs: {},            // eigene Größe einzelner Bibliotheken: { ID: 1 bis 5 }, 0 oder fehlt = wie lib
       side: true           // Leiste links ausgeklappt (mit Namen)
     },
     hideFirstTitle: true,
@@ -362,6 +363,11 @@
       if (st.fade) { st.fade.poster = sizeOf('latest') !== 3 ? sizeOf('latest') : sizeOf('genres'); st.fade.thumb = sizeOf('continue'); }
       st.uiRev = 4;
     }
+    // 2.20.0-beta.62: Die Bibliotheken haben eine eigene Größe; sie beginnt mit der bisherigen gemeinsamen
+    if (st.uiRev < 5) {
+      if (st.fade) { st.fade.lib = st.fade.poster || 3; st.fade.libs = {}; delete st.fade.follow; }
+      st.uiRev = 5;
+    }
     if (st.font === 'lcars') st.font = 'condensed';
     if (st.font === 'helvetica') st.font = 'segoe';   // Schrift „Helvetica / Arial“ entfiel mit dem Design Schweiz (2.20.0-beta.39)
     if (st.top10 && st.top10.types) {   // bis 2.15: eine gemeinsame Liste
@@ -564,12 +570,11 @@
   }, { passive: true });
 
   // ======================================================== Design „Fade“: Stimmung
-  // Der Hintergrund ist das stark weichgezeichnete Bild des aktuellen Titels: auf der Startseite der Titel der Media Bar,
-  // auf Film- und Serienseiten deren Hintergrundbild, sonst der zuletzt gezeigte. Beim Überfahren einer Karte folgt er ihr
-  // (Einstellung fade.follow). Gezeichnet wird einmal in eine winzige Leinwand, die der Browser nur noch groß zieht –
+  // Der Hintergrund ist das stark weichgezeichnete Bild des Titels, den die Media Bar zeigt. Er wechselt nur mit ihr; auf
+  // allen anderen Seiten bleibt der letzte stehen. Gezeichnet wird einmal in eine winzige Leinwand, die der Browser nur noch groß zieht –
   // kein CSS-Weichzeichner, der bei jedem Scrollen neu gerechnet würde.
   // Helligkeit und Sättigung werden angeglichen: Ein knallgelbes Poster färbt sonst die ganze Seite, ein dunkles gar nicht.
-  var MOOD = { el: null, front: 0, url: '', base: '', hover: '', timer: 0 };
+  var MOOD = { el: null, front: 0, url: '' };
   function moodSmall(url) {
     if (!url) return '';
     // Adresse eines Jellyfin-Bildes auf wenige Pixel Breite umstellen (der Server verkleinert es)
@@ -629,21 +634,22 @@
     img.onerror = function () { if (MOOD.url === url) MOOD.url = ''; };
     img.src = url;
   }
-  // Grundstimmung der Seite; leer: der letzte Hintergrund bleibt stehen
+  // Titel der Media Bar; leer: der letzte Hintergrund bleibt stehen
   function moodBase() {
-    var page = detailPage();
-    if (page) return cssUrl(page.style.getPropertyValue('--jdx-detail-bg'));
     var it = tabShown(homeTab()) && MB.items[MB.idx];
     if (it) return imageUrl(it, 'Backdrop', { maxWidth: 96 });
-    // Start auf einer anderen Seite: Noch ist kein Titel bekannt, dann gibt die erste Karte die Farben vor
-    var card = MOOD.url ? null : document.querySelector('.mainAnimatedPage:not(.hide) .card .cardImageContainer');
+    if (MOOD.url) return '';
+    // Start auf einer anderen Seite oder ohne Media Bar: einmal gibt der geöffnete Titel oder die erste Karte die Farben vor
+    var page = detailPage();
+    if (page) return cssUrl(page.style.getPropertyValue('--jdx-detail-bg'));
+    var card = document.querySelector('.mainAnimatedPage:not(.hide) .card .cardImageContainer');
     return card ? cardPicture(card.closest('.card')) : '';
   }
   function moodRefresh() {
     if (!isFade()) { if (MOOD.el) { MOOD.el.remove(); MOOD.el = null; MOOD.url = ''; } return; }
     if (document.documentElement.classList.contains('transparentDocument')) return;   // Videoplayer
     moodLayer();
-    if (!MOOD.hover) moodShow(moodBase());
+    moodShow(moodBase());
   }
   function cardPicture(card) {
     var i = card.querySelector('.cardImageContainer');
@@ -654,13 +660,6 @@
     var card = e.target.closest('.card');
     if (card) fadeEdge(card);
     if (card && S.fade.expand) fadeWide(card);
-    if (!S.fade.follow) return;
-    clearTimeout(MOOD.timer);
-    // kurz warten: beim Überfliegen mehrerer Karten soll der Hintergrund nicht flackern
-    MOOD.timer = setTimeout(function () {
-      if (card && card.isConnected) { MOOD.hover = cardPicture(card); if (MOOD.hover) { moodShow(MOOD.hover); return; } }
-      MOOD.hover = ''; moodRefresh();
-    }, card ? 260 : 900);
   }, { passive: true });
   // Karten am Rand einer Reihe wachsen beim Überfahren nach innen: die Reihe endet genau dort (Abstand zur Reihe daneben)
   function fadeEdge(card) {
@@ -765,10 +764,16 @@
   var FD_GAP = 24, FD_COLS = 24;   // Abstand wie --fd-gap, feines Raster der Startseite (--fd-g)
   var FD = { w: 0, cw: 0, cb: 0 };
   var FADE_SIZES = ['Sehr klein', 'Klein', 'Mittel', 'Groß', 'Sehr groß'];
+  // Größe für die geöffnete Bibliothek; 0: keine Bibliothek (Suche, Favoriten …)
+  function fadeLibSize() {
+    var h = location.hash || '', id = /[?&](?:topParentId|parentId)=([0-9a-f-]+)/i.exec(h);
+    if (!/^#\/?(movies|tv|music|musicvideos|homevideos|boxsets|books|playlists|livetv|list)(\.html)?(\?|$)/.test(h)) return 0;
+    return id && S.fade.libs && +S.fade.libs[id[1].replace(/-/g, '')] || +S.fade.lib || 3;
+  }
   function fadeGrid() {
     var root = document.documentElement, vw = root.clientWidth;
     if (!isFade()) {
-      if (root.style.getPropertyValue('--fd-vw')) ['--fd-vw', '--fd-n', '--fd-m'].forEach(function (k) { root.style.removeProperty(k); });
+      if (root.style.getPropertyValue('--fd-vw')) ['--fd-vw', '--fd-n', '--fd-m', '--fd-ln', '--fd-lm'].forEach(function (k) { root.style.removeProperty(k); });
       return;
     }
     if (!vw) return;
@@ -776,10 +781,12 @@
     var w = vw - side - 2 * pad, wide = window.innerWidth > 1180;
     var n = w >= 2500 ? 12 : w >= 1950 ? 10 : wide ? 8 : w >= 660 ? 6 : w >= 440 ? 4 : 3;
     var m = wide ? n / 2 : w >= 660 ? 3 : w >= 440 ? 2 : 1;
-    var p = 3 - (+S.fade.poster || 3), t = 3 - (+S.fade.thumb || 3);
-    n = wide ? n + 2 * p : Math.max(2, n + (p > 0 ? 2 * p : p));
-    m = Math.max(1, m + t);
-    [['--fd-vw', vw + 'px'], ['--fd-n', String(n)], ['--fd-m', String(m)]].forEach(function (k) { if (root.style.getPropertyValue(k[0]) !== k[1]) root.style.setProperty(k[0], k[1]); });
+    var posters = function (size) { var p = 3 - size; return wide ? n + 2 * p : Math.max(2, n + (p > 0 ? 2 * p : p)); };
+    var thumbs = function (size) { return Math.max(1, m + 3 - size); };
+    // Bibliotheken: eigene Größe für Poster und Querformat (im CSS auf .libraryPage übernommen)
+    var lib = fadeLibSize(), ln = posters(lib || +S.fade.poster || 3), lm = thumbs(lib || +S.fade.thumb || 3);
+    n = posters(+S.fade.poster || 3); m = thumbs(+S.fade.thumb || 3);
+    [['--fd-vw', vw + 'px'], ['--fd-n', String(n)], ['--fd-m', String(m)], ['--fd-ln', String(ln)], ['--fd-lm', String(lm)]].forEach(function (k) { if (root.style.getPropertyValue(k[0]) !== k[1]) root.style.setProperty(k[0], k[1]); });
     FD.w = w; FD.cw = (w - (n - 1) * FD_GAP) / n; FD.cb = (w - (m - 1) * FD_GAP) / m;
   }
   // Kartenbreite wie --fd-cw und --fd-cb im CSS. Gerechnet statt gemessen: eine gerade aufgeklappte Karte wäre breiter
@@ -2051,11 +2058,14 @@
       [rec].concat(STATS.others).forEach(function (r) {
         Object.keys(r.d).forEach(function (k) { if (k >= fromKey) Object.keys(r.d[k]).forEach(function (id) { per[id] = (per[id] || 0) + (+r.d[k][id] || 0); }); });
       });
-      var measured = Object.assign({}, per);
+      var measured = Object.assign({}, per), days7 = [0, 0, 0, 0, 0, 0, 0], week = days7.map(function (_, i) { return dayKey(dayShift(from, i)); });
+      [rec].concat(STATS.others).forEach(function (r) {
+        week.forEach(function (k, i) { if (r.d[k]) Object.keys(r.d[k]).forEach(function (id) { days7[i] += +r.d[k][id] || 0; }); });
+      });
       est.forEach(function (x) {
-        if (x.t >= from.getTime() && !measured[x.id]) per[x.id] = x.sec;
-        // Tage merken: Jellyfin behält je Titel nur die letzte Wiedergabe, frühere Tage gingen sonst verloren
         var k = dayKey(new Date(x.t));
+        if (x.t >= from.getTime() && !measured[x.id]) { per[x.id] = x.sec; if (week.indexOf(k) >= 0) days7[week.indexOf(k)] += x.sec; }
+        // Tage merken: Jellyfin behält je Titel nur die letzte Wiedergabe, frühere Tage gingen sonst verloren
         if (rec.s.indexOf(k) < 0) rec.s.push(k);
       });
       if (rec.s.length !== seenN) { STATS.rec = rec = statsClean(rec); statsStore(); }
@@ -2074,7 +2084,7 @@
         var list = Object.keys(sums).map(function (k) { return sums[k]; }).sort(function (x, y) { return y.sec - x.sec || (x.label < y.label ? -1 : 1); });
         if (list.length > 4) list = list.slice(0, 3).concat([{ label: 'Andere', other: true, sec: list.slice(3).reduce(function (n, g) { return n + g.sec; }, 0) }]);
         var pct = percentages(list.map(function (g) { return g.sec; }));
-        return { sec: Math.round(total), streak: statsStreak(days), genres: list.map(function (g, i) { return { label: g.label, pct: pct[i], other: !!g.other }; }).filter(function (g) { return g.pct > 0; }) };
+        return { sec: Math.round(total), streak: statsStreak(days), week: days7.map(Math.round), genres: list.map(function (g, i) { return { label: g.label, pct: pct[i], other: !!g.other }; }).filter(function (g) { return g.pct > 0; }) };
       });
     });
   }
@@ -2097,6 +2107,17 @@
     box.innerHTML = '<svg viewBox="0 0 42 42"><circle class="jdx-st-track" cx="21" cy="21" r="16.5"/><g transform="rotate(-90 21 21)">' + arcs + '</g></svg>';
     return box;
   }
+  // Wochenverlauf: je Tag eine Säule, die höchste füllt die Höhe; heute hell. Genaue Zeit beim Überfahren
+  function statsWeek(week) {
+    var max = Math.max.apply(null, week.concat([1])), today = (new Date().getDay() + 6) % 7;
+    var full = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+    return el('ul', { class: 'jdx-st-week', 'aria-label': 'Geschaute Zeit je Tag' }, week.map(function (s, i) {
+      var t = s >= 30 ? statsTime(s).join(' ') : i > today ? '' : 'nichts geschaut', text = full[i] + (i === today ? ' (heute)' : '') + (t ? ': ' + t : '');
+      return el('li', { class: i === today ? 'is-today' : i > today ? 'is-next' : null, title: text, 'aria-label': text }, [
+        el('span', { class: 'jdx-st-col' }, [el('i', { style: { height: s >= 30 ? Math.max(4, s / max * 100).toFixed(1) + '%' : '0' } })]),
+        el('small', { text: full[i].slice(0, 2) })]);
+    }));
+  }
   function buildStats(d) {
     var t = statsTime(d.sec), flame = el('span', { class: 'jdx-st-flame' });
     flame.innerHTML = FLAME_SVG;
@@ -2104,6 +2125,7 @@
     return el('section', { id: 'jdx-stats', 'aria-label': 'Deine Statistik' }, [
       el('h2', { class: 'jdx-st-title', text: 'Statistik' }),
       el('div', { class: 'jdx-st-time' }, [el('b', null, [t[0], el('i', { text: t[1] })]), el('span', { text: 'diese Woche' })]),
+      isFade() && Array.isArray(d.week) && d.week.length === 7 ? statsWeek(d.week) : null,
       el('div', { class: 'jdx-st-genres' }, [
         statsRing(d.genres),
         el('div', { class: 'jdx-st-bar', 'aria-hidden': 'true' }, d.genres.map(function (g, i) { return el('span', { class: color(g, i), style: { flexGrow: String(g.pct) } }); })),
@@ -2168,7 +2190,7 @@
         .then(function () { STATS.loading = false; STATS.at = Date.now(); refreshStats(); });
     }
     if (!STATS.data) return;
-    var sig = uid + JSON.stringify(STATS.data);
+    var sig = uid + isFade() + new Date().getDay() + JSON.stringify(STATS.data);
     if (!STATS.el || STATS.sig !== sig) { if (STATS.el) STATS.el.remove(); STATS.el = buildStats(STATS.data); STATS.sig = sig; }
     placeStats();
   }
@@ -3261,7 +3283,14 @@
     if (item.ImageTags && item.ImageTags.Primary) return a.getScaledImageUrl(item.Id, Object.assign({ type: 'Primary', tag: item.ImageTags.Primary }, o));
     return '';
   }
+  // „Mehr anzeigen“: Jellyfin misst die Handlung beim Aufbau, manchmal bevor sie ihre Breite hat, und blendet den Knopf
+  // dann aus, obwohl der Text gekürzt ist
+  function fadeMore() {
+    var page = isFade() && detailPage(), text = page && page.querySelector('.overview.detail-clamp-text'), more = page && page.querySelector('.overview-expand.hide');
+    if (text && more && text.offsetHeight && text.scrollHeight - text.offsetHeight > 2) more.classList.remove('hide');
+  }
   function decorateDetailPage() {
+    fadeMore();
     var page = detailPage();
     if (!page) return;
     var m = /[?&]id=([0-9a-f]{32})/i.exec(location.href);
@@ -4528,11 +4557,31 @@
   var CARD_SIZES = [['small', 'Klein'], ['medium', 'Mittel (wie Jellyfin)'], ['large', 'Groß']];
   var CARD_SHAPES = [['portrait', 'Poster (Hochformat)'], ['backdrop', 'Querformat']];
 
-  // Fade: zwei Größen für alle Seiten (statt einer je Rubrik)
+  // Fade: zwei Größen für Startseite, Suche, Favoriten und Filmseiten (statt einer je Rubrik), dazu die der Bibliotheken
   function fadeSizeRows(add) {
     var name = function (v) { return FADE_SIZES[Math.round(v) - 1] || ''; };
-    add(row('Größe der Poster', 'Hochformat: Startseite, Bibliotheken, Suche, Favoriten und Filmseiten', rangeCtl('fade.poster', 1, 5, 1, name)));
-    add(row('Größe der Miniaturen', 'Querformat: „Weiterschauen“, „Als Nächstes“, Folgen und Heimvideos', rangeCtl('fade.thumb', 1, 5, 1, name)));
+    add(row('Größe der Poster', 'Hochformat: Startseite, Suche, Favoriten und Filmseiten. Für Bibliotheken gibt es eine eigene Größe.', rangeCtl('fade.poster', 1, 5, 1, name)));
+    add(row('Größe der Miniaturen', 'Querformat: „Weiterschauen“, „Als Nächstes“ und Folgen', rangeCtl('fade.thumb', 1, 5, 1, name)));
+  }
+  // Größe der Poster in den Bibliotheken: eine für alle, auf Wunsch je Bibliothek eine andere. Die Liste kommt einmal je Benutzer vom Server
+  var FDL = { uid: '', views: null };
+  function fadeLibRows(add) {
+    var name = function (v) { return FADE_SIZES[Math.round(v) - 1] || 'Wie alle'; }, uid = userId(), a = api();
+    add(row('Alle Bibliotheken', 'Größe der Karten beim Stöbern in Filmen, Serien und allen anderen Bibliotheken. Die Startseite bleibt, wie sie ist.', rangeCtl('fade.lib', 1, 5, 1, name)));
+    var box = el('div', { class: 'jdx-fd-libs' });
+    add(box);
+    var fill = function () {
+      if (!S.fade.libs || typeof S.fade.libs !== 'object') S.fade.libs = {};
+      (FDL.views || []).forEach(function (v) {
+        if (v.CollectionType === 'livetv') return;
+        if (S.fade.libs[v.Id] === undefined) S.fade.libs[v.Id] = 0;
+        box.appendChild(row(v.Name, null, rangeCtl('fade.libs.' + v.Id, 0, 5, 1, name)));
+      });
+    };
+    if (FDL.uid === uid && FDL.views) { fill(); return; }
+    if (!a || !uid) return;
+    a.getJSON(a.getUrl('Users/' + uid + '/Views')).then(function (r) { FDL.uid = uid; FDL.views = (r && r.Items) || []; fill(); })
+      .catch(function (e) { console.warn('[JellyDrax] Bibliotheken', e); });
   }
 
   // Größe und Titel einer Rubrik
@@ -4746,9 +4795,7 @@
       if (!ktFixed) add(row('Stärke der Struktur', null, rangeCtl('textureStrength', 5, 100, 5, function (v) { return v + ' %'; })));
       if (!ktFixed) add(row('Eckenradius', 'Karten, Schaltflächen und Dialoge', rangeCtl('radius', 0, 24, 1, px)));
       if (fadeOn) {
-        fadeSizeRows(add);
         add(row('Leiste links ausgeklappt', 'Zeigt neben den Symbolen die Namen. Umschalten geht auch mit dem Pfeil unten in der Leiste; in schmalen Fenstern bleibt sie eingeklappt.', toggleCtl('fade.side')));
-        add(row('Hintergrund folgt der Karte', 'Beim Überfahren nimmt der Hintergrund die Farben des Titels an. Aus: Er richtet sich nur nach der Media Bar bzw. der Filmseite.', toggleCtl('fade.follow')));
         add(row('Poster klappt auf', 'Beim Überfahren wird das Poster in den Reihen der Startseite zum Breitbild. Die Karten daneben rücken dabei zur Seite.', toggleCtl('fade.expand')));
       }
       add(row('Schriftart', null, selectCtl('font', FONT_OPTS)));
@@ -4756,6 +4803,10 @@
       add(row('SyncPlay und „Auf Gerät wiedergeben“ ausblenden', 'Die beiden Symbole in der Kopfleiste. Ein laufendes Streamen auf ein anderes Gerät bleibt sichtbar.', toggleCtl('hideCastSync')));
       if (!ktFixed) { add(el('h3', { text: 'Film- und Serienseiten' })); add(tiles('detailLayout', DETAIL_LAYOUTS, detailSketch)); }
       if (!fadeOn) add(row('Hintergrundbild des Titels', 'Das Hintergrundbild unscharf hinter der ganzen Seite. Aus: der Hintergrund des Themes', toggleCtl('backdrops')));
+      if (fadeOn) {
+        add(el('h3', { text: 'Größe in den Bibliotheken' })); fadeLibRows(add);
+        add(el('h3', { text: 'Größe auf Startseite und übrigen Seiten' })); fadeSizeRows(add);
+      }
     } else if (activeTab === 'mediabar') {
       add(row('Media Bar anzeigen', 'Große Vorschau oben auf der Startseite', toggleCtl('mediaBar.enabled')));
       add(el('h3', { text: 'Stil' })); add(tiles('mediaBar.style', MB_STYLES, styleSketch, renderTab));

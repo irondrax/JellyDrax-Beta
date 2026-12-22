@@ -140,7 +140,7 @@
     home: {
       blocks: false,
       compact: true,       // Kompakt-Modus (Vorgabe ab 2.20.0-beta.31): kleinere Karten und Überschriften, engere Abstände
-      continue: { merge: true, style: 'stacked', shape: 'backdrop', tab: 'resume' },
+      continue: { merge: true, style: 'stacked', shape: 'backdrop', tab: 'resume', suggest: true },   // suggest: freie Plätze mit Vorschlägen füllen (Design Fade)
       sections: {
         continue: { size: 'medium', titles: true },
         latest: { size: 'medium', titles: true, maxDays: 7 },   // maxDays: nur Titel der letzten X Tage (0 = alle)
@@ -794,12 +794,12 @@
   // Eine Reihe, die nicht über die ganze Seite geht, geht mit diesen Breiten nicht immer auf: dort die Karten leicht
   // anpassen, damit am Ende keine angeschnitten ist
   function fadeFit(sec, n, col, gap) {
-    var span = parseInt(sec.style.getPropertyValue('--fd-span'), 10), cards = sec.querySelectorAll('.card:not(.jdx-old)'), w = '';
+    var span = parseInt(sec.style.getPropertyValue('--fd-span'), 10), cards = sec.querySelectorAll('.card:not(.jdx-old, .jdx-sug)'), w = '';
     if (span && cards.length) {
       var cw = fadeCard(cards[0]), row = span * (col + gap) + (sec.__jdxPlus || 0), count = cards.length;
       // „Weiterschauen“ und „Als Nächstes“ nebeneinander: jede hat die halbe Breite
       if (sec === CONT.el && sec.querySelectorAll('.jdx-cont-sub').length > 1) { count = fadeContCount(sec); if (getComputedStyle(sec).display === 'grid') row /= 2; }
-      if (count * (cw + gap) > row + 1) {
+      if (count * (cw + gap) > row + 1 || sec.__jdxGrow) {   // __jdxGrow: mit Vorschlägen verbreitert, die Karten füllen die Breite genau
         var fit = Math.floor((row / Math.max(1, Math.round(row / (cw + gap))) - gap) * 100) / 100;
         if (Math.abs(fit - cw) > 0.6) w = fit + 'px';
       }
@@ -812,13 +812,17 @@
   function fadeHead(sec) {
     var t = sec.querySelector('.sectionTitleTextButton, .sectionTitle');
     if (!t) return 0;
-    var r = document.createRange(); r.selectNodeContents(t.closest('.sectionTitleContainer') || t);
+    var box = t.closest('.sectionTitleContainer') || t, r = document.createRange();
+    r.selectNodeContents(box);
+    // ohne die Pfeile am rechten Rand: sonst zählte immer die ganze Breite, und die Reihe würde nie wieder schmaler
+    var arrows = Array.prototype.filter.call(box.children, function (e) { return e.matches('.jdx-genre-arrows, .jdx-cont-arrows'); })[0];
+    if (arrows) r.setEndBefore(arrows);
     return r.getBoundingClientRect().width;
   }
   // Was eine kurze Reihe von ihren Spalten nicht füllt (große oder kleine Karten): das bekommt der Block daneben,
   // damit der Abstand zwischen beiden derselbe bleibt wie überall
   function fadeRest(sec, span, n, col, gap) {
-    var cards = sec.querySelectorAll('.card:not(.jdx-old)');
+    var cards = sec.querySelectorAll('.card:not(.jdx-old, .jdx-sug)');
     if (!cards.length || !cards[0].offsetWidth) return 0;
     var used = Math.max(cards.length * (fadeCard(cards[0]) + gap) - gap, fadeHead(sec));
     return Math.max(0, Math.floor(span * (col + gap) - gap - used));
@@ -832,7 +836,7 @@
   }
   // Spalten, die eine Reihe wirklich braucht (Karten und Überschrift); ohne Karten (lädt noch) unbegrenzt
   function fadeNeed(sec, n, col, gap) {
-    var cards = sec.querySelectorAll('.card:not(.jdx-old)');
+    var cards = sec.querySelectorAll('.card:not(.jdx-old, .jdx-sug)');
     if (!cards.length || !cards[0].offsetWidth) return 99;
     var cw = fadeCard(cards[0]);
     var w = cards.length * (cw + gap), head = fadeHead(sec);
@@ -841,7 +845,7 @@
   // „Weiterschauen“: Karten der längsten Reihe (bei Reitern zählen beide, damit beim Umschalten nichts springt)
   function fadeContCount(sec) {
     var c = 0;
-    sec.querySelectorAll('.emby-scroller').forEach(function (s) { c = Math.max(c, s.querySelectorAll('.card').length); });
+    sec.querySelectorAll('.emby-scroller').forEach(function (s) { c = Math.max(c, s.querySelectorAll('.card:not(.jdx-sug)').length); });
     sec.querySelectorAll('.jdx-seg-n').forEach(function (s) { c = Math.max(c, parseInt(s.textContent, 10) || 0); });
     return c;
   }
@@ -867,6 +871,7 @@
     var all = Array.prototype.filter.call(tab.querySelectorAll('.jdx-mb, .verticalSection, #jdx-top10.jdx-top-duo'), function (e) { return e.offsetWidth > 0 && !(e.parentElement && e.parentElement.closest('.jdx-top-duo')); });
     var wide = function (e) { return e.matches('.jdx-mb:not([data-style="block"]), .jdx-top-duo'); };
     var latest = all.filter(function (e) { return e.getAttribute('data-jdx-kind') === 'latest'; });
+    if (CONT.el) CONT.el.__jdxGrow = false;
     var panel = '', shift = [];   // [Block, Rand links, Rand rechts]
     var rest = function (e, span) { return fadeRest(e, span, n, col, gap); };
     if (stats && side) {
@@ -923,7 +928,10 @@
         p += 3; continue;
       }
       var left = half;
-      if (nb < half && na > half) { left = n - nb; rb = rest(b, nb); shift.push([a, 0, -rb], [b, rb, 0]); }
+      // „Weiterschauen“ neben einer kurzen Reihe: mit Vorschlägen breiter, wenn die Zeile damit voll wird
+      var grow = a === CONT.el && nb < half && S.home.continue.suggest && SUG.list && na + Math.floor(SUG.list.length * (fadeCard(a.querySelector('.card') || a) + gap) / (col + gap)) >= n - nb;
+      if (grow) a.__jdxGrow = true;
+      if (nb < half && (na > half || grow)) { left = n - nb; rb = rest(b, nb); shift.push([a, 0, -rb], [b, rb, 0]); }
       else if (na < half && nb > half) { left = na; ra = rest(a, na); shift.push([a, 0, ra], [b, -ra, 0]); }
       fadeSpan(a, left); fadeSpan(b, n - left);
       p += 2;
@@ -1183,6 +1191,7 @@
         ud.Played = !ud.Played;
         b.title = ud.Played ? 'Als ungesehen markieren' : 'Als gesehen markieren';
         b.classList.toggle('is-played', !!ud.Played);
+        SUG.at = 0;
         var pic = b.closest('.cardScalable') && b.closest('.cardScalable').querySelector('.cardImageContainer'), mark = pic && pic.querySelector('.cardIndicators');
         if (mark && !ud.Played) mark.remove();
         else if (pic && !mark && ud.Played) pic.insertBefore(playedMark(), pic.firstChild);
@@ -1957,6 +1966,92 @@
       sections.insertBefore(CONT.el, libs ? libs.nextSibling : sections.firstChild);
     }
     placeStats();
+  }
+
+  // Design Fade: Freie Plätze neben „Weiterschauen“ mit Vorschlägen füllen. „Nächster Teil“: der nächste ungesehene Film
+  // einer Reihe (TMDb-Reihe des Films), die gerade läuft oder in den letzten 30 Tagen lief. „Für heute Abend“: ein gut
+  // bewerteter, ungesehener Film, der jeden Tag wechselt. Die Karten zählen bei der Aufteilung der Startseite nicht mit
+  // (.jdx-sug) und verschwinden, sobald eigene Titel den Platz brauchen.
+  var SUG = { key: '', list: null, at: 0, loading: false }, SUG_STORE = 'jellydrax-suggest', SUG_MAX = 3;
+  function sugKey() { return [userId(), today()].concat((CONT.data.resume || []).map(function (i) { return i.Id; })).join('|'); }
+  function sugPick(movies, resume, uid) {
+    var by = {}, sets = {}, busy = {}, used = {}, taken = {}, out = [];
+    var date = function (m) { return Date.parse(m.PremiereDate || '') || (m.ProductionYear ? Date.UTC(m.ProductionYear, 0, 1) : 0); };
+    var setOf = function (m) { return (m.ProviderIds || {}).TmdbCollection || ''; };
+    var open = function (m) { var u = m.UserData || {}; return !u.Played && !(u.PlaybackPositionTicks > 0) && !busy[m.Id]; };
+    resume.forEach(function (i) { busy[i.Id] = 1; });
+    movies.forEach(function (m) { by[m.Id] = m; if (setOf(m)) (sets[setOf(m)] = sets[setOf(m)] || []).push(m); });
+    Object.keys(sets).forEach(function (k) { sets[k].sort(function (x, y) { return date(x) - date(y); }); });
+    var last = function (m) { return Date.parse((m.UserData || {}).LastPlayedDate || '') || 0; };
+    // zuerst die angefangenen Filme, dann die zuletzt gesehenen
+    resume.map(function (i) { return by[i.Id]; }).filter(Boolean).concat(movies.filter(function (m) { return m.UserData && m.UserData.Played && Date.now() - last(m) < 30 * 864e5; }).sort(function (x, y) { return last(y) - last(x); })).forEach(function (m) {
+      var k = setOf(m);
+      if (!k || used[k] || out.length >= 2) return;
+      used[k] = 1;
+      var part = sets[k].slice(sets[k].indexOf(m) + 1).filter(open)[0];
+      if (part) { taken[part.Id] = 1; out.push({ id: part.Id, chip: 'Nächster Teil' }); }
+    });
+    // keine Fortsetzung vorschlagen, deren Vorgänger noch offen ist
+    var pool = movies.filter(function (m) {
+      if (!open(m) || taken[m.Id]) return false;
+      var l = sets[setOf(m)] || [];
+      return !l.slice(0, Math.max(0, l.indexOf(m))).some(function (x) { return !(x.UserData || {}).Played; });
+    });
+    var good = pool.filter(function (m) { return m.CommunityRating >= 7; });
+    if (good.length >= 5) pool = good;
+    pool.sort(function (x, y) { return x.Id < y.Id ? -1 : 1; });
+    for (var n = 0; pool.length && out.length < SUG_MAX; n++) out.push({ id: pool.splice(hashStr(uid + today() + n) % pool.length, 1)[0].Id, chip: 'Für heute Abend' });
+    return out;
+  }
+  function loadSuggest() {
+    var a = api(), uid = userId(), key = sugKey();
+    SUG.loading = true;
+    a.getItems(uid, { IncludeItemTypes: 'Movie', Recursive: true, CollapseBoxSetItems: false, Fields: 'ProviderIds,PremiereDate', EnableImages: false, EnableUserData: true, EnableTotalRecordCount: false, IsMissing: false, Limit: 5000 }).then(function (r) {
+      var picks = sugPick((r && r.Items) || [], CONT.data.resume || [], uid);
+      if (!picks.length) return [];
+      return a.getItems(uid, { Ids: picks.map(function (p) { return p.id; }).join(','), CollapseBoxSetItems: false, Fields: 'PrimaryImageAspectRatio,ProductionYear', EnableImageTypes: 'Primary,Backdrop,Thumb', ImageTypeLimit: 1, EnableUserData: true }).then(function (q) {
+        return picks.map(function (p) {
+          var it = (q && q.Items || []).filter(function (x) { return x.Id === p.id; })[0];
+          if (it) delete it.ImageBlurHashes;
+          return it && { it: it, chip: p.chip };
+        }).filter(Boolean);
+      });
+    }).then(function (list) {
+      SUG.list = list; SUG.key = key;
+      try { localStorage.setItem(SUG_STORE, JSON.stringify({ key: key, list: list })); } catch (e) { /* ohne Speicher */ }
+    }).catch(function (e) { console.warn('[JellyDrax] Vorschläge', e); }).then(function () { SUG.at = Date.now(); SUG.loading = false; contSuggest(); });
+  }
+  function contSuggest() {
+    var sc = CONT.el && CONT.el.isConnected && CONT.el.querySelector('.emby-scroller'), box = sc && sc.querySelector('.itemsContainer');
+    if (!box || !CONT.data) return;
+    var own = box.querySelectorAll('.card:not(.jdx-sug)'), free = 0;
+    if (isFade() && S.home.continue.suggest && own.length && own[0].offsetWidth) {
+      var cs = getComputedStyle(sc), gap = parseFloat(getComputedStyle(box).columnGap) || FD_GAP;
+      var width = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // die schmalste Karte: eine gerade aufgeklappte wäre breiter
+      var card = Math.min.apply(null, Array.prototype.map.call(own, function (c) { return c.offsetWidth; }));
+      free = Math.min(SUG_MAX, Math.floor((width + gap + 2) / (card + gap)) - own.length);
+    }
+    // auch ohne freien Platz laden: Mit Vorschlägen darf die Reihe breiter werden (fadeHome)
+    if (free > 0 || (isFade() && S.home.continue.suggest && own.length < 6)) {
+      var key = sugKey();
+      if (SUG.key !== key && !SUG.loading) {
+        try { var st = JSON.parse(localStorage.getItem(SUG_STORE) || 'null'); if (st && st.key === key) { SUG.key = key; SUG.list = st.list; } } catch (e) { /* neu laden */ }
+      }
+      if ((SUG.key !== key || Date.now() - SUG.at > 10 * 60 * 1000) && !SUG.loading && Date.now() - (SUG.tried || 0) > 5000) { SUG.tried = Date.now(); loadSuggest(); }
+      if (SUG.key !== key) free = 0;
+    }
+    var list = free > 0 ? (SUG.list || []).slice(0, free) : [];
+    var sig = list.map(function (s) { return s.it.Id + s.chip + !!(s.it.UserData || {}).Played; }).join('|');
+    var old = box.querySelectorAll('.jdx-sug');
+    if ((box._sug || '') === sig && old.length === list.length) return;
+    old.forEach(function (c) { c.remove(); });
+    box._sug = sig;
+    list.forEach(function (s) {
+      var c = mediaCard(s.it, { shape: S.home.continue.shape === 'portrait' ? 'portrait' : 'backdrop', chip: s.chip });
+      c.classList.add('jdx-sug');
+      box.appendChild(c);
+    });
   }
 
   // ======================================================== Statistik der Woche
@@ -2916,7 +3011,7 @@
       var kind = sec.getAttribute('data-jdx-kind') || '';
       var fit = { shape: /Portrait|Square/.test(card.className) ? 'portrait' : 'backdrop', size: sec.getAttribute('data-jdx-size') || 'medium', kind: kind };
       // „Meine Medien“ steht immer in einer Reihe: die Kartenbreite hängt dort von der Anzahl der Bibliotheken ab
-      var key = fit.shape + '|' + fit.size + '|' + kind + '|' + window.innerWidth + '|' + fitGen + (kind === 'libraries' ? '|' + sc.querySelectorAll('.card').length : kind === 'latest' ? '|' + sc.querySelectorAll('.card:not(.jdx-old)').length + (sec.parentElement && sec.parentElement.classList.contains('jdx-latest-row') ? '|row' : '|solo') : '');
+      var key = fit.shape + '|' + fit.size + '|' + kind + '|' + window.innerWidth + '|' + fitGen + (kind === 'libraries' ? '|' + sc.querySelectorAll('.card').length : kind === 'latest' ? '|' + sc.querySelectorAll('.card:not(.jdx-old, .jdx-sug)').length + (sec.parentElement && sec.parentElement.classList.contains('jdx-latest-row') ? '|row' : '|solo') : '');
       sc.__jdxFit = fit;
       sc.__jdxFitWant = key;
       if (sc.__jdxFitKey === key) return;
@@ -5221,6 +5316,7 @@
         add(tiles('home.continue.style', CONT_STYLES, contSketch));
         add(row('Kartenform', 'Querformat zeigt das Bild der Szene bzw. Serie, Hochformat das Poster', selectCtl('home.continue.shape', [['backdrop', 'Querformat'], ['portrait', 'Poster (Hochformat)']])));
       }
+      if (S.home.continue.merge && isFade()) add(row('Freie Plätze füllen', 'Ist neben deinen angefangenen Titeln Platz, stehen dort Vorschläge: der nächste Teil einer Filmreihe, die du gerade schaust, und ein ungesehener Film für heute Abend (wechselt täglich).', toggleCtl('home.continue.suggest')));
       sectionRows(add, 'continue');
       add(el('h3', { text: 'Statistik' }));
       add(row('Statistik der Woche anzeigen', 'Geschaute Stunden seit Montag, Genres und Tage in Folge, zusammen für alle Geräte deines Kontos. In JellyDrax wird die abgespielte Zeit gemessen und in deinem Konto auf dem Server gespeichert; Wiedergaben in anderen Apps kommen aus dem Protokoll des Servers (für Administratoren lesbar), sonst werden sie geschätzt. Mit dem Server-Plugin „Playback Reporting“ zählen auch dort die Pausen nicht mit. Aus: Es wird auch nichts gemessen.', toggleCtl('stats.enabled')));
@@ -5473,6 +5569,7 @@
     moodRefresh();
     fadeRatings();
     fadeHome();
+    contSuggest();
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     refreshNextMovie();
     refreshAdmin();

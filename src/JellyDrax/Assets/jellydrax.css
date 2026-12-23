@@ -6412,3 +6412,27 @@ html.jdx .jdx-fold-all:is(:hover, :focus-visible) { color: var(--jdx-text); back
 html.jdx.jdx-kachel :is(.jdx-fold-all, [data-jdx-fold]):not(#jdx-x) { border-radius: 0; }
 html.jdx.jdx-fade [data-jdx-fold]:not(#jdx-x) { border-radius: var(--fd-ri); background: var(--fd-row); }
 html.jdx.jdx-fade [data-jdx-fold]:not(#jdx-x):hover { background: var(--fd-row-on); }
+
+/* Suche im Menü des Adminbereichs: Treffer stehen anstelle des Menüs */
+html.jdx .jdx-as { box-sizing: border-box; padding: 8px 12px 6px; font-family: var(--jdx-font); }
+html.jdx .jdx-as-field { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 12px; border-radius: min(var(--jdx-radius, 12px), 12px); color: var(--jdx-muted); background: rgba(var(--jdx-text-rgb), 0.09); }
+html.jdx .jdx-as-field:focus-within { color: var(--jdx-text); box-shadow: inset 0 0 0 2px var(--jdx-text); }
+html.jdx .jdx-as-field .material-icons { flex: 0 0 auto; font-size: 20px; }
+html.jdx .jdx-as-input:not(#jdx-x) { flex: 1 1 0; min-width: 0; width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: none; color: var(--jdx-text); font: 500 0.92rem/1.2 var(--jdx-font); }
+html.jdx .jdx-as-input::placeholder { color: var(--jdx-muted); opacity: 1; }
+html.jdx .jdx-as-x { display: grid; place-items: center; flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; color: inherit; background: none; cursor: pointer; }
+html.jdx .jdx-as-x[hidden] { display: none; }
+html.jdx .jdx-as-x:is(:hover, :focus-visible) { color: var(--jdx-text); background: rgba(var(--jdx-text-rgb), 0.14); }
+html.jdx .jdx-as-list:not(:empty) { display: grid; gap: 2px; margin-top: 8px; }
+html.jdx .jdx-as-hit { display: block; padding: 8px 12px; border-radius: min(var(--jdx-radius, 12px), 12px); color: var(--jdx-text); text-decoration: none; overflow-wrap: anywhere; }
+html.jdx .jdx-as-hit:is(:hover, .is-on) { background: rgba(var(--jdx-text-rgb), 0.12); }
+html.jdx .jdx-as-label { display: block; font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
+html.jdx .jdx-as-sub { display: block; margin-top: 2px; color: var(--jdx-muted); font-size: 0.76rem; line-height: 1.3; }
+html.jdx .jdx-as-none { padding: 10px 12px; color: var(--jdx-muted); font-size: 0.9rem; }
+html.jdx[data-jdx-q] body.dashboardDocument .MuiDrawer-paper .MuiList-root[aria-labelledby$="-subheader"] { display: none !important; }
+html.jdx .jdx-as-found { border-radius: 8px; animation: jdx-as-found 2.6s ease-out; }
+@keyframes jdx-as-found { 0%, 55% { box-shadow: 0 0 0 6px rgba(var(--jdx-text-rgb), 0.1), 0 0 0 8px var(--jdx-text); } 100% { box-shadow: 0 0 0 6px transparent, 0 0 0 8px transparent; } }
+html.jdx.jdx-kachel :is(.jdx-as-field, .jdx-as-hit, .jdx-as-x, .jdx-as-found) { border-radius: 0; }
+html.jdx.jdx-fade .jdx-as-field { border-radius: var(--fd-ri); }
+html.jdx.jdx-fade .jdx-as-hit { border-radius: var(--fd-ri); }
+html.jdx.jdx-fade .jdx-as-hit:is(:hover, .is-on) { background: var(--fd-row-on); }

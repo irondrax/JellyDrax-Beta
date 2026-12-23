@@ -5611,6 +5611,7 @@
     refreshNextMovie();
     refreshAdmin();
     adminMenu();
+    adminSearch();
     foldSync();
     if (!updateAsked && FEATURES.updates) { updateAsked = true; hostPost({ jdx: 'update-get' }); }
     if (FEATURES.frameless) {
@@ -5723,6 +5724,157 @@
     });
     save(); foldSync();
   }, true);
+
+  // ---- Suche im Menü des Adminbereichs: findet Seiten und einzelne Einstellungen, auch die eigenen. Ein Treffer öffnet die Seite,
+  // klappt den Abschnitt auf und hebt das Feld hervor. Verzeichnis: [Adresse, Titel, Suchwörter, Einstellungen], getrennt mit „|“;
+  // „## “ beginnt einen Abschnitt, hinter „~“ stehen Suchwörter. Die Texte sind die der deutschen Oberfläche von Jellyfin.
+  var ASR = { q: '', box: null, input: null, list: null, at: 0, hits: [], index: null, jump: 0 };
+  var ASR_DATA = [
+    ['dashboard', 'Übersicht', 'neustarten herunterfahren server version speicherplatz laufwerk pfade wiedergaben dashboard', ''],
+    ['dashboard/settings', 'Allgemein', 'einstellungen', 'Servername|Bevorzugte Anzeigesprache|## Pfade|Cache-Verzeichnis~ordner|Metadaten-Verzeichnis~ordner|## Quick Connect|Quick Connect auf diesem Server aktivieren~anmelden code|## Leistung|Begrenzung für parallele Bibliotheken-Scan-Aufgaben|Begrenzung für parallele Bildkodierung'],
+    ['dashboard/branding', 'Branding', 'aussehen logo', 'Aktiviere das Splashscreen-Bild~startbild|Benutzerdefiniertes Bild hochladen|Haftungsausschluss bei der Anmeldung~hinweis text|Benutzerdefinierter CSS-Code~theme design'],
+    ['dashboard/users', 'Benutzer', 'konto konten passwort rechte neu anlegen', ''],
+    ['dashboard/users', 'Benutzer › Profil', '@', 'Externe Verbindungen zu diesem Server zulassen~fernzugriff|Dieser Benutzer darf den Server verwalten~admin administrator rechte|Erlaube diesem Nutzer, Sammlungen zu bearbeiten|Erlaube diesem Nutzer, Untertitel zu bearbeiten|Live-TV Zugriff zulassen|Medienwiedergabe zulassen|Bitratenlimit für Internet-Streaming (Mbit/s)|SyncPlay-Zugriff|Erlaube Medienlöschung von~löschen|Fernsteuerung anderer Benutzer zulassen|Mediendownloads zulassen~herunterladen|Diesen Benutzer sperren|Verberge diesen Benutzer in den Anmeldebildschirmen|Fehlgeschlagene Anmeldeversuche, bevor der Benutzer gesperrt wird|Maximale Anzahl von gleichzeitigen Benutzer-Sitzungen'],
+    ['dashboard/users', 'Benutzer › Zugang', '@', 'Bibliothekszugriff~bibliotheken freigeben'],
+    ['dashboard/users', 'Benutzer › Kindersicherung', '@', 'Maximal erlaubte Altersfreigabe~fsk jugendschutz|Erlaube Einträge mit Tags|Blockiere Inhalte mit Tags'],
+    ['dashboard/users', 'Benutzer › Passwort', '@', 'Neues Passwort~kennwort ändern'],
+    ['dashboard/libraries', 'Bibliotheken', 'medienbibliothek hinzufügen scannen ordner filme serien', ''],
+    ['dashboard/libraries/display', 'Bibliotheken › Anzeige', '', 'Verhalten des Hinzufügedatums bei neuen Inhalten|Anzeigen einer Ordneransicht zum Anzeigen einfacher Medienordner|Specials in den Staffeln anzeigen, in den sie ausgestrahlt wurden|Gruppiere Filme in Sammlungen|Serien in Kollektionen gruppieren|Externe Inhalte in Empfehlungen aktivieren~vorschläge'],
+    ['dashboard/libraries/metadata', 'Bibliotheken › Metadaten', '', '## Bevorzugte Metadaten-Sprache|Sprache|Land/Region|## Kapitelbilder|Intervall|Auflösung'],
+    ['dashboard/libraries/nfo', 'Bibliotheken › NFO-Einstellungen', '', 'Speichere den Gesehen-Status in NFO-Dateien für|Bildpfade in NFO-Dateien speichern|Pfadersetzung aktivieren|Kopiere extrafanart nach extrathumbs Feld'],
+    ['dashboard/playback/transcoding', 'Wiedergabe › Transkodierung', 'transcoding umwandeln', '## Hardware und Formate|Hardwarebeschleunigung~gpu grafikkarte nvenc nvidia intel quicksync qsv amd vaapi|Kodierung im HEVC-Format zulassen~h265|Kodierung im AV1-Format erlauben|## Tone-Mapping|Wähle den zu verwendenden Tone-Mapping-Algorithmus aus~hdr sdr farben|Tone-Mapping-Bereich|Tone-Mapping-Entsättigung|Tone-Mapping-Spitze|Tone-Mapping-Parameter|## Threads und Verzeichnisse|Anzahl der Transkodierungsthreads~cpu prozessor|FFmpeg-Verzeichnis|Transkodierungspfad~ordner temp|Verzeichnis für Ausweichschriftarten|Ausweichschriftarten aktivieren~fonts|## Ton|Aktiviere Audiokodierung mit variabler Bitrate (VBR)|Audioverstärkung beim Heruntermischen~lautstärke downmix|Stereo-Downmix-Algorithmus|Audio Vorspul-Methode.|## Bildqualität|Maximale Größe der Muxing-Warteschlange|Kodierungsvoreinstellung~preset|CRF für Kodierung in H.265~hevc|CRF für Kodierung in H.264|## Deinterlacing und Untertitel|Deinterlacing-Methode|Verdoppelung der Bildfrequenz beim Deinterlacing|Echtzeit Extraktion von Untertiteln erlauben|## Drosseln und Segmente|Transkodierung drosseln|Segmente löschen|Drosseln nach|Dauer, die Segmente behalten werden'],
+    ['dashboard/playback/resume', 'Wiedergabe › Fortsetzen', 'weiterschauen', 'Minimale Prozent für Wiederaufnahme|Maximale Prozent für Wiederaufnahme~gesehen|Minimale Hörbuch-Fortsetzung in Minuten|Verbleibende Minuten des Hörbuches zum Fortsetzen|Minimale Dauer für Wiederaufnahme'],
+    ['dashboard/playback/streaming', 'Wiedergabe › Streaming', '', 'Bitratenlimit für Internet-Streaming (Mbit/s)~bandbreite'],
+    ['dashboard/playback/trickplay', 'Wiedergabe › Trickplay', 'vorschaubilder zeitleiste spulen', 'Hardware-Dekoder aktivieren~gpu|Hardwarebeschleunigte MJPEG-Enkodierung aktivieren~gpu|Nur Bilder von Schlüsselbildern erzeugen|Scanverhalten|Prozess-Priorität|Bildintervall|Breitenauflösung|Kachelbreite|Kachelhöhe|JPEG-Qualität|Qscale|FFmpeg-Threads'],
+    ['dashboard/devices', 'Geräte', 'abmelden löschen', ''],
+    ['dashboard/activity', 'Aktivitäten', 'verlauf anmeldungen', ''],
+    ['dashboard/livetv', 'Live-TV', 'fernsehen tuner sender epg', ''],
+    ['dashboard/livetv/recordings', 'Digitaler Rekorder', 'aufnehmen dvr', 'Anzahl der Tage, für die Programminformationen geladen werden sollen|Standardaufnahmepfad|Filmaufnahmepfad|Aufnahmepfad für Serien|## Standard-Aufnahmeeinstellungen|Starte wenn möglich|Stoppe wenn möglich|## Nachbearbeitung von Aufnahmen|Anwendung für die Nachbearbeitung|Kommandozeilen-Argumente für die Nachbearbeitung|## Aufzeichnung von Metadaten|Speichern der EPG-Metadaten in NFO|EPG-Bilder der Aufnahme speichern'],
+    ['dashboard/plugins', 'Plugins', 'erweiterungen installieren repositories aktualisieren', ''],
+    ['dashboard/networking', 'Netzwerk', 'internet', '## Server-Adresseinstellungen|Lokale HTTP-Portnummer|HTTPS aktivieren~ssl|Lokale HTTPS-Portnummer|Basis-URL|An lokale Netzwerkadresse binden|Lokale Netzwerke~lan|Bekannte Proxys~reverse|## HTTPS-Einstellungen|HTTPS erforderlich|Benutzerdefinierter Pfad zum SSL-Zertifikat|Passwort des Zertifikats|## Fernzugriffs-Einstellungen|Externe Verbindungen zu diesem Server zulassen~fernzugriff remote|Filter für externe IP-Adressen|Filtermodus für externe IP-Adressen|Öffentliche HTTP-Portnummer|Öffentliche HTTPS-Portnummer|## IP-Protokolle|IPv4 aktivieren|IPv6 aktivieren|## Netzwerkerkennung|Automatische Erkennung aktivieren|## Firewall- und Proxy-Einstellungen|Die selbe veröffentlichte Server-URI für internen und externen Zugriff verwenden|Veröffentlichte Server-URI'],
+    ['dashboard/keys', 'API-Schlüssel', 'key token', ''],
+    ['dashboard/backups', 'Backups', 'sicherung wiederherstellen', ''],
+    ['dashboard/logs', 'Protokoll', 'log fehler ffmpeg', 'Protokolliere eine Warnung, wenn der Server langsam antwortet|Zeit in ms, nach der eine Antwort als langsam eingestuft wird'],
+    ['dashboard/tasks', 'Geplante Aufgaben', 'wartung scannen zeitplan aufräumen', ''],
+    ['metadata', 'Metadaten-Manager', 'titel bilder bearbeiten', ''],
+    ['mypreferencesdisplay', 'Eigene Einstellungen › Anzeige', '', '## Lokalisierung|Anzeigesprache|Spracheinstellung für Datums-/Zeitangaben|## Anzeige|Anzeigemodus|Theme|Benutzerdefinierter CSS-Code|Server-Dashboard-Theme|Bildschirmschoner|Bildschirmschoner-Zeit|Photo Diashow Intervall|Schnellere Animationen|## Bibliotheken|Größe der Bibliotheksseiten|Hintergründe|Titelsongs|Titelvideos|Fehlende Folgen innerhalb von Staffeln anzeigen|## Als Nächstes|Max. Tage für \'Als Nächstes\'|## Details|Detailbanner'],
+    ['mypreferenceshome', 'Eigene Einstellungen › Startseite', '', '## Startseite|Gesehene Inhalte in \'Neueste Medien\' ausblenden|Startseitenbereich 1|## Bibliotheksreihenfolge'],
+    ['mypreferencesplayback', 'Eigene Einstellungen › Wiedergabe', '', '## Audioeinstellungen|Maximal erlaubte Audio-Kanäle|Bevorzugte Audiosprache~tonspur|Standardtonspur unabhängig von der Sprache abspielen|VBR-Audiocodierung deaktivieren|## Videoqualität|Qualität des Heimnetzwerk|Google Cast Streaming-Qualität|Maximal erlaubte Auflösung der Videotranskodierung|## Erweitert|Kinomodus~trailer|Nächste Folge automatisch abspielen~autoplay|Untertitel auf Basis des letzten Objekts auswählen|Zeige Informationen zum nächsten Video während der Wiedergabe|Sprungweite vorwärts|Sprungweite rückwärts|Vorspann Segmente~intro überspringen|Abspann Segmente~outro überspringen|## Video Erweitert|DTS zulassen (DCA)|TrueHD aktivieren|Bevorzugter transkodierter Videocodec|## Ton Erweitert|Audio Normalisierung~lautstärke'],
+    ['mypreferencessubtitles', 'Eigene Einstellungen › Untertitel', '', 'Bevorzugte Untertitelsprache|Untertitelmodus|Untertitel einbrennen|Untertitelstil|Textgröße|Schriftstärke|Schriftart|Textfarbe|Schlagschatten|Vertikale Position'],
+    ['mypreferencescontrols', 'Eigene Einstellungen › Steuerung', '', 'Gamepad aktivieren~controller']
+  ];
+  function asrFold(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss'); }
+  function asrIndex() {
+    if (ASR.index) return ASR.index;
+    ASR.index = [];
+    ASR_DATA.forEach(function (d) {
+      var sec = '';
+      // „@“: Seite eines einzelnen Benutzers, dafür gibt es keinen eigenen Eintrag (erst den Benutzer wählen)
+      if (d[2] !== '@') ASR.index.push({ page: d[0], label: d[1].split(' › ').pop(), sub: d[1].indexOf(' › ') > 0 ? d[1].split(' › ')[0] : '', words: d[2], self: true });
+      (d[3] ? d[3].split('|') : []).forEach(function (x) {
+        if (x.indexOf('## ') === 0) { sec = x.slice(3); return; }
+        var p = x.split('~');
+        ASR.index.push({ page: d[0], label: p[0], sub: d[1] + (sec ? ' › ' + sec : ''), words: p[1] || '', field: d[2] === '@' ? '' : p[0] });
+      });
+    });
+    ASR.index.forEach(function (e) { e.l = asrFold(e.label); e.w = asrFold(e.words); e.s = asrFold(e.sub); });
+    return ASR.index;
+  }
+  // Plugins stehen nur im Menü selbst: dort nachsehen
+  function asrPlugins() {
+    return Array.prototype.map.call(document.querySelectorAll('.MuiDrawer-paper a[href^="#/configurationpage"]'), function (a) {
+      var t = a.querySelector('.MuiListItemText-primary'), label = ((t || a).textContent || '').trim();
+      return { href: a.getAttribute('href'), label: label, sub: 'Plugins', l: asrFold(label), w: 'plugin', s: 'plugins', self: true };
+    });
+  }
+  function asrFind(q) {
+    var words = asrFold(q).split(/\s+/).filter(Boolean), out = [];
+    if (!words.length) return out;
+    asrIndex().concat(asrPlugins()).forEach(function (e, i) {
+      var score = 0;
+      for (var k = 0; k < words.length; k++) {
+        var w = words[k], at = e.l.indexOf(w), s;
+        if (at === 0) s = 6; else if (at > 0) s = /[a-z0-9]/.test(e.l.charAt(at - 1)) ? 3 : 5;
+        else if ((' ' + e.w).indexOf(' ' + w) >= 0) s = 3; else if (w.length > 2 && e.s.indexOf(w) >= 0) s = 1; else return;
+        score += s;
+      }
+      out.push({ e: e, n: score + (e.self ? 1 : 0), i: i });
+    });
+    out.sort(function (a, b) { return b.n - a.n || a.i - b.i; });
+    // Einträge, bei denen nur der Name der Seite passt, füllen bloß eine kurze Liste auf
+    var good = out.filter(function (o) { return o.n > words.length; });
+    if (good.length > 2) out = good;
+    return out.slice(0, 20).map(function (o) { return o.e; });
+  }
+  function asrHref(e) { return e.href || '#/' + e.page + (/^mypreferences/.test(e.page) ? '?userId=' + encodeURIComponent(userId() || '') : ''); }
+  function asrShow() {
+    var r = document.documentElement, on = !!ASR.q.trim();
+    if (r.hasAttribute('data-jdx-q') !== on) { if (on) r.setAttribute('data-jdx-q', ''); else r.removeAttribute('data-jdx-q'); }
+    ASR.box.querySelector('.jdx-as-x').hidden = !ASR.q;
+    ASR.hits = on ? asrFind(ASR.q) : []; ASR.at = 0;
+    ASR.list.textContent = '';
+    ASR.hits.forEach(function (e, i) {
+      var a = el('a', { class: 'jdx-as-hit', href: asrHref(e), role: 'option', id: 'jdx-as-' + i, tabindex: '-1' }, [el('span', { class: 'jdx-as-label', text: e.label })]);
+      if (e.sub) a.appendChild(el('span', { class: 'jdx-as-sub', text: e.sub }));
+      a.addEventListener('click', function () { asrOpen(e); });
+      ASR.list.appendChild(a);
+    });
+    if (on && !ASR.hits.length) ASR.list.appendChild(el('div', { class: 'jdx-as-none', text: 'Nichts gefunden' }));
+    asrMark();
+  }
+  function asrMark() {
+    Array.prototype.forEach.call(ASR.list.querySelectorAll('.jdx-as-hit'), function (a, i) { a.classList.toggle('is-on', i === ASR.at); a.setAttribute('aria-selected', String(i === ASR.at)); });
+    var on = ASR.list.querySelector('.is-on');
+    if (on) { ASR.input.setAttribute('aria-activedescendant', on.id); on.scrollIntoView({ block: 'nearest' }); } else ASR.input.removeAttribute('aria-activedescendant');
+  }
+  function asrClear() { ASR.q = ASR.input.value = ''; asrShow(); }
+  function asrText(e) { return asrFold(e.textContent).replace(/\s+/g, ' ').replace(/\s*[:*]\s*$/, '').trim(); }
+  // Die Seite wird erst geladen: eine Weile nach dem Feld sehen, dann aufklappen und hinspringen
+  function asrOpen(e) {
+    var run = ++ASR.jump, until = Date.now() + 8000, want = asrFold(e.field || '');
+    setTimeout(asrClear, 0);
+    if (!want) return;
+    var look = function () {
+      if (run !== ASR.jump) return;
+      var page = foldPage(), form = page === e.page && foldForm();
+      var hit = form && Array.prototype.filter.call(form.querySelectorAll('label, legend, .MuiFormLabel-root'), function (x) { return !x.closest('.hide') && asrText(x) === want; })[0];
+      if (!hit) { if (Date.now() < until) setTimeout(look, 150); return; }
+      foldSync();
+      foldHeads(form).forEach(function (h) {
+        if (h.getAttribute('data-jdx-fold') === 'closed' && foldBody(h).some(function (b) { return b.contains(hit); })) { S.admin.fold[foldKey(page, h)] = 1; save(); }
+      });
+      foldSync();
+      var box = hit.closest('.MuiFormControl-root, .inputContainer, .selectContainer, .checkboxContainer, .sectioncheckbox') || hit;
+      box.scrollIntoView({ block: 'center' });
+      box.classList.remove('jdx-as-found'); void box.offsetWidth; box.classList.add('jdx-as-found');
+      setTimeout(function () { box.classList.remove('jdx-as-found'); }, 2600);
+    };
+    setTimeout(look, 60);
+  }
+  function adminSearch() {
+    var first = document.querySelector('body.dashboardDocument .MuiDrawer-paper .MuiList-root[aria-labelledby="server-subheader"]');
+    if (!first) return;
+    if (!ASR.box) {
+      ASR.input = el('input', { type: 'text', class: 'jdx-as-input', placeholder: 'Einstellung suchen', 'aria-label': 'Einstellung suchen', role: 'combobox', 'aria-controls': 'jdx-as-list', 'aria-expanded': 'true', autocomplete: 'off', spellcheck: 'false' });
+      ASR.list = el('div', { class: 'jdx-as-list', id: 'jdx-as-list', role: 'listbox' });
+      var x = el('button', { type: 'button', class: 'jdx-as-x', 'aria-label': 'Suche leeren' }, [icon('close')]);
+      ASR.box = el('div', { class: 'jdx-as' }, [el('div', { class: 'jdx-as-field' }, [icon('search'), ASR.input, x]), ASR.list]);
+      ASR.input.addEventListener('input', function () { ASR.q = ASR.input.value; asrShow(); });
+      x.addEventListener('click', function () { asrClear(); ASR.input.focus(); });
+      ASR.input.addEventListener('keydown', function (e) {
+        var n = ASR.hits.length;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (n) { ASR.at = (ASR.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; asrMark(); } }
+        else if (e.key === 'Enter') { var on = ASR.list.querySelector('.is-on'); e.preventDefault(); if (on) on.click(); }
+        else if (e.key === 'Escape' && ASR.q) { e.preventDefault(); asrClear(); }
+        else if (e.key === 'Escape' || e.key === 'Tab') return;
+        e.stopPropagation();
+      });
+      // in schmalen Fenstern schließt Jellyfin das Menü bei jedem Klick darin: nur ein Treffer darf das
+      ASR.box.addEventListener('click', function (e) { if (!e.target.closest('.jdx-as-hit')) e.stopPropagation(); });
+      asrShow();
+    }
+    if (first.previousElementSibling !== ASR.box) first.parentElement.insertBefore(ASR.box, first);
+  }
 
   var updateAsked = false, winAsked = false;
   // angemeldeten Nutzer merken (für isAdmin); bei Nutzerwechsel neu laden

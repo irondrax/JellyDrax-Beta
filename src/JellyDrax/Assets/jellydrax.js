@@ -137,7 +137,10 @@
       layout: 'rows'   // Design Kacheln: 'rows' = Posterreihen, 'list' = farbige Rangliste (andere Designs: immer Rangliste)
     },
     stats: { enabled: true },   // Statistik der Woche: messen und anzeigen
-    admin: { closed: ['livetv', 'plugins'] },   // zugeklappte Gruppen im Menü des Adminbereichs (server, devices, livetv, plugins, advanced)
+    admin: {
+      closed: ['livetv', 'plugins'],   // zugeklappte Gruppen im Menü des Adminbereichs (server, devices, livetv, plugins, advanced)
+      fold: {}                         // auf langen Seiten von Hand umgestellte Abschnitte: { 'Seite|Überschrift': 1 (offen) oder 0 }
+    },
     home: {
       blocks: false,
       compact: true,       // Kompakt-Modus (Vorgabe ab 2.20.0-beta.31): kleinere Karten und Überschriften, engere Abstände
@@ -5608,6 +5611,7 @@
     refreshNextMovie();
     refreshAdmin();
     adminMenu();
+    foldSync();
     if (!updateAsked && FEATURES.updates) { updateAsked = true; hostPost({ jdx: 'update-get' }); }
     if (FEATURES.frameless) {
       if (!winAsked) { winAsked = true; hostPost({ jdx: 'win', action: 'get' }); }
@@ -5636,6 +5640,89 @@
   }
   document.addEventListener('click', adminToggle, true);
   document.addEventListener('keydown', adminToggle, true);
+
+  // ---- Lange Seiten im Adminbereich und in den eigenen Einstellungen: ab drei Abschnitten lassen sie sich über ihre Überschrift
+  // auf- und zuklappen, zu Beginn ist nur der erste offen. Ein Abschnitt reicht bis zur nächsten Überschrift oder zum Speichern.
+  // Die Felder bleiben dabei im Formular, es wird also immer alles gespeichert.
+  var FOLD_MIN = 3;
+  // „Transkodierung“ hat von Haus aus keine Abschnitte: Überschrift und das Feld, vor dem sie steht (das erste vorhandene zählt)
+  var FOLD_TRANS = [
+    ['Hardware und Formate', ['HardwareAccelerationType']],
+    ['Tone-Mapping', ['EnableVppTonemapping', 'EnableVideoToolboxTonemapping', 'EnableTonemapping', 'TonemappingAlgorithm']],
+    ['Threads und Verzeichnisse', ['EncodingThreadCount']],
+    ['Ton', ['EnableAudioVbr']],
+    ['Bildqualität', ['MaxMuxingQueueSize']],
+    ['Deinterlacing und Untertitel', ['DeinterlaceMethod']],
+    ['Drosseln und Segmente', ['EnableThrottling']]
+  ];
+  function foldPage() { var m = /^#\/((?:dashboard\/|mypreferences)[^?]*)/.exec(location.hash || ''); return m ? m[1].replace(/\/[0-9a-f-]{32,36}(?=\/|$)/ig, '') : ''; }
+  function foldTrans(form) {
+    FOLD_TRANS.forEach(function (g) {
+      var at = null, h = form.querySelector('.jdx-fold-own[data-t="' + g[0] + '"]');
+      var f = form.querySelector(g[1].map(function (n) { return '[name="' + n + '"]'; }).join(','));
+      for (at = f; at && at.parentElement && at.parentElement.parentElement !== form;) at = at.parentElement;
+      if (!at || !at.parentElement) { if (h) h.remove(); return; }
+      if (!h) h = el('h2', { class: 'jdx-fold-own MuiTypography-root MuiTypography-h2', 'data-t': g[0], text: g[0] });
+      if (at.previousElementSibling !== h) at.parentElement.insertBefore(h, at);
+    });
+  }
+  function foldBody(h) {
+    var out = [], e = h.nextElementSibling;
+    while (e && !e.matches('h1, h2, [type="submit"], .button-submit') && !e.querySelector('[type="submit"], .button-submit')) { out.push(e); e = e.nextElementSibling; }
+    return out;
+  }
+  function foldHeads(form) {
+    return Array.prototype.filter.call(form.querySelectorAll('h2'), function (h) { return !h.closest('.sectionTitleContainer, [role="dialog"]') && foldBody(h).length; });
+  }
+  function foldKey(page, h) { return page + '|' + (h.textContent || '').trim(); }
+  function foldForm() {
+    return Array.prototype.filter.call(document.querySelectorAll('body.dashboardDocument main form, .userPreferencesPage form'), function (f) { return f.offsetWidth > 0; })[0];
+  }
+  function foldSync() {
+    var page = foldPage(), form = page && foldForm();
+    if (!form) return;
+    if (page === 'dashboard/playback/transcoding') foldTrans(form);
+    var heads = foldHeads(form), all = form.querySelector('.jdx-fold-all'), shut = 0;
+    // manche Abschnitte blendet Jellyfin aus oder erst später ein: sie zählen nicht mit, bekommen ihren Zustand aber gleich
+    var seen = heads.filter(function (h) { return h.offsetWidth > 0; });
+    if (seen.length < FOLD_MIN) return;
+    heads.forEach(function (h) {
+      var v = S.admin.fold[foldKey(page, h)], open = v === undefined ? h === seen[0] : !!v, s = open ? 'open' : 'closed';
+      if (!open && h.offsetWidth > 0) shut++;
+      if (h.getAttribute('data-jdx-fold') !== s) {
+        h.setAttribute('data-jdx-fold', s); h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0'); h.setAttribute('aria-expanded', String(open));
+      }
+      foldBody(h).forEach(function (e) { if (e.hasAttribute('data-jdx-off') === open) { if (open) e.removeAttribute('data-jdx-off'); else e.setAttribute('data-jdx-off', ''); } });
+    });
+    // „Alle aufklappen“ über dem ersten Abschnitt
+    var f = seen[0], first = f.parentElement.firstElementChild === f ? f.parentElement : f, label = shut ? 'Alle aufklappen' : 'Alle zuklappen';
+    if (!all) all = el('button', { type: 'button', class: 'jdx-fold-all' });
+    if (all.textContent !== label) all.textContent = label;
+    if (all.nextElementSibling !== first) first.parentElement.insertBefore(all, first);
+  }
+  function foldClick(e) {
+    var t = e.target.closest ? e.target : null, h = t && t.closest('[data-jdx-fold]'), all = t && t.closest('.jdx-fold-all'), page = foldPage();
+    if (!page || (!h && !all) || (h && t !== h && t.closest('a, button, input'))) return;
+    if (e.type === 'keydown' && (all || (e.key !== 'Enter' && e.key !== ' '))) return;   // der Knopf löst selbst einen Klick aus
+    e.preventDefault(); e.stopPropagation();
+    if (h) S.admin.fold[foldKey(page, h)] = h.getAttribute('data-jdx-fold') === 'open' ? 0 : 1;
+    else {
+      var heads = foldHeads(all.closest('form')), open = heads.some(function (x) { return x.getAttribute('data-jdx-fold') !== 'open'; });
+      heads.forEach(function (x) { S.admin.fold[foldKey(page, x)] = open ? 1 : 0; });
+    }
+    save(); foldSync();
+  }
+  document.addEventListener('click', foldClick, true);
+  document.addEventListener('keydown', foldClick, true);
+  // Ungültige Eingabe in einem zugeklappten Abschnitt: aufklappen, sonst ließe sich ohne Hinweis nicht speichern
+  document.addEventListener('invalid', function (e) {
+    var page = foldPage(), form = page && e.target.closest && e.target.closest('form');
+    if (!form || !e.target.closest('[data-jdx-off]')) return;
+    foldHeads(form).forEach(function (h) {
+      if (foldBody(h).some(function (b) { return b.contains(e.target); })) S.admin.fold[foldKey(page, h)] = 1;
+    });
+    save(); foldSync();
+  }, true);
 
   var updateAsked = false, winAsked = false;
   // angemeldeten Nutzer merken (für isAdmin); bei Nutzerwechsel neu laden

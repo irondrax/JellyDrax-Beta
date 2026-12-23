@@ -6138,6 +6138,7 @@ html.jdx.jdx-fade body.dashboardDocument main .MuiToggleButton-root { margin: 0 
 html.jdx.jdx-fade body.dashboardDocument main .MuiToggleButton-root.Mui-selected { color: #10151d !important; background: #fff !important; }
 html.jdx.jdx-fade body.dashboardDocument main form .MuiButton-contained[type="submit"] { align-self: flex-start; min-width: 200px; }
 html.jdx.jdx-fade body.dashboardDocument main .button-submit.block { width: auto; min-width: 200px; }
+html.jdx.jdx-fade body.dashboardDocument main .editUserProfileForm :is(.button-submit, .button-cancel).block { display: inline-flex; width: auto; min-width: 180px; margin: 18px 10px 0 0; }
 html.jdx.jdx-fade body.dashboardDocument main .MuiPaper-root:not(.MuiAlert-root, .MuiPaper-root .MuiPaper-root) { border: 0; border-radius: var(--fd-r) !important; box-shadow: none !important; background: linear-gradient(100deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035) 60%, rgba(255, 255, 255, 0)) !important; }
 html.jdx.jdx-fade body.dashboardDocument main .MuiPaper-root:not(.MuiAlert-root):is(:has(.MuiTable-root), :has(> .MuiCardActionArea-root), :has(> .MuiCardMedia-root)) { background: none !important; }
 html.jdx.jdx-fade body.dashboardDocument main .MuiPaper-root :is(.MuiPaper-root:not(.MuiAlert-root), .MuiToolbar-root, .MuiTableContainer-root, .MuiTable-root, .MuiTableHead-root, .MuiTableRow-root, .MuiTableCell-root, .MuiTableFooter-root, .MuiBox-root) { background: transparent !important; box-shadow: none !important; }
@@ -6204,7 +6205,7 @@ html.jdx.jdx-fade .userPreferencesPage .listItemBody { padding: 0 !important; }
 html.jdx.jdx-fade .userPreferencesPage .listItemBodyText { font-size: 1rem; font-weight: 600; }
 /* Formulare: zwei Spalten, solange Platz ist */
 @media (min-width: 1181px) {
-  html.jdx.jdx-fade .userPreferencesPage form :is(.verticalSection, form > .MuiStack-root > .MuiStack-root) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 40px; align-items: start; margin: 0 0 34px; }
+  html.jdx.jdx-fade .userPreferencesPage form :is(.verticalSection:not(.hide), form > .MuiStack-root > .MuiStack-root) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 40px; align-items: start; margin: 0 0 34px; }
   html.jdx.jdx-fade .userPreferencesPage form :is(.verticalSection, form > .MuiStack-root > .MuiStack-root) > * { margin: 0 !important; }
   html.jdx.jdx-fade .userPreferencesPage form :is(.verticalSection, form > .MuiStack-root > .MuiStack-root) > :is(h1, h2, h3, .sectionTitle, .sectionTitleContainer) { grid-column: 1 / -1; }
 }
@@ -6391,3 +6392,23 @@ html.jdx.jdx-kachel #jdx-stats .jdx-st-dot { border-radius: 0; }
   html.jdx.jdx-kachel #jdx-stats .jdx-st-title { grid-row: 1 / span 2; }
   html.jdx.jdx-kachel #jdx-stats .jdx-st-genres { grid-column: 2 / -1; grid-row: 2; }
 }
+
+/* Lange Seiten: Abschnitte über ihre Überschrift auf- und zuklappen */
+html.jdx [data-jdx-off] { display: none !important; }
+html.jdx [data-jdx-fold]:not(#jdx-x) {
+  box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; margin-bottom: 0 !important; padding: 8px 14px 8px 16px !important;
+  border-radius: min(var(--jdx-radius, 12px), 12px); font-size: 1.08rem !important; text-align: left; cursor: pointer; -webkit-user-select: none; user-select: none; background: rgba(var(--jdx-text-rgb), 0.07); transition: background-color 0.15s ease;
+}
+html.jdx [data-jdx-fold]:not(#jdx-x):hover { background: rgba(var(--jdx-text-rgb), 0.14); }
+html.jdx [data-jdx-fold]:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+html.jdx [data-jdx-fold]:not(#jdx-x)::after { content: "expand_more"; display: block !important; flex: 0 0 auto; font: normal 24px/1 "Material Icons"; -webkit-font-feature-settings: "liga"; font-feature-settings: "liga"; transition: transform 0.2s ease; }
+html.jdx [data-jdx-fold="closed"]:not(#jdx-x)::after { transform: rotate(-90deg); }
+html.jdx .jdx-fold-all { align-self: flex-end; display: block; width: max-content; margin: 0 0 8px auto; padding: 7px 14px; border: 0; border-radius: 999px; font: 600 0.88rem/1.2 var(--jdx-font); color: var(--jdx-muted); background: none; cursor: pointer; }
+html.jdx h1 + .jdx-fold-all { margin: -32px 0 -8px auto !important; }   /* neben dem Seitentitel */
+html.jdx .jdx-fold-all + .MuiStack-root { margin-top: 24px !important; }
+html.jdx form > .MuiStack-root > .MuiStack-root:has(> [data-jdx-fold="closed"]) + .MuiStack-root:has(> [data-jdx-fold]) { margin-top: 8px !important; }
+html.jdx form > .MuiStack-root > [data-jdx-fold="closed"] ~ [data-jdx-fold]:not(#jdx-x) { margin-top: 8px !important; }
+html.jdx .jdx-fold-all:is(:hover, :focus-visible) { color: var(--jdx-text); background: rgba(var(--jdx-text-rgb), 0.1); }
+html.jdx.jdx-kachel :is(.jdx-fold-all, [data-jdx-fold]):not(#jdx-x) { border-radius: 0; }
+html.jdx.jdx-fade [data-jdx-fold]:not(#jdx-x) { border-radius: var(--fd-ri); background: var(--fd-row); }
+html.jdx.jdx-fade [data-jdx-fold]:not(#jdx-x):hover { background: var(--fd-row-on); }

@@ -137,6 +137,7 @@
       layout: 'rows'   // Design Kacheln: 'rows' = Posterreihen, 'list' = farbige Rangliste (andere Designs: immer Rangliste)
     },
     stats: { enabled: true },   // Statistik der Woche: messen und anzeigen
+    admin: { closed: ['livetv', 'plugins'] },   // zugeklappte Gruppen im Menü des Adminbereichs (server, devices, livetv, plugins, advanced)
     home: {
       blocks: false,
       compact: true,       // Kompakt-Modus (Vorgabe ab 2.20.0-beta.31): kleinere Karten und Überschriften, engere Abstände
@@ -5606,12 +5607,36 @@
     if (S.player.theme && document.querySelector('.videoOsdBottom .buttons')) schedulePlayerLayout();
     refreshNextMovie();
     refreshAdmin();
+    adminMenu();
     if (!updateAsked && FEATURES.updates) { updateAsked = true; hostPost({ jdx: 'update-get' }); }
     if (FEATURES.frameless) {
       if (!winAsked) { winAsked = true; hostPost({ jdx: 'win', action: 'get' }); }
       ensureWindowControls();
     }
   }
+  // ---- Adminbereich: Gruppen im Menü links auf- und zuklappen (Klick auf die Überschrift). Der Zustand steht am <html>, weil
+  // Jellyfin die Listen beim Seitenwechsel neu aufbaut; ausgeblendet wird im CSS. Die geöffnete Seite bleibt immer sichtbar.
+  var ADM_HEAD = 'body.dashboardDocument .MuiDrawer-paper .MuiListSubheader-root[id$="-subheader"]';
+  function adminMenu() {
+    var closed = S.admin.closed.join(' '), r = document.documentElement;
+    if (r.getAttribute('data-jdx-adm') !== closed) r.setAttribute('data-jdx-adm', closed);
+    document.querySelectorAll(ADM_HEAD).forEach(function (h) {
+      var open = String(S.admin.closed.indexOf(h.id.replace('-subheader', '')) < 0);
+      if (h.getAttribute('aria-expanded') === open) return;
+      h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0'); h.setAttribute('aria-expanded', open);
+    });
+  }
+  function adminToggle(e) {
+    var h = e.target.closest && e.target.closest(ADM_HEAD);
+    if (!h || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); e.stopPropagation();
+    var id = h.id.replace('-subheader', ''), at = S.admin.closed.indexOf(id);
+    if (at < 0) S.admin.closed.push(id); else S.admin.closed.splice(at, 1);
+    save(); adminMenu();
+  }
+  document.addEventListener('click', adminToggle, true);
+  document.addEventListener('keydown', adminToggle, true);
+
   var updateAsked = false, winAsked = false;
   // angemeldeten Nutzer merken (für isAdmin); bei Nutzerwechsel neu laden
   var ADMIN = { uid: null, user: null };

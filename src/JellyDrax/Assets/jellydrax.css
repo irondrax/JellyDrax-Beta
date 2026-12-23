@@ -6229,6 +6229,19 @@ html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .cardOverlayContainer { t
 html.jdx.jdx-fade :is(.jdx-btn, .emby-scrollbuttons-button, .jdx-genre-arrows button):is(:hover, :active) { transform: none !important; }
 /* Ende Design „Fade“ */
 
+/* ---- Adminbereich, alle Designs: Gruppen im Menü lassen sich über ihre Überschrift zuklappen. Von einer geschlossenen Gruppe
+   bleibt nur der Eintrag der gerade geöffneten Seite stehen ---- */
+html.jdx body.dashboardDocument .MuiDrawer-paper .MuiListSubheader-root[aria-expanded] { display: flex; align-items: center; justify-content: space-between; padding-right: 22px; cursor: pointer; -webkit-user-select: none; user-select: none; }
+html.jdx body.dashboardDocument .MuiDrawer-paper .MuiListSubheader-root[aria-expanded]::after { content: "expand_more"; flex: 0 0 auto; font: normal 20px/1 "Material Icons"; -webkit-font-feature-settings: "liga"; font-feature-settings: "liga"; transition: transform 0.2s ease; }
+html.jdx body.dashboardDocument .MuiDrawer-paper .MuiListSubheader-root[aria-expanded="false"]::after { transform: rotate(-90deg); }
+html.jdx body.dashboardDocument .MuiDrawer-paper .MuiListSubheader-root[aria-expanded]:hover { color: var(--jdx-text) !important; }
+html.jdx body.dashboardDocument .MuiDrawer-paper .MuiListSubheader-root[aria-expanded]:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 10px; }
+html.jdx[data-jdx-adm~="server"] .MuiDrawer-paper .MuiList-root[aria-labelledby="server-subheader"] > :not(.MuiListSubheader-root, .Mui-selected, :has(.Mui-selected)),
+html.jdx[data-jdx-adm~="devices"] .MuiDrawer-paper .MuiList-root[aria-labelledby="devices-subheader"] > :not(.MuiListSubheader-root, .Mui-selected, :has(.Mui-selected)),
+html.jdx[data-jdx-adm~="livetv"] .MuiDrawer-paper .MuiList-root[aria-labelledby="livetv-subheader"] > :not(.MuiListSubheader-root, .Mui-selected, :has(.Mui-selected)),
+html.jdx[data-jdx-adm~="plugins"] .MuiDrawer-paper .MuiList-root[aria-labelledby="plugins-subheader"] > :not(.MuiListSubheader-root, .Mui-selected, :has(.Mui-selected)),
+html.jdx[data-jdx-adm~="advanced"] .MuiDrawer-paper .MuiList-root[aria-labelledby="advanced-subheader"] > :not(.MuiListSubheader-root, .Mui-selected, :has(.Mui-selected)) { display: none !important; }
+
 /* ==========================================================================================================
    Statistik der Woche (#jdx-stats): Stunden, Genres, Tage in Folge. Platz und Form setzt das Skript (data-mode):
    tall = Flix, hochkant rechts neben „Weiterschauen“ · side = Fade, rechts neben der Media Bar · band = Kacheln, Band aus

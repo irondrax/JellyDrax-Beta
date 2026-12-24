@@ -74,7 +74,7 @@
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60vw 60vh at 22% 12%, #232a45 0, transparent 70%), radial-gradient(55vw 60vh at 78% 24%, #33233c 0, transparent 70%), radial-gradient(60vw 60vh at 62% 96%, #33261f 0, transparent 70%), linear-gradient(#0c0d14, #0c0d14)',
-      // mood: Farbe, die über das weichgezeichnete Bild gelegt wird, wie dicht (oben, unten) und wie bunt es bleibt
+      // mood: Farbe, die über das weichgezeichnete Bild gelegt wird, wie dicht (oben, unten), wie bunt es bleibt; max: hellste Stelle (sonst 82)
       mood: { rgb: '12, 13, 20', top: 0.5, bottom: 0.7, sat: 1 },
       bg: '#0c0d14', surface: '#1a1c26', surface2: '#272a37', text: '#ffffff', muted: '#c0c8d2', accent: '#ffffff', accent2: '#dfe6ee' },
     // echtes Schwarz (OLED), oben nur ein Hauch der Farben des Titels
@@ -82,7 +82,7 @@
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60vw 60vh at 22% 0%, #16161c 0, transparent 70%), linear-gradient(#000, #000)',
-      mood: { rgb: '0, 0, 0', top: 0.67, bottom: 1, sat: 0.95 },
+      mood: { rgb: '0, 0, 0', top: 0.67, bottom: 1, sat: 0.95, max: 70 },
       bg: '#000000', surface: '#0e0e10', surface2: '#1a1a1d', text: '#ffffff', muted: '#b4b4ba', accent: '#ffffff', accent2: '#d4d4d8' },
     // neutrales Dunkelgrau, die Farben des Titels stark gedämpft
     fadegraphite: { name: 'Fade Graphit', design: 'fade', variantName: 'Graphit', fade: true,
@@ -181,7 +181,8 @@
       thumb: 3,            // Größe der Miniaturen (Querformat), ebenso
       lib: 3,              // Größe der Karten in den Bibliotheken
       libs: {},            // eigene Größe einzelner Bibliotheken: { ID: 1 bis 5 }, 0 oder fehlt = wie lib
-      side: true           // Leiste links ausgeklappt (mit Namen)
+      side: true,          // Leiste links ausgeklappt (mit Namen)
+      glow: 50             // wie stark der Filmhintergrund durchscheint: 0 (gar nicht) bis 100 %; 50 = Werte unter mood bei den Themes
     },
     hideFirstTitle: true,
     centerLibraries: true,
@@ -601,7 +602,7 @@
   // allen anderen Seiten bleibt der letzte stehen. Gezeichnet wird einmal in eine winzige Leinwand, die der Browser nur noch groß zieht –
   // kein CSS-Weichzeichner, der bei jedem Scrollen neu gerechnet würde.
   // Helligkeit und Sättigung werden angeglichen: Ein knallgelbes Poster färbt sonst die ganze Seite, ein dunkles gar nicht.
-  var MOOD = { el: null, front: 0, url: '', theme: '' };
+  var MOOD = { el: null, front: 0, url: '', theme: '', glow: null, img: null };
   function moodSmall(url) {
     if (!url) return '';
     // Adresse eines Jellyfin-Bildes auf wenige Pixel Breite umstellen (der Server verkleinert es)
@@ -616,10 +617,13 @@
   function moodLayer() {
     if (MOOD.el && MOOD.el.isConnected) return MOOD.el;
     MOOD.el = el('div', { id: 'jdx-mood', 'aria-hidden': 'true' }, [el('canvas', { width: 64, height: 36 }), el('canvas', { width: 64, height: 36 })]);
-    MOOD.url = '';
+    MOOD.url = ''; MOOD.glow = MOOD.img = null;
     document.body.insertBefore(MOOD.el, document.body.firstChild);
     return MOOD.el;
   }
+  // Regler „Filmhintergrund“: Deckkraft a gilt bei 50 %, darunter bis ganz deckend, darüber bis auf 40 % davon
+  function moodGlow() { var v = +S.fade.glow; return isNaN(v) ? 50 : Math.max(0, Math.min(100, v)); }
+  function moodAlpha(a) { var v = moodGlow() / 50; return (v <= 1 ? 1 - (1 - a) * v : a * (1 - 0.6 * (v - 1))).toFixed(3); }
   function moodDraw(cv, img) {
     var c = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height;
     var k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
@@ -641,18 +645,19 @@
     c.filter = 'blur(6px) brightness(' + bright.toFixed(2) + ') saturate(' + (sat * tone.sat).toFixed(2) + ')';
     c.drawImage(img, (W - w * 1.35) / 2, (H - h * 1.35) / 2, w * 1.35, h * 1.35);
     c.filter = 'none';
-    // sehr helle Stellen dämpfen, damit graue Schrift darüber lesbar bleibt; kräftige Farben bleiben unberührt
+    var g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(' + tone.rgb + ', ' + moodAlpha(tone.top) + ')'); g.addColorStop(1, 'rgba(' + tone.rgb + ', ' + moodAlpha(tone.bottom) + ')');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // sehr helle Stellen dämpfen (y: empfundene Helligkeit, höchstens max), damit graue Schrift bei jeder Reglerstellung lesbar bleibt
+    var max = tone.max || 82, knee = max * 0.68;
     try {
       var px = c.getImageData(0, 0, W, H), p = px.data;
       for (var j = 0; j < p.length; j += 4) {
-        var y = 0.3 * p[j] + 0.59 * p[j + 1] + 0.11 * p[j + 2];
-        if (y > 125) { var f = (125 + (y - 125) * 0.25) / y; p[j] *= f; p[j + 1] *= f; p[j + 2] *= f; }
+        var y = Math.pow(0.2126 * Math.pow(p[j], 2.2) + 0.7152 * Math.pow(p[j + 1], 2.2) + 0.0722 * Math.pow(p[j + 2], 2.2), 1 / 2.2);
+        if (y > knee) { var f = (knee + (max - knee) * (1 - Math.exp((knee - y) / (max - knee)))) / y; p[j] *= f; p[j + 1] *= f; p[j + 2] *= f; }
       }
       c.putImageData(px, 0, 0);
     } catch (e) { /* Bild von fremder Adresse */ }
-    var g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(' + tone.rgb + ', ' + tone.top + ')'); g.addColorStop(1, 'rgba(' + tone.rgb + ', ' + tone.bottom + ')');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
   function moodShow(url) {
     url = moodSmall(url);
@@ -664,6 +669,7 @@
       if (MOOD.url !== url || !isFade()) return;
       var layers = box.querySelectorAll('canvas'), next = layers[1 - MOOD.front];
       try { moodDraw(next, img); } catch (e) { return; }
+      MOOD.img = img;
       next.classList.add('is-on'); layers[MOOD.front].classList.remove('is-on');
       MOOD.front = 1 - MOOD.front;
     };
@@ -682,9 +688,15 @@
     return card ? cardPicture(card.closest('.card')) : '';
   }
   function moodRefresh() {
-    if (!isFade()) { if (MOOD.el) { MOOD.el.remove(); MOOD.el = null; MOOD.url = ''; } return; }
+    if (!isFade()) { if (MOOD.el) { MOOD.el.remove(); MOOD.el = MOOD.img = null; MOOD.url = ''; } return; }
     if (document.documentElement.classList.contains('transparentDocument')) return;   // Videoplayer
     moodLayer();
+    var glow = moodGlow();
+    if (MOOD.glow !== glow) {   // Regler bewegt: das gezeigte Bild sofort neu tönen, ohne Überblenden
+      MOOD.glow = glow;
+      MOOD.el.style.setProperty('--fd-rail-k', glow > 50 ? 1.5 - glow / 100 : 1);
+      if (MOOD.img) try { moodDraw(MOOD.el.querySelectorAll('canvas')[MOOD.front], MOOD.img); } catch (e) { /* bleibt beim alten Ton */ }
+    }
     var last = MOOD.url;
     if (MOOD.theme !== S.theme) { MOOD.theme = S.theme; MOOD.url = ''; if (last) { moodShow(last); return; } }   // andere Farbvariante: dasselbe Bild neu tönen
     moodShow(moodBase());
@@ -4978,6 +4990,18 @@
     return el('div', { class: 'jdx-range' }, [input, out]);
   }
 
+  // Regler „Filmhintergrund“: beim Bewegen tritt das Fenster zurück (jdx-peek), damit die Wirkung zu sehen ist
+  function glowRow() {
+    var n = row('Filmhintergrund', 'Wie stark Bild und Farben des Titels überall in Fade durchscheinen. 0 % zeigt nur die Farbe der Variante, 50 % ist die Vorgabe.', rangeCtl('fade.glow', 0, 100, 5, function (v) { return v + ' %'; }));
+    var input = n.querySelector('input'), timer;
+    var root = function () { return document.getElementById('jdx-settings'); };
+    var end = function () { clearTimeout(timer); timer = setTimeout(function () { if (root()) root().classList.remove('jdx-peek'); }, 700); };
+    n.classList.add('jdx-row-peek');
+    input.addEventListener('input', function () { clearTimeout(timer); if (root()) root().classList.add('jdx-peek'); });
+    ['change', 'pointerup', 'pointercancel', 'blur'].forEach(function (t) { input.addEventListener(t, end); });
+    return n;
+  }
+
   function tiles(path, options, sketch, onChange) {
     var wrap = el('div', { class: 'jdx-tiles' });
     options.forEach(function (o) {
@@ -5297,6 +5321,7 @@
     var t = THEMES[S.theme];
     if (!t) return;
     if (S.designState) delete S.designState[designOf(S.theme)];
+    if (t.fade) S.fade.glow = 50;
     applyThemePreset(t);
     themeApplied(t);
   }
@@ -5390,6 +5415,7 @@
       if (!ktFixed) add(row('Stärke der Struktur', null, rangeCtl('textureStrength', 5, 100, 5, function (v) { return v + ' %'; })));
       if (!ktFixed) add(row('Eckenradius', 'Karten, Schaltflächen und Dialoge', rangeCtl('radius', 0, 24, 1, px)));
       if (fadeOn) {
+        add(glowRow());
         add(row('Leiste links ausgeklappt', 'Zeigt neben den Symbolen die Namen. Umschalten geht auch mit dem Pfeil unten in der Leiste; in schmalen Fenstern bleibt sie eingeklappt.', toggleCtl('fade.side')));
         add(row('Poster klappt auf', 'Beim Überfahren wird das Poster in den Reihen der Startseite zum Breitbild. Die Karten daneben rücken dabei zur Seite.', toggleCtl('fade.expand')));
       }

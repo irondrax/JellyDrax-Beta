@@ -5480,7 +5480,7 @@ html.jdx.jdx-fade.jdx-side.jdx-side-open { --fd-side: 208px; }
 #jdx-mood canvas.is-on { opacity: 1; }
 html.jdx.jdx-reduce-motion #jdx-mood canvas { transition: none; }
 /* hinter der Leiste links wird der Grund dunkler und läuft ohne Kante in den Inhalt aus */
-html.jdx.jdx-side #jdx-mood::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--fd-side) + 130px); background: linear-gradient(90deg, rgba(var(--fd-rail, 4, 5, 9), 0.72), rgba(var(--fd-rail, 4, 5, 9), 0.5) 45%, transparent); }
+html.jdx.jdx-side #jdx-mood::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--fd-side) + 130px); background: linear-gradient(90deg, rgba(var(--fd-rail, 4, 5, 9), calc(0.72 * var(--fd-rail-k, 1))), rgba(var(--fd-rail, 4, 5, 9), calc(0.5 * var(--fd-rail-k, 1))) 45%, transparent); }
 html.transparentDocument #jdx-mood { display: none; }
 html.jdx.jdx-fade:not(.transparentDocument) { background: radial-gradient(90% 80% at 18% 0%, var(--fd-tint1), transparent 70%), radial-gradient(80% 70% at 88% 100%, var(--fd-tint2), transparent 70%), var(--jdx-bg, #0c0d14) fixed !important; }
 html.jdx.jdx-fade:not(.transparentDocument) :is(body, #reactRoot, .backgroundContainer, .skinBody, .mainAnimatedPages) { background: transparent !important; }
@@ -6143,6 +6143,10 @@ html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .starRatingContainer .sta
 html.jdx.jdx-fade #jdx-settings .jdx-panel { background: rgba(var(--fd-panel), 0.86); box-shadow: var(--fd-edge), 0 30px 80px -30px #000; }
 html.jdx.jdx-fade #jdx-settings nav button.is-active { color: var(--fd-on, #10151d); background: var(--fd-acc, #fff); }
 html.jdx.jdx-fade #jdx-settings .jdx-switch input:checked + span { background: var(--jdx-played); }
+/* Regler „Filmhintergrund“: solange er bewegt wird, ist nur seine Zeile zu sehen, dahinter die App mit dem neuen Wert */
+html.jdx.jdx-fade #jdx-settings.jdx-peek { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.jdx.jdx-fade #jdx-settings.jdx-peek .jdx-panel { visibility: hidden; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.jdx.jdx-fade #jdx-settings.jdx-peek .jdx-row-peek { visibility: visible; background: rgb(var(--fd-panel)); }
 html.jdx.jdx-fade #jdx-settings .jdx-switch input:checked + span::after { background: #fff; }
 
 /* ---- Profil, Einstellungen und Adminbereich: keine Kästen. Zeilen haben einen Schimmer, der nach rechts ausläuft (wie die

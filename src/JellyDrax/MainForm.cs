@@ -234,6 +234,7 @@ public sealed class MainForm : Form
 
     private void OnContentLoading(object? sender, CoreWebView2ContentLoadingEventArgs e)
     {
+        EndPageMenu();
         // Das Dokument des Servers kommt an: Erreichbarkeitsprüfung wird nicht mehr gebraucht
         if (e.NavigationId != _serverNavId) return;
         _serverNavId = 0;
@@ -632,14 +633,35 @@ public sealed class MainForm : Form
 
     private async void OnContextMenuRequested(object? sender, CoreWebView2ContextMenuRequestedEventArgs e)
     {
+        EndPageMenu();
+        if (_core == null) return;
         var t = e.ContextMenuTarget;
-        if (_core == null || t.Kind != CoreWebView2ContextMenuTargetKind.Page
-            || t.HasSelection || t.HasLinkUri || t.IsEditable || t.HasSourceUri) return;
+        bool blank = t.Kind == CoreWebView2ContextMenuTargetKind.Page
+            && !t.HasSelection && !t.HasLinkUri && !t.IsEditable && !t.HasSourceUri;
+        if (!blank && _onLocalPage) return;
 
         var deferral = e.GetDeferral();
+        bool pending = false;
         try
         {
+            bool admin = false, own = false;
+            if (!_onLocalPage)
+            {
+                try
+                {
+                    var state = JsonNode.Parse(await _core.ExecuteScriptAsync("window.JellyDrax && window.JellyDrax.menuState ? window.JellyDrax.menuState() : null"));
+                    admin = (bool?)state?["admin"] ?? false;
+                    own = (bool?)state?["own"] ?? false;
+                }
+                catch (Exception ex) { Debug.WriteLine(ex); }
+            }
             var items = e.MenuItems;
+            var actions = new Dictionary<int, Action>();
+            if (!blank)
+            {
+                if (own) pending = ShowPageMenu(e, deferral, items, actions);
+                return;
+            }
             for (int i = items.Count - 1; i >= 0; i--)
                 if (IsHiddenMenuItem(items[i])) items.RemoveAt(i);
             // doppelte, führende und abschließende Trennlinien entfernen
@@ -654,27 +676,30 @@ public sealed class MainForm : Form
             var added = new List<CoreWebView2ContextMenuItem>();
             var shot = env.CreateContextMenuItem("Screenshot", null, CoreWebView2ContextMenuItemKind.Command);
             shot.CustomItemSelected += (_, _) => StartScreenshot();
+            actions[shot.CommandId] = StartScreenshot;
             added.Add(shot);
 
             if (!_onLocalPage)
             {
-                bool admin = false;
-                try { admin = (await _core.ExecuteScriptAsync("!!(window.JellyDrax && window.JellyDrax.isAdmin && window.JellyDrax.isAdmin())")) == "true"; }
-                catch (Exception ex) { Debug.WriteLine(ex); }
                 if (admin)
                 {
                     var dash = env.CreateContextMenuItem("Adminbereich", null, CoreWebView2ContextMenuItemKind.Command);
-                    dash.CustomItemSelected += (_, _) => { if (_core != null && !_onLocalPage) _ = _core.ExecuteScriptAsync("location.hash = '#/dashboard'"); };
+                    void OpenDashboard() { if (_core != null && !_onLocalPage) _ = _core.ExecuteScriptAsync("location.hash = '#/dashboard'"); }
+                    dash.CustomItemSelected += (_, _) => OpenDashboard();
+                    actions[dash.CommandId] = OpenDashboard;
                     added.Add(dash);
                 }
                 var set = env.CreateContextMenuItem("Client-Einstellungen", null, CoreWebView2ContextMenuItemKind.Command);
-                set.CustomItemSelected += (_, _) => { if (_core != null && !_onLocalPage) _ = _core.ExecuteScriptAsync("window.JellyDrax && window.JellyDrax.openSettings()"); };
+                void OpenClientSettings() { if (_core != null && !_onLocalPage) _ = _core.ExecuteScriptAsync("window.JellyDrax && window.JellyDrax.openSettings()"); }
+                set.CustomItemSelected += (_, _) => OpenClientSettings();
+                actions[set.CommandId] = OpenClientSettings;
                 added.Add(set);
             }
 
             if (items.Count > 0)
                 items.Add(env.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
             foreach (var it in added) items.Add(it);
+            if (own) pending = ShowPageMenu(e, deferral, items, actions);
         }
         catch (Exception ex)
         {
@@ -682,8 +707,73 @@ public sealed class MainForm : Form
         }
         finally
         {
-            deferral.Complete();
+            if (!pending) deferral.Complete();
         }
+    }
+
+    // Design Fade: Das Menü von WebView2 lässt sich nicht gestalten. Die Seite zeichnet es deshalb selbst (jellydrax.js,
+    // openCtx) und meldet den gewählten Eintrag zurück; ausgeführt wird er weiterhin von WebView2 (SelectedCommandId).
+    private sealed record PageMenu(int Seq, CoreWebView2ContextMenuRequestedEventArgs Args, CoreWebView2Deferral Deferral,
+        HashSet<int> Ids, Dictionary<int, Action> Actions);
+    private PageMenu? _pageMenu;
+    private int _pageMenuSeq;
+
+    private bool ShowPageMenu(CoreWebView2ContextMenuRequestedEventArgs e, CoreWebView2Deferral deferral,
+        IList<CoreWebView2ContextMenuItem> items, Dictionary<int, Action> actions)
+    {
+        if (_core == null) return false;
+        EndPageMenu();
+        var ids = new HashSet<int>();
+        var list = DescribeMenu(items, ids);
+        if (list.Count == 0) return false;
+        var seq = ++_pageMenuSeq;
+        _core.PostWebMessageAsJson(new JsonObject
+        {
+            ["jdx"] = "ctx-menu", ["seq"] = seq, ["x"] = e.Location.X, ["y"] = e.Location.Y, ["items"] = list,
+        }.ToJsonString());
+        e.Handled = true;
+        _pageMenu = new PageMenu(seq, e, deferral, ids, actions);
+        return true;
+    }
+
+    private static JsonArray DescribeMenu(IList<CoreWebView2ContextMenuItem> items, HashSet<int> ids)
+    {
+        var list = new JsonArray();
+        foreach (var it in items)
+        {
+            var node = new JsonObject
+            {
+                ["id"] = it.CommandId,
+                ["name"] = it.Name ?? "",
+                ["label"] = (it.Label ?? "").Replace("&&", "\u0001").Replace("&", "").Replace("\u0001", "&"),
+                ["key"] = it.ShortcutKeyDescription ?? "",
+                ["kind"] = it.Kind.ToString(),
+                ["on"] = it.IsEnabled,
+                ["checked"] = it.IsChecked,
+            };
+            if (it.Kind == CoreWebView2ContextMenuItemKind.Submenu) node["items"] = DescribeMenu(it.Children, ids);
+            else if (it.Kind != CoreWebView2ContextMenuItemKind.Separator && it.IsEnabled) ids.Add(it.CommandId);
+            list.Add(node);
+        }
+        return list;
+    }
+
+    // Menü der Seite beenden: mit dem gewählten Eintrag oder ohne Auswahl (id = null)
+    private void EndPageMenu(int? id = null)
+    {
+        var menu = _pageMenu;
+        if (menu == null) return;
+        _pageMenu = null;
+        Action? action = null;
+        try
+        {
+            if (id is int cmd && menu.Ids.Contains(cmd) && !menu.Actions.TryGetValue(cmd, out action))
+                menu.Args.SelectedCommandId = cmd;
+        }
+        catch (Exception ex) { Debug.WriteLine(ex); }
+        try { menu.Deferral.Complete(); }
+        catch (Exception ex) { Debug.WriteLine(ex); }
+        action?.Invoke();
     }
 
     // Windows-Ausschnitt-Werkzeug (wie Win+Umschalt+S); ältere Systeme: Snipping Tool
@@ -752,6 +842,9 @@ public sealed class MainForm : Form
                 {
                     case "win":
                         HandleWindowMessage(msg!);
+                        break;
+                    case "ctx":
+                        if (_pageMenu != null && (int?)msg!["seq"] == _pageMenu.Seq) EndPageMenu((int?)msg["id"]);
                         break;
                     case "save":
                         await SaveClientSettingsAsync(msg!["settings"]?.DeepClone());
@@ -1089,7 +1182,7 @@ public sealed class MainForm : Form
         Keys.F11 or (Keys.Alt | Keys.Enter) or Keys.F5 or (Keys.Control | Keys.F5)
             or (Keys.Control | Keys.Shift | Keys.S) or (Keys.Control | Keys.Oemcomma)
             or Keys.F12 or (Keys.Control | Keys.Shift | Keys.I) => true,
-        Keys.Escape => _fullscreen,
+        Keys.Escape => _fullscreen && _pageMenu == null,   // ein offenes Kontextmenü schließt sich zuerst
         _ => false,
     };
 

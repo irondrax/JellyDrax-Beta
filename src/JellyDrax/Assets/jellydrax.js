@@ -3370,8 +3370,123 @@
     var zone = e.target.closest && e.target.closest(DRAG_ZONES);
     if (!zone || e.target.closest(NO_DRAG)) return;
     e.preventDefault();
+    if (isFade()) { openWindowMenu(e.clientX, e.clientY); return; }
     winPost('menu');
   }, true);
+
+  // ======================================================== Kontextmenü im Design Fade
+  // Rechtsklick auf freie Fläche, Text, Links, Bilder und Felder: Die App schickt die Einträge (ctx-menu), hier werden sie
+  // gezeichnet; zurück geht nur die Nummer des gewählten Eintrags, ausgeführt wird er von der App. Der Fokus bleibt dabei im
+  // Feld, sonst ginge „Einfügen“ ins Leere. Rechtsklick auf die Kopfleiste: dasselbe Menü mit den Fensterbefehlen.
+
+  var CTX = { el: null, box: null, pick: null, at: { t: 0, x: 0, y: 0 } };
+  var CTX_ICONS = {
+    back: 'arrow_back', forward: 'arrow_forward', reload: 'refresh', undo: 'undo', redo: 'redo', cut: 'content_cut', copy: 'content_copy',
+    paste: 'content_paste', pasteandmatchstyle: 'content_paste', selectall: 'select_all', copyimage: 'content_copy', copyimagelocation: 'link',
+    saveimageas: 'save_alt', savelinkas: 'save_alt', saveas: 'save_alt', savemediaas: 'save_alt', openlinkinnewwindow: 'open_in_new', copylinklocation: 'link', copylinktohighlight: 'link',
+    print: 'print', share: 'share', inspectelement: 'code', emoji: 'mood',
+    'win-max': 'crop_square', 'win-restore': 'filter_none', 'win-min': 'remove', 'win-close': 'close',
+    screenshot: 'crop', adminbereich: 'dashboard', 'client-einstellungen': 'settings'
+  };
+  document.addEventListener('contextmenu', function (e) { CTX.at = { t: Date.now(), x: e.clientX, y: e.clientY }; }, true);
+
+  function closeCtx(id) {
+    if (!CTX.el) return;
+    var pick = CTX.pick;
+    CTX.el.remove();
+    CTX.el = CTX.box = CTX.pick = null;
+    if (pick) pick(id == null ? null : id);
+  }
+  function ctxRows() { return [].filter.call(CTX.box.querySelectorAll('.jdx-ctx-row:not(.is-off)'), function (r) { return r.offsetParent !== null; }); }
+  function ctxMark(row) {
+    [].forEach.call(CTX.box.querySelectorAll('.is-active'), function (r) { if (r !== row) r.classList.remove('is-active'); });
+    if (row) { row.classList.add('is-active'); }
+  }
+  function ctxPlace(x, y) {
+    var b = CTX.box, w = b.offsetWidth, h = b.offsetHeight, m = 8;
+    var top = y + h + m <= innerHeight ? y : (y - h >= m ? y - h : innerHeight - h - m);
+    b.style.left = Math.max(m, Math.min(x, innerWidth - w - m)) + 'px';
+    b.style.top = Math.max(m, top) + 'px';
+  }
+  // „ALT+NACH-RECHTS-TASTE“ -> „Alt+→“
+  function ctxKey(k) {
+    return String(k || '').split('+').map(function (p) {
+      if (/links|left/i.test(p)) return '←';
+      if (/rechts|right/i.test(p)) return '→';
+      if (/^umschalt/i.test(p)) return 'Umschalt';
+      return p.length > 1 ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : p;
+    }).join('+');
+  }
+  function ctxFill(parent, items) {
+    items.forEach(function (it) {
+      if (it.kind === 'Separator') { parent.appendChild(el('div', { class: 'jdx-ctx-sep', role: 'separator' })); return; }
+      var name = String(it.name || '').toLowerCase(), sub = it.kind === 'Submenu';
+      var ico = it.checked ? 'check' : CTX_ICONS[name] || CTX_ICONS[String(it.label).toLowerCase()];
+      var row = el('div', { class: 'jdx-ctx-row' + (it.on === false ? ' is-off' : ''), role: 'menuitem' }, [
+        ico ? icon(ico) : el('span', { class: 'jdx-ctx-noicon' }),
+        el('span', { class: 'jdx-ctx-label', text: it.label }),
+        sub ? icon('expand_more') : el('span', { class: 'jdx-ctx-key', text: ctxKey(it.key) })
+      ]);
+      if (it.on === false) row.setAttribute('aria-disabled', 'true');
+      parent.appendChild(row);
+      var kids = null;
+      if (sub) { kids = el('div', { class: 'jdx-ctx-sub' }); kids.hidden = true; ctxFill(kids, it.items || []); parent.appendChild(kids); }
+      row.addEventListener('mousemove', function () { ctxMark(it.on === false ? null : row); });
+      row.addEventListener('click', function () {
+        if (it.on === false) return;
+        if (!sub) { closeCtx(it.id); return; }
+        kids.hidden = !kids.hidden;
+        row.classList.toggle('is-open', !kids.hidden);
+        ctxPlace(parseFloat(CTX.box.style.left), parseFloat(CTX.box.style.top));
+      });
+    });
+  }
+  // pick(id) wird genau einmal gerufen, ohne Auswahl mit null
+  function openCtx(items, x, y, pick) {
+    closeCtx();
+    var box = el('div', { class: 'jdx-ctx-box', role: 'menu' });
+    var wrap = el('div', { class: 'jdx-ctx', popover: 'manual' }, [box]);
+    CTX.el = wrap; CTX.box = box; CTX.pick = pick;
+    ctxFill(box, items);
+    // Fokus und Markierung der Seite behalten; Klick daneben schließt nur das Menü
+    wrap.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); if (e.target === wrap) closeCtx(); });
+    wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); e.stopPropagation(); });
+    wrap.addEventListener('click', function (e) { e.stopPropagation(); });
+    wrap.addEventListener('mouseleave', function () { if (CTX.box) ctxMark(null); });
+    document.body.appendChild(wrap);
+    if (wrap.showPopover) wrap.showPopover();   // oberste Ebene: auch über Dialogen und im Vollbild
+    ctxPlace(x, y);
+  }
+  window.addEventListener('keydown', function (e) {
+    if (!CTX.el) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var rows = ctxRows(), i = rows.indexOf(CTX.box.querySelector('.is-active')), n = -1;
+    if (e.key === 'Escape' || e.key === 'Tab') { closeCtx(); return; }
+    if (e.key === 'Enter' || e.key === ' ') { if (rows[i]) rows[i].click(); return; }
+    if (e.key === 'ArrowDown') n = (i + 1) % rows.length;
+    else if (e.key === 'ArrowUp') n = i <= 0 ? rows.length - 1 : i - 1;
+    else if (e.key === 'Home') n = 0;
+    else if (e.key === 'End') n = rows.length - 1;
+    if (rows[n]) { ctxMark(rows[n]); rows[n].scrollIntoView({ block: 'nearest' }); }
+  }, true);
+  window.addEventListener('wheel', function (e) { if (CTX.el && !CTX.box.contains(e.target)) closeCtx(); }, { capture: true, passive: true });
+  ['blur', 'resize', 'hashchange', 'pagehide'].forEach(function (n) { window.addEventListener(n, function () { closeCtx(); }); });
+
+  // Menü der App (MainForm.cs, ShowPageMenu)
+  function onCtxMenu(m) {
+    var done = function (id) { hostPost({ jdx: 'ctx', seq: m.seq, id: id }); };
+    var p = Date.now() - CTX.at.t < 1500 ? CTX.at : { x: m.x / devicePixelRatio, y: m.y / devicePixelRatio };
+    try { openCtx(m.items || [], p.x, p.y, done); }
+    catch (e) { console.warn('JellyDrax Kontextmenü', e); if (CTX.el) closeCtx(); else done(null); }
+  }
+  function openWindowMenu(x, y) {
+    openCtx([
+      { id: 'maximize', kind: 'Command', label: WIN.maximized || WIN.fullscreen ? 'Wiederherstellen' : 'Maximieren', name: WIN.maximized || WIN.fullscreen ? 'win-restore' : 'win-max' },
+      { id: 'minimize', kind: 'Command', label: 'Minimieren', name: 'win-min' },
+      { kind: 'Separator' },
+      { id: 'close', kind: 'Command', label: 'Schließen', name: 'win-close', key: 'Alt+F4' }
+    ], x, y, function (id) { if (id) winPost(id); });
+  }
 
   function onWinState(m) {
     WIN.frameless = !!m.frameless && !!FEATURES.frameless;
@@ -3478,6 +3593,7 @@
       var m = ev.data;
       if (m && m.jdx === 'update') { onUpdateMessage(m); return; }
       if (m && m.jdx === 'win-state') { onWinState(m); return; }
+      if (m && m.jdx === 'ctx-menu') { onCtxMenu(m); return; }
       if (!m || m.jdx !== 'fetchResult' || !fetchWaiters[m.id]) return;
       var w = fetchWaiters[m.id]; delete fetchWaiters[m.id];
       m.ok ? w.resolve(m.body) : w.reject(new Error(m.error || ('HTTP ' + m.status)));
@@ -5895,6 +6011,8 @@
     toggleSettings: function () { document.getElementById('jdx-settings') ? closeSettings() : openSettings(); },
     // für das Kontextmenü des Fensters (Eintrag „Adminbereich“): nur Administratoren
     isAdmin: isAdmin,
+    // own: Das Design zeichnet das Menü selbst (Fade), sonst zeigt die App das übliche
+    menuState: function () { return { admin: isAdmin(), own: isFade() }; },
     get settings() { return clone(S); },
     themes: THEMES,
     refresh: function () { refreshMediaBar(true); },

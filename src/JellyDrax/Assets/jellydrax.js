@@ -75,28 +75,28 @@
       mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60vw 60vh at 22% 12%, #232a45 0, transparent 70%), radial-gradient(55vw 60vh at 78% 24%, #33233c 0, transparent 70%), radial-gradient(60vw 60vh at 62% 96%, #33261f 0, transparent 70%), linear-gradient(#0c0d14, #0c0d14)',
       // mood: Farbe, die über das weichgezeichnete Bild gelegt wird, wie dicht (oben, unten) und wie bunt es bleibt
-      mood: { rgb: '12, 13, 20', top: 0.66, bottom: 0.84, sat: 1 },
+      mood: { rgb: '12, 13, 20', top: 0.58, bottom: 0.77, sat: 1 },
       bg: '#0c0d14', surface: '#1a1c26', surface2: '#272a37', text: '#ffffff', muted: '#c0c8d2', accent: '#ffffff', accent2: '#dfe6ee' },
     // echtes Schwarz (OLED), oben nur ein Hauch der Farben des Titels
     fadeblack: { name: 'Fade Schwarz', design: 'fade', variantName: 'Schwarz', fade: true,
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60vw 60vh at 22% 0%, #16161c 0, transparent 70%), linear-gradient(#000, #000)',
-      mood: { rgb: '0, 0, 0', top: 0.8, bottom: 1, sat: 0.95 },
+      mood: { rgb: '0, 0, 0', top: 0.74, bottom: 1, sat: 0.95 },
       bg: '#000000', surface: '#0e0e10', surface2: '#1a1a1d', text: '#ffffff', muted: '#b4b4ba', accent: '#ffffff', accent2: '#d4d4d8' },
     // neutrales Dunkelgrau, die Farben des Titels stark gedämpft
     fadegraphite: { name: 'Fade Graphit', design: 'fade', variantName: 'Graphit', fade: true,
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60vw 60vh at 22% 12%, #303136 0, transparent 70%), radial-gradient(60vw 60vh at 78% 96%, #28292d 0, transparent 70%), linear-gradient(#141517, #141517)',
-      mood: { rgb: '22, 23, 25', top: 0.72, bottom: 0.87, sat: 0.35 },
+      mood: { rgb: '22, 23, 25', top: 0.64, bottom: 0.8, sat: 0.35 },
       bg: '#141517', surface: '#212225', surface2: '#2e2f33', text: '#ffffff', muted: '#c2c4c9', accent: '#f3f4f5', accent2: '#cfd1d5' },
     // warm wie ein Kinosaal: dunkles Braun, Knöpfe und Akzente in Gold
     fadekino: { name: 'Fade Kino', design: 'fade', variantName: 'Kino', fade: true,
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60vw 60vh at 22% 12%, #45261a 0, transparent 70%), radial-gradient(60vw 60vh at 78% 96%, #38260f 0, transparent 70%), linear-gradient(#140d0b, #140d0b)',
-      mood: { rgb: '24, 14, 10', top: 0.7, bottom: 0.85, sat: 0.8 },
+      mood: { rgb: '24, 14, 10', top: 0.62, bottom: 0.78, sat: 0.8 },
       bg: '#140d0b', surface: '#241814', surface2: '#35251e', text: '#ffffff', muted: '#d6c8ba', accent: '#f2c879', accent2: '#e0a85a' }
   };
   // Vorschau der Kachel-Varianten: Mosaik aus Farbflächen (nur in den Auswahl-Kacheln der Einstellungen)
@@ -641,6 +641,15 @@
     c.filter = 'blur(6px) brightness(' + bright.toFixed(2) + ') saturate(' + (sat * tone.sat).toFixed(2) + ')';
     c.drawImage(img, (W - w * 1.35) / 2, (H - h * 1.35) / 2, w * 1.35, h * 1.35);
     c.filter = 'none';
+    // sehr helle Stellen dämpfen, damit graue Schrift darüber lesbar bleibt; kräftige Farben bleiben unberührt
+    try {
+      var px = c.getImageData(0, 0, W, H), p = px.data;
+      for (var j = 0; j < p.length; j += 4) {
+        var y = 0.3 * p[j] + 0.59 * p[j + 1] + 0.11 * p[j + 2];
+        if (y > 150) { var f = (150 + (y - 150) * 0.35) / y; p[j] *= f; p[j + 1] *= f; p[j + 2] *= f; }
+      }
+      c.putImageData(px, 0, 0);
+    } catch (e) { /* Bild von fremder Adresse */ }
     var g = c.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, 'rgba(' + tone.rgb + ', ' + tone.top + ')'); g.addColorStop(1, 'rgba(' + tone.rgb + ', ' + tone.bottom + ')');
     c.fillStyle = g; c.fillRect(0, 0, W, H);

@@ -5962,6 +5962,14 @@ html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContent .detailVerticalSecti
 html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .itemsContainer { gap: var(--fd-gap); padding: 0 !important; }
 html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .card { width: var(--fd-cw) !important; }
 html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContent .detailVerticalSection .card:is(.overflowBackdropCard, .backdropCard) { width: var(--fd-cb) !important; }
+/* Sammlung: ihre Titel stehen in einem eigenen Behälter, je Art (Filme, Serien …) ein Abschnitt; Raster wie in den Bibliotheken */
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer .collectionItems:not(.hide) { grid-column: 1 / -1; min-width: 0; display: flex; flex-direction: column; gap: 32px; }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer .collectionItems > .verticalSection { margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer .collectionItems .sectionTitleContainer { display: flex; align-items: center; box-sizing: border-box; height: 34px; margin: 0 0 8px !important; padding: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer .collectionItems .sectionTitle { margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer .collectionItems .itemsContainer { display: grid; grid-template-columns: repeat(var(--fd-n), minmax(0, 1fr)); gap: 28px var(--fd-gap); margin: 0 !important; padding: 0 !important; }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer .collectionItems .itemsContainer:has(> :is(.backdropCard, .overflowBackdropCard, .smallBackdropCard):first-child) { grid-template-columns: repeat(var(--fd-m), minmax(0, 1fr)); }
+html.jdx.jdx-fade .itemDetailPage .detailPagePrimaryContainer .collectionItems .itemsContainer > .card { width: auto !important; }
 /* darunter: Staffeln, Folgen, Besetzung, Ähnliche Titel */
 html.jdx.jdx-fade .itemDetailPage .detailPageSecondaryContainer { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--fd-gap); margin: var(--fd-gap) 0 0 !important; padding: 0 var(--fd-pad) 40px !important; background: none !important; }
 html.jdx.jdx-fade .itemDetailPage .detailPageSecondaryContainer .verticalSection:not(.hide) { width: 100%; }

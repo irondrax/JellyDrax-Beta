@@ -5717,7 +5717,12 @@ html.jdx.jdx-fade :is(.jdx-top-rank-badge, .jdx-top-poster-rank) { position: abs
 .jdx-mb[data-style="block"] .jdx-mb-stage { perspective: none; container-type: size; }
 /* Bildfläche immer 16:9 wie die Filmbilder, damit oben, unten und seitlich nichts abgeschnitten wird: so hoch wie der Block,
    höchstens 60 % breit (dann etwas niedriger und mittig) */
-.jdx-mb[data-style="block"] :is(.jdx-slide, .jdx-mb-nav) { --mb-iw: min(60cqw, 177.78cqh); --mb-ih: calc(var(--mb-iw) * 0.5625); }
+/* --mb-tx: linke Kante des Textes, --mb-ind: Platz für die Anzeige (Punkte, Balken …) unter den Knöpfen */
+.jdx-mb[data-style="block"] :is(.jdx-slide, .jdx-mb-nav, .jdx-mb-ind, .jdx-mb-mute) { --mb-iw: min(60cqw, 177.78cqh); --mb-ih: calc(var(--mb-iw) * 0.5625); --mb-tx: calc(var(--mb-iw) * 0.94 + 6px); }
+.jdx-mb[data-style="block"] { --mb-ind: 32px; }
+.jdx-mb[data-style="block"][data-ind="thumbs"] { --mb-ind: 48px; }
+.jdx-mb[data-style="block"][data-ind="counter"] { --mb-ind: 40px; }
+.jdx-mb[data-style="block"][data-ind="none"] { --mb-ind: 8px; }
 .jdx-mb[data-style="block"] .jdx-slide { overflow: visible; }
 .jdx-mb[data-style="block"] .jdx-slide-media { inset: calc((100cqh - var(--mb-ih)) / 2) auto auto 0; width: var(--mb-iw); height: var(--mb-ih); border-radius: 16px 0 0 16px; overflow: hidden; --mb-soft: transparent, rgba(0, 0, 0, 0.45) 5px, rgba(0, 0, 0, 0.85) 11px, #000 18px; mask: linear-gradient(90deg, var(--mb-soft), #000 72%, transparent), linear-gradient(var(--mb-soft), #000), linear-gradient(0deg, var(--mb-soft), #000); mask-composite: intersect; }
 /* --mb-soft: Das Bild läuft an allen Rändern kurz in den Hintergrund aus, zum Text hin lang */
@@ -5749,13 +5754,13 @@ html.jdx.jdx-fade :is(.jdx-top-rank-badge, .jdx-top-poster-rank) { position: abs
 html.jdx-reduce-motion .jdx-mb[data-style="block"] .jdx-slide :is(.jdx-slide-media, .jdx-slide-img, .jdx-slide-body, .jdx-slide-body > *) { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 .jdx-mb[data-style="block"] .jdx-slide-img { background-position: center; }
 .jdx-mb[data-style="block"] .jdx-slide-shade { display: none; }
-.jdx-mb[data-style="block"] .jdx-slide-body { left: calc(var(--mb-iw) * 0.94 + 6px); right: 8px; top: 40px; bottom: 8px; max-width: none; gap: 0.6em; }
+.jdx-mb[data-style="block"] .jdx-slide-body { left: var(--mb-tx); right: 8px; top: 8px; bottom: var(--mb-ind); max-width: none; gap: 0.6em; }
 /* Logo und Titel gleich hoch: die Angaben darunter springen beim Wechsel nicht */
 .jdx-mb[data-style="block"] .jdx-title-logo { width: 100%; height: 72px; max-width: 340px; max-height: none; object-position: left center; }
 .jdx-mb[data-style="block"] .jdx-title-text { min-height: 72px; font-size: clamp(1.35rem, 1.9vw, 2rem); font-weight: 650; line-height: 1.12; text-shadow: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .jdx-mb[data-style="block"] :is(.jdx-tagline, .jdx-genres) { display: none; }
 .jdx-mb[data-style="block"] .jdx-meta { gap: 0.35em 0.7em; font-size: 0.85rem; text-shadow: none; }
-.jdx-mb[data-style="block"] .jdx-overview { font-size: 0.9rem; line-height: 1.45; text-shadow: none; }
+.jdx-mb[data-style="block"] .jdx-overview { flex-shrink: 0; font-size: 0.9rem; line-height: 1.45; text-shadow: none; }
 /* der Text steht unten zusammen: zwischen Beschreibung und Knöpfen ist der Abstand immer gleich, die Knöpfe springen nicht */
 .jdx-mb[data-style="block"] .jdx-slide-body { justify-content: flex-end; }
 .jdx-mb[data-style="block"] .jdx-actions { margin-top: 6px; gap: 8px; flex-wrap: nowrap; }
@@ -5764,7 +5769,12 @@ html.jdx-reduce-motion .jdx-mb[data-style="block"] .jdx-slide :is(.jdx-slide-med
 .jdx-mb[data-style="block"] .jdx-btn-primary { color: #10151d !important; background: #fff !important; }
 .jdx-mb[data-style="block"] .jdx-btn-icon { padding: 0; justify-content: center; }
 .jdx-mb[data-style="block"] .jdx-btn.is-fav { color: #ff6b81; }
-.jdx-mb[data-style="block"] .jdx-mb-ind { left: auto; right: 8px; top: 12px; bottom: auto; transform: none; max-width: 42%; }
+/* direkt unter den Knöpfen, an der Textkante */
+.jdx-mb[data-style="block"] .jdx-mb-ind { left: var(--mb-tx); right: auto; top: auto; bottom: 0; height: calc(var(--mb-ind) - 6px); padding: 0; transform: none; max-width: calc(100cqw - var(--mb-tx) - 8px); }
+.jdx-mb[data-style="block"][data-ind="bars"] .jdx-mb-ind { width: 310px; }
+.jdx-mb[data-style="block"][data-ind="thumbs"] .jdx-ind-thumb { width: 60px; box-sizing: border-box; transform: none; }
+/* Ton des Trailers: oben rechts am Bild, über dem rechten Pfeil */
+.jdx-mb[data-style="block"] .jdx-mb-mute { left: calc(var(--mb-iw) * 0.94 - 48px); right: auto; top: calc((100cqh - var(--mb-ih)) / 2 + 14px); bottom: auto; }
 /* Pfeile: Glas wie die übrigen Pfeile, mittig am linken und rechten Rand des Bildes (rechts vor dem Text, nicht darauf) */
 .jdx-mb[data-style="block"] .jdx-mb-nav { top: calc(50% - 20px); bottom: auto; right: auto; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%; transform: none; opacity: 0; font-size: 0; color: #fff; background: rgba(16, 21, 29, 0.52); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); transition: opacity calc(0.22s * var(--jdx-speed, 1)) cubic-bezier(0.2, 0.7, 0.2, 1), background-color calc(0.22s * var(--jdx-speed, 1)) ease; }
 .jdx-mb[data-style="block"] .jdx-mb-nav::before { content: "chevron_left"; font: normal 26px/1 "Material Icons"; font-feature-settings: "liga"; }
@@ -5774,8 +5784,6 @@ html.jdx-reduce-motion .jdx-mb[data-style="block"] .jdx-slide :is(.jdx-slide-med
 .jdx-mb[data-style="block"] .jdx-mb-prev { left: 14px; }
 .jdx-mb[data-style="block"] .jdx-mb-next { left: calc(var(--mb-iw) * 0.94 - 48px); }
 html.jdx.jdx-fade #homeTab .jdx-mb[data-style="block"] { height: auto; margin: 42px 0 0; align-self: stretch; overflow: visible; isolation: isolate; }
-/* nur wenn der Block hochkant ist (zwei Reihen rechts, keine Statistik darunter): Punkte neben die Knöpfe statt aufs Bild */
-@media (min-width: 1181px) { html.jdx.jdx-fade #homeTab:not([data-jdx-stats="side"]) .jdx-mb[data-style="block"]:has(+ .sections #jdx-continue[data-cont="stacked"]) .jdx-mb-ind { top: auto; bottom: 34px; } }
 html.jdx.jdx-fade #homeTab #jdx-continue .jdx-cont-sub ~ .jdx-cont-sub { margin-top: var(--fd-gap) !important; }
 html.jdx.jdx-fade #homeTab .jdx-mb[data-style="block"]::before { content: "Im Rampenlicht"; position: absolute; left: 0; top: -42px; height: 34px; display: flex; align-items: center; font: 600 1.18rem/1.25 var(--jdx-font); }
 @media (max-width: 720px) { .jdx-mb[data-style="block"] .jdx-overview, .jdx-mb[data-style="block"] .jdx-btn:not(.jdx-btn-primary, .jdx-btn-icon) { display: none; } }
@@ -5783,13 +5791,14 @@ html.jdx.jdx-fade #homeTab .jdx-mb[data-style="block"]::before { content: "Im Ra
 @container (max-width: 860px) { .jdx-mb[data-style="block"] .jdx-btn:not(.jdx-btn-primary, .jdx-btn-icon) { width: 42px; padding: 0; justify-content: center; gap: 0; font-size: 0; } .jdx-mb[data-style="block"] .jdx-btn .material-icons { font-size: 21px; } }
 /* hoher Block (rechts stehen zwei Reihen): Bild oben in voller Breite, Angaben darunter */
 @container (max-aspect-ratio: 13/10) {
-  .jdx-mb[data-style="block"] :is(.jdx-slide, .jdx-mb-nav) { --mb-iw: min(100cqw, 103.11cqh); }
+  .jdx-mb[data-style="block"] :is(.jdx-slide, .jdx-mb-nav, .jdx-mb-ind, .jdx-mb-mute) { --mb-iw: min(100cqw, 103.11cqh); --mb-tx: 4px; }
   .jdx-mb[data-style="block"] .jdx-mb-nav { top: calc(var(--mb-ih) / 2 - 20px); }
   .jdx-mb[data-style="block"] .jdx-mb-prev { left: calc((100cqw - var(--mb-iw)) / 2 + 14px); }
   .jdx-mb[data-style="block"] .jdx-mb-next { left: calc((100cqw + var(--mb-iw)) / 2 - 54px); }
+  .jdx-mb[data-style="block"] .jdx-mb-mute { left: calc((100cqw + var(--mb-iw)) / 2 - 54px); top: 14px; }
   .jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 auto auto calc((100cqw - var(--mb-iw)) / 2); border-radius: 16px 16px 0 0; mask: linear-gradient(var(--mb-soft), #000 72%, transparent), linear-gradient(90deg, var(--mb-soft), #000), linear-gradient(270deg, var(--mb-soft), #000); mask-composite: intersect; }
   .jdx-mb[data-style="block"] .jdx-slide-img { background-position: center 25%; }
-  .jdx-mb[data-style="block"] .jdx-slide-body { left: 4px; right: 4px; top: calc(var(--mb-ih) * 0.93 + 12px); }
+  .jdx-mb[data-style="block"] .jdx-slide-body { right: 4px; top: calc(var(--mb-ih) * 0.93 + 12px); }
   .jdx-mb[data-style="block"] .jdx-overview { -webkit-line-clamp: 2; }
 }
 /* deutlich höher als breit: mehr Text statt einer Lücke unter dem Bild */

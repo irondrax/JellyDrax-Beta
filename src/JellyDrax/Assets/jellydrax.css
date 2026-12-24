@@ -1447,7 +1447,11 @@ html.jdx .lazy-image-fadein { animation-duration: 0.15s; }
 }
 .jdx-btn-primary:hover { background: linear-gradient(135deg, var(--jdx-accent), var(--jdx-accent2)); box-shadow: 0 12px 30px -8px rgba(var(--jdx-accent-rgb), 0.95); }
 .jdx-btn-icon { padding: 0.72em; }
-.jdx-btn-icon.is-fav .material-icons { color: #ff4d6d; }
+/* Herz bei Favoriten: überall rot (Media Bar, Karten, Filmseite, Player). :not(#…) überstimmt die Symbolfarben der Designs */
+html.jdx { --jdx-fav: #ff3040; }
+html.jdx .jdx-btn.is-fav .material-icons:not(#jdx-x):not(#jdx-y),
+html.jdx .ratingbutton-icon-withrating:not(#jdx-x):not(#jdx-y),
+html.jdx .cardOverlayContainer button:is([title="Favorit"], [title="Favorite"]) svg.MuiSvgIcon-colorError:not(#jdx-x):not(#jdx-y) { color: var(--jdx-fav) !important; }
 
 /* Bewertungen (Media Bar + Detailseite) */
 .jdx-ratings { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.45em; font-size: calc(1em * var(--jdx-rating-scale, 1)); }
@@ -4248,6 +4252,7 @@ html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlay .de
 html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnPlayTrailer) { background: var(--jdx-kt-3) !important; }
 html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnPlaystate) { background: var(--jdx-kt-1) !important; }
 html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnUserRating) { background: var(--jdx-kt-2) !important; }
+html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnUserRating:has(.ratingbutton-icon-withrating) { background: #fff !important; }
 html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnDownload, .btnShuffle, .btnInstantMix) { background: var(--jdx-kt-5) !important; }
 html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton:is(.btnReplay, .btnMoreCommands) { background: rgba(255, 255, 255, 0.18) !important; }
 /* rechte Spalte: Handlung und Angaben als Kacheln */
@@ -5213,9 +5218,9 @@ html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystat
 html.jdx.jdx-kachel .itemDetailPage .mainDetailButtons .detailButton.btnPlaystate .playstatebutton-icon-played { color: #fff !important; }
 
 /* Jellyfins neue Karten (SVG-Symbole): „Bereits gesehen“ und Favorit sind dort dunkelrot (colorError) – auf dem Bild kaum
-   zu sehen. Gesehen-Häkchen grün (--jdx-played), Favoriten-Herz in hellem Rot */
+   zu sehen. Gesehen-Häkchen grün (--jdx-played), Favoriten-Herz rot (--jdx-fav) */
 html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :first-child, button[title="Bereits gesehen"], button[title="Played"]) svg.MuiSvgIcon-colorError { color: var(--jdx-played) !important; }
-html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :not(:first-child), button[title="Favorit"], button[title="Favorite"]) svg.MuiSvgIcon-colorError { color: #ff5a6e !important; }
+html.jdx.jdx-kachel .cardOverlayContainer :is(.cardOverlayButton-br > :not(:first-child), button[title="Favorit"], button[title="Favorite"]) svg.MuiSvgIcon-colorError { color: var(--jdx-fav) !important; }
 
 /* Wischen in Kartenreihen (ab 2.20.0-beta.53): während des Ziehens keine Textauswahl, Greif-Cursor */
 html.jdx-dragging, html.jdx-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
@@ -5659,7 +5664,6 @@ html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.cardOverlayBut
 html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.cardOverlayButton-br > .cardOverlayButton, .jdx-played-btn):hover { background: rgb(var(--fd-dark)) !important; }
 html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.cardOverlayButton-br > .cardOverlayButton, .jdx-played-btn) .material-icons { font-size: 18px !important; color: #fff !important; }
 html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card :is(.playstatebutton-icon-played, .jdx-played-btn.is-played .material-icons) { color: #58d683 !important; }
-html.jdx.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card .ratingbutton-icon-withrating { color: #ff6b81 !important; }
 html.jdx.jdx-fade .card .cardOverlayContainer .cardOverlayButton[data-action="menu"] { display: none !important; }
 
 /* „Anheben“ bewegt hier den ganzen Block, nicht nur das Bild darin */
@@ -5786,7 +5790,6 @@ html.jdx-reduce-motion .jdx-mb[data-style="block"] .jdx-slide :is(.jdx-slide-med
 .jdx-mb[data-style="block"] .jdx-btn:hover { background: rgba(255, 255, 255, 0.3); }
 .jdx-mb[data-style="block"] .jdx-btn-primary { color: var(--fd-on, #10151d) !important; background: var(--fd-acc, #fff) !important; }
 .jdx-mb[data-style="block"] .jdx-btn-icon { padding: 0; justify-content: center; }
-.jdx-mb[data-style="block"] .jdx-btn.is-fav { color: #ff6b81; }
 /* direkt unter den Knöpfen, an der Textkante */
 .jdx-mb[data-style="block"] .jdx-mb-ind { left: var(--mb-tx); right: auto; top: auto; bottom: 0; height: calc(var(--mb-ind) - 6px); padding: 0; transform: none; max-width: calc(100cqw - var(--mb-tx) - 8px); }
 .jdx-mb[data-style="block"][data-ind="bars"] .jdx-mb-ind { width: 310px; }
@@ -5920,7 +5923,6 @@ html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton { box-sizing:
 html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton:hover { background: rgba(255, 255, 255, 0.3) !important; }
 html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton :is(.detailButton-content, .detailButton-icon) { margin: 0 !important; padding: 0 !important; color: inherit !important; background: none !important; }
 html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton :is(.playstatebutton-icon-played) { color: #58d683 !important; }
-html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton .ratingbutton-icon-withrating { color: #ff6b81 !important; }
 html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton.btnPlay { display: inline-flex !important; flex-direction: row !important; align-items: center; justify-content: center; gap: 8px; width: auto; padding: 0 22px 0 17px !important; border-radius: 999px !important; color: var(--fd-on, #10151d) !important; background: var(--fd-acc, #fff) !important; }
 html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton.btnPlay.hide { display: none !important; }
 html.jdx.jdx-fade .itemDetailPage .mainDetailButtons .detailButton.btnPlay::after { content: attr(data-jdx-label); position: static; width: auto; height: auto; margin: 0; transform: none; opacity: 1; background: none; font: 600 0.98rem/1 var(--jdx-font); color: var(--fd-on, #10151d); }

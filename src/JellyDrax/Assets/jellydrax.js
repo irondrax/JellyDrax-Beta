@@ -74,7 +74,30 @@
       preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
       bgImage: 'radial-gradient(60vw 60vh at 22% 12%, #232a45 0, transparent 70%), radial-gradient(55vw 60vh at 78% 24%, #33233c 0, transparent 70%), radial-gradient(60vw 60vh at 62% 96%, #33261f 0, transparent 70%), linear-gradient(#0c0d14, #0c0d14)',
-      bg: '#0c0d14', surface: '#1a1c26', surface2: '#272a37', text: '#ffffff', muted: '#c0c8d2', accent: '#ffffff', accent2: '#dfe6ee' }
+      // mood: Farbe, die über das weichgezeichnete Bild gelegt wird, wie dicht (oben, unten) und wie bunt es bleibt
+      mood: { rgb: '12, 13, 20', top: 0.66, bottom: 0.84, sat: 1 },
+      bg: '#0c0d14', surface: '#1a1c26', surface2: '#272a37', text: '#ffffff', muted: '#c0c8d2', accent: '#ffffff', accent2: '#dfe6ee' },
+    // echtes Schwarz (OLED), oben nur ein Hauch der Farben des Titels
+    fadeblack: { name: 'Fade Schwarz', design: 'fade', variantName: 'Schwarz', fade: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(60vw 60vh at 22% 0%, #16161c 0, transparent 70%), linear-gradient(#000, #000)',
+      mood: { rgb: '0, 0, 0', top: 0.8, bottom: 1, sat: 0.95 },
+      bg: '#000000', surface: '#0e0e10', surface2: '#1a1a1d', text: '#ffffff', muted: '#b4b4ba', accent: '#ffffff', accent2: '#d4d4d8' },
+    // neutrales Dunkelgrau, die Farben des Titels stark gedämpft
+    fadegraphite: { name: 'Fade Graphit', design: 'fade', variantName: 'Graphit', fade: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(60vw 60vh at 22% 12%, #303136 0, transparent 70%), radial-gradient(60vw 60vh at 78% 96%, #28292d 0, transparent 70%), linear-gradient(#141517, #141517)',
+      mood: { rgb: '22, 23, 25', top: 0.72, bottom: 0.87, sat: 0.35 },
+      bg: '#141517', surface: '#212225', surface2: '#2e2f33', text: '#ffffff', muted: '#c2c4c9', accent: '#f3f4f5', accent2: '#cfd1d5' },
+    // warm wie ein Kinosaal: dunkles Braun, Knöpfe und Akzente in Gold
+    fadekino: { name: 'Fade Kino', design: 'fade', variantName: 'Kino', fade: true,
+      preset: { font: 'segoe', radius: 18, bgStyle: 'theme', texture: 'none', hover: 'glow', headingOrnament: false }, home: { blocks: false },
+      mediaBar: { style: 'block', height: 'medium', indicator: 'dots' },
+      bgImage: 'radial-gradient(60vw 60vh at 22% 12%, #45261a 0, transparent 70%), radial-gradient(60vw 60vh at 78% 96%, #38260f 0, transparent 70%), linear-gradient(#140d0b, #140d0b)',
+      mood: { rgb: '24, 14, 10', top: 0.7, bottom: 0.85, sat: 0.8 },
+      bg: '#140d0b', surface: '#241814', surface2: '#35251e', text: '#ffffff', muted: '#d6c8ba', accent: '#f2c879', accent2: '#e0a85a' }
   };
   // Vorschau der Kachel-Varianten: Mosaik aus Farbflächen (nur in den Auswahl-Kacheln der Einstellungen)
   function ktPrev(c) {
@@ -91,7 +114,7 @@
     kachel: { name: 'Kacheln', desc: 'Flache Farbkacheln ohne Rundung, Bibliotheken als bunte Kacheln neben der Media Bar',
       variants: ['kachel'], def: 'kachel' },
     fade: { name: 'Fade', desc: 'Bilder laufen weich in den dunklen Hintergrund aus, der die Farben des Titels annimmt; ausklappbare Leiste links',
-      variants: ['fade'], def: 'fade' }
+      variants: ['fade', 'fadeblack', 'fadegraphite', 'fadekino'], def: 'fade' }
   };
   function isFade() { return !!(THEMES[S.theme] && THEMES[S.theme].fade); }
   function designOf(themeId) { return (THEMES[themeId] && THEMES[themeId].design) || 'flix'; }
@@ -578,7 +601,7 @@
   // allen anderen Seiten bleibt der letzte stehen. Gezeichnet wird einmal in eine winzige Leinwand, die der Browser nur noch groß zieht –
   // kein CSS-Weichzeichner, der bei jedem Scrollen neu gerechnet würde.
   // Helligkeit und Sättigung werden angeglichen: Ein knallgelbes Poster färbt sonst die ganze Seite, ein dunkles gar nicht.
-  var MOOD = { el: null, front: 0, url: '' };
+  var MOOD = { el: null, front: 0, url: '', theme: '' };
   function moodSmall(url) {
     if (!url) return '';
     // Adresse eines Jellyfin-Bildes auf wenige Pixel Breite umstellen (der Server verkleinert es)
@@ -603,7 +626,7 @@
     c.filter = 'none';
     c.clearRect(0, 0, W, H);
     c.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-    var bright = 0.75, sat = 1;
+    var bright = 0.75, sat = 1, tone = THEMES[S.theme].mood;
     try {
       var d = c.getImageData(0, 0, W, H).data, lum = 0, chroma = 0, n = d.length / 4;
       for (var i = 0; i < d.length; i += 4) {
@@ -615,11 +638,11 @@
       sat = Math.max(0.55, Math.min(1.35, 0.42 / Math.max(chroma, 0.01)));
     } catch (e) { /* Bild von fremder Adresse: ohne Angleichung */ }
     // etwas größer zeichnen, damit der Weichzeichner am Rand nicht ins Leere greift
-    c.filter = 'blur(6px) brightness(' + bright.toFixed(2) + ') saturate(' + sat.toFixed(2) + ')';
+    c.filter = 'blur(6px) brightness(' + bright.toFixed(2) + ') saturate(' + (sat * tone.sat).toFixed(2) + ')';
     c.drawImage(img, (W - w * 1.35) / 2, (H - h * 1.35) / 2, w * 1.35, h * 1.35);
     c.filter = 'none';
     var g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(12, 13, 20, 0.66)'); g.addColorStop(1, 'rgba(12, 13, 20, 0.84)');
+    g.addColorStop(0, 'rgba(' + tone.rgb + ', ' + tone.top + ')'); g.addColorStop(1, 'rgba(' + tone.rgb + ', ' + tone.bottom + ')');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
   function moodShow(url) {
@@ -653,6 +676,8 @@
     if (!isFade()) { if (MOOD.el) { MOOD.el.remove(); MOOD.el = null; MOOD.url = ''; } return; }
     if (document.documentElement.classList.contains('transparentDocument')) return;   // Videoplayer
     moodLayer();
+    var last = MOOD.url;
+    if (MOOD.theme !== S.theme) { MOOD.theme = S.theme; MOOD.url = ''; if (last) { moodShow(last); return; } }   // andere Farbvariante: dasselbe Bild neu tönen
     moodShow(moodBase());
   }
   function cardPicture(card) {

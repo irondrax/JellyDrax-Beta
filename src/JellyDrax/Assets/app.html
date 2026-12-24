@@ -146,7 +146,7 @@
   const S = window.__STATE__ || { mode: "connect", recent: [] };
   // „Drax“ im Schriftzug wie im gewählten Design (Werte wie --fx-drax in jellydrax.css; helles Flix: Startfenster bleibt dunkel)
   const DRAX = { flixdark: "#b9bcc2", flixmidnight: "#8fa6e8", flixember: "#f0a35e", flixbordeaux: "#e07a8f",
-    flixneon: "#b794ff", flixgraphite: "#b5b8be", flixamoled: "#a1a1a6" };
+    flixneon: "#b794ff", flixgraphite: "#b5b8be", flixamoled: "#a1a1a6", fade: "#b9ccff", fadeblack: "#a1a1a6", fadegraphite: "#b5b8be", fadekino: "#f2c879" };
   if (DRAX[window.__THEME__]) document.documentElement.style.setProperty("--fx-drax", DRAX[window.__THEME__]);
   const $ = (id) => document.getElementById(id);
 

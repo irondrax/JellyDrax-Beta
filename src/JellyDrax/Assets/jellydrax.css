@@ -5715,8 +5715,10 @@ html.jdx.jdx-fade :is(.jdx-top-rank-badge, .jdx-top-poster-rank) { position: abs
 .jdx-mb[data-style="block"][data-height="small"] { height: 270px; min-height: 270px; }
 .jdx-mb[data-style="block"]:is([data-height="large"], [data-height="full"]) { height: 390px; min-height: 390px; }
 .jdx-mb[data-style="block"] .jdx-mb-stage { perspective: none; container-type: size; }
-.jdx-mb[data-style="block"] .jdx-slide { overflow: visible; }
-.jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 auto 0 0; width: 60%; border-radius: 16px 0 0 16px; overflow: hidden; --mb-soft: transparent, rgba(0, 0, 0, 0.45) 9px, rgba(0, 0, 0, 0.85) 20px, #000 32px; mask: linear-gradient(90deg, var(--mb-soft), #000 62%, transparent), linear-gradient(var(--mb-soft), #000), linear-gradient(0deg, var(--mb-soft), #000); mask-composite: intersect; }
+/* Bildfläche immer 16:9 wie die Filmbilder, damit oben, unten und seitlich nichts abgeschnitten wird: so hoch wie der Block,
+   höchstens 60 % breit (dann etwas niedriger und mittig) */
+.jdx-mb[data-style="block"] .jdx-slide { overflow: visible; --mb-iw: min(60cqw, 177.78cqh); --mb-ih: calc(var(--mb-iw) * 0.5625); }
+.jdx-mb[data-style="block"] .jdx-slide-media { inset: calc((100cqh - var(--mb-ih)) / 2) auto auto 0; width: var(--mb-iw); height: var(--mb-ih); border-radius: 16px 0 0 16px; overflow: hidden; --mb-soft: transparent, rgba(0, 0, 0, 0.45) 5px, rgba(0, 0, 0, 0.85) 11px, #000 18px; mask: linear-gradient(90deg, var(--mb-soft), #000 72%, transparent), linear-gradient(var(--mb-soft), #000), linear-gradient(0deg, var(--mb-soft), #000); mask-composite: intersect; }
 /* --mb-soft: Das Bild läuft an allen Rändern kurz in den Hintergrund aus, zum Text hin lang */
 /* Wechsel nacheinander: Der Block hat keinen deckenden Grund, zwei Karten zugleich wären also immer beide zu sehen. Erst
    blendet die alte Karte samt Bild und Text ganz aus (30 % der Dauer), dann kommt die neue mit der gewählten Animation. */
@@ -5746,7 +5748,7 @@ html.jdx.jdx-fade :is(.jdx-top-rank-badge, .jdx-top-poster-rank) { position: abs
 html.jdx-reduce-motion .jdx-mb[data-style="block"] .jdx-slide :is(.jdx-slide-media, .jdx-slide-img, .jdx-slide-body, .jdx-slide-body > *) { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 .jdx-mb[data-style="block"] .jdx-slide-img { background-position: center; }
 .jdx-mb[data-style="block"] .jdx-slide-shade { display: none; }
-.jdx-mb[data-style="block"] .jdx-slide-body { left: calc(56% + 6px); right: 8px; top: 40px; bottom: 8px; max-width: none; gap: 0.6em; }
+.jdx-mb[data-style="block"] .jdx-slide-body { left: calc(var(--mb-iw) * 0.94 + 6px); right: 8px; top: 40px; bottom: 8px; max-width: none; gap: 0.6em; }
 /* Logo und Titel gleich hoch: die Angaben darunter springen beim Wechsel nicht */
 .jdx-mb[data-style="block"] .jdx-title-logo { width: 100%; height: 72px; max-width: 340px; max-height: none; object-position: left center; }
 .jdx-mb[data-style="block"] .jdx-title-text { min-height: 72px; font-size: clamp(1.35rem, 1.9vw, 2rem); font-weight: 650; line-height: 1.12; text-shadow: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -5776,11 +5778,14 @@ html.jdx.jdx-fade #homeTab .jdx-mb[data-style="block"]::before { content: "Im Ra
 @container (max-width: 860px) { .jdx-mb[data-style="block"] .jdx-btn:not(.jdx-btn-primary, .jdx-btn-icon) { width: 42px; padding: 0; justify-content: center; gap: 0; font-size: 0; } .jdx-mb[data-style="block"] .jdx-btn .material-icons { font-size: 21px; } }
 /* hoher Block (rechts stehen zwei Reihen): Bild oben in voller Breite, Angaben darunter */
 @container (max-aspect-ratio: 13/10) {
-  .jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 0 auto; width: auto; height: 58%; border-radius: 16px 16px 0 0; mask: linear-gradient(var(--mb-soft), #000 62%, transparent), linear-gradient(90deg, var(--mb-soft), #000), linear-gradient(270deg, var(--mb-soft), #000); mask-composite: intersect; }
+  .jdx-mb[data-style="block"] .jdx-slide { --mb-iw: min(100cqw, 103.11cqh); }
+  .jdx-mb[data-style="block"] .jdx-slide-media { inset: 0 auto auto calc((100cqw - var(--mb-iw)) / 2); border-radius: 16px 16px 0 0; mask: linear-gradient(var(--mb-soft), #000 72%, transparent), linear-gradient(90deg, var(--mb-soft), #000), linear-gradient(270deg, var(--mb-soft), #000); mask-composite: intersect; }
   .jdx-mb[data-style="block"] .jdx-slide-img { background-position: center 25%; }
-  .jdx-mb[data-style="block"] .jdx-slide-body { left: 4px; right: 4px; top: calc(54% + 12px); }
+  .jdx-mb[data-style="block"] .jdx-slide-body { left: 4px; right: 4px; top: calc(var(--mb-ih) * 0.93 + 12px); }
   .jdx-mb[data-style="block"] .jdx-overview { -webkit-line-clamp: 2; }
 }
+/* deutlich höher als breit: mehr Text statt einer Lücke unter dem Bild */
+@container (max-aspect-ratio: 9/10) { .jdx-mb[data-style="block"] .jdx-overview { -webkit-line-clamp: 5; } }
 /* Weiterschauen so hoch wie die Media Bar: das Bild füllt den freien Platz */
 @media (min-width: 1181px) {
   html.jdx.jdx-fade #homeTab #jdx-continue:is([data-cont="mixed"], [data-cont="tabs"]) { align-self: stretch; display: flex; flex-direction: column; }

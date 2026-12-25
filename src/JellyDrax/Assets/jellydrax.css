@@ -5460,6 +5460,7 @@ html.jdx.jdx-fade {
   --fd-tint2: rgba(88, 62, 92, 0.24);
   --fd-float: rgba(62, 72, 88, 0.52);
   --fd-blur: blur(26px) saturate(1.4);
+  --fd-veil: blur(22px) contrast(0.6) brightness(0.62) saturate(1.7);
   --fd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --jdx-played: #1faa4a;
   --fx-drax: #b9ccff;
@@ -5495,10 +5496,11 @@ html.jdx.jdx-fade .backdropContainer { display: none !important; }
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:not(#jdx-x) { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; }
 /* die allgemeine Unschärfe-Schicht der Kopfleiste läge über den Buchstaben */
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root::after { display: none !important; }
-/* beim Scrollen läuft der Inhalt unter einen weichen Schatten statt unter das Logo */
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root::before { content: ""; position: absolute; inset: 0 0 auto !important; width: auto !important; height: calc(100% + 26px) !important; z-index: -1; pointer-events: none; opacity: 0; transition: opacity var(--fd-t) var(--fd-ease); background: linear-gradient(rgba(var(--fd-base), 0.97) 48%, rgba(var(--fd-base), 0.8) 68%, rgba(var(--fd-base), 0)); }
+/* beim Scrollen verschwimmt der Inhalt hinter der Kopfleiste und läuft weich aus; die Farben des Titels bleiben zu sehen. Der
+   Filter senkt nur helle Stellen ab, damit Logo und Symbole auch über weißen Postern lesbar sind; Dunkles bleibt, wie es ist */
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root::before { content: ""; position: absolute; inset: 0 0 auto !important; width: auto !important; height: calc(100% + 26px) !important; z-index: -1; pointer-events: none; opacity: 0; transition: opacity var(--fd-t) var(--fd-ease); background: rgba(var(--fd-base), 0.2); -webkit-backdrop-filter: var(--fd-veil); backdrop-filter: var(--fd-veil); -webkit-mask: linear-gradient(#000 var(--fd-solid, 55%), transparent); mask: linear-gradient(#000 var(--fd-solid, 55%), transparent); }
 html.jdx.jdx-fade.jdx-scrolled:not(.transparentDocument) .MuiAppBar-root::before { opacity: 1; }
-html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root)::before { background: linear-gradient(rgba(var(--fd-base), 0.94) 72%, rgba(var(--fd-base), 0)); }
+html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root)::before { --fd-solid: 76%; }
 html.jdx.jdx-fade:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) {
   position: relative; display: flex; flex-wrap: nowrap !important; align-items: center; gap: 8px;
   min-height: 74px; padding: 0 14px 0 26px !important;
@@ -6296,12 +6298,15 @@ html.jdx.jdx-fade .userPreferencesPage .listItemBodyText { font-size: 1rem; font
   html.jdx.jdx-fade .userPreferencesPage form :is(.verticalSection:not(.hide), form > .MuiStack-root > .MuiStack-root) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 40px; align-items: start; margin: 0 0 34px; }
   html.jdx.jdx-fade .userPreferencesPage form :is(.verticalSection, form > .MuiStack-root > .MuiStack-root) > * { margin: 0 !important; }
   html.jdx.jdx-fade .userPreferencesPage form :is(.verticalSection, form > .MuiStack-root > .MuiStack-root) > :is(h1, h2, h3, .sectionTitle, .sectionTitleContainer) { grid-column: 1 / -1; }
+  /* Abschnitt im Abschnitt (Kästchen über den Startseitenbereichen): eigene Zeile, sonst rutschen alle Felder danach um eine Spalte */
+  html.jdx.jdx-fade .userPreferencesPage form .verticalSection > .verticalSection:not(.hide) { display: block !important; grid-column: 1 / -1; }
 }
 html.jdx.jdx-fade .userPreferencesPage form :is(.button-submit.block, .MuiButton-contained) { width: auto; min-width: 240px; margin-left: 0 !important; margin-right: auto !important; align-self: flex-start; border: 0 !important; box-shadow: none !important; }
-/* „Speichern“ bleibt unten stehen; der Inhalt läuft davor in Dunkel aus, statt unter dem Knopf durchzuscheinen */
-html.jdx.jdx-fade .userPreferencesPage:not(#userProfilePage) form { padding-bottom: 80px; }
+/* „Speichern“ bleibt unten stehen; der Inhalt verschwimmt dahinter, statt neben dem Knopf durchzuscheinen */
+html.jdx.jdx-fade .userPreferencesPage:not(#userProfilePage) form { padding-bottom: 24px; }
 html.jdx.jdx-fade .userPreferencesPage:not(#userProfilePage) form :is(.button-submit.block, .MuiButton-contained.MuiButton-colorPrimary[type="submit"]) { position: sticky !important; bottom: 20px !important; z-index: 2; }
-html.jdx.jdx-fade .userPreferencesPage:not(#userProfilePage):has(form [type="submit"])::after { content: ""; position: fixed; left: var(--fd-side); right: 0; bottom: 0; z-index: 1; height: 120px; pointer-events: none; background: linear-gradient(transparent, rgba(var(--fd-base), 0.96) 48%); }
+/* hängt wie der Knopf am Formular (sticky). Mit fixed hielt die Einblendung der Seite den Streifen fest, er scrollte als Balken mit */
+html.jdx.jdx-fade .userPreferencesPage:not(#userProfilePage) form:has([type="submit"])::after { content: ""; display: block; position: sticky; bottom: -20px; z-index: 1; height: 124px; margin: -75px -14px 0; pointer-events: none; -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); -webkit-mask: linear-gradient(transparent, #000 34% calc(100% - 20px), transparent), linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 34% calc(100% - 20px), transparent) intersect, linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent); }
 /* Reihenfolge der Bibliotheken */
 html.jdx.jdx-fade .userPreferencesPage:not(#jdx-x) .paperList { border: 0 !important; background: none !important; box-shadow: none !important; }
 html.jdx.jdx-fade .userPreferencesPage:not(#jdx-x) .paperList .listItem { margin: 0 0 5px; padding: 6px 14px; gap: 12px; background: var(--fd-row) !important; }

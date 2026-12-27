@@ -81,6 +81,8 @@ class PlayerActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
+        // Antippen hält an und spielt weiter; dabei erscheint die Bedienung
+        PlayerGestures(this).touch(view) { player?.let { it.playWhenReady = !it.playWhenReady; view.showController() } }
         val db = Db.get()
         val i = db.find(intent.getStringExtra("server") ?: "", (saved ?: intent.extras)?.getString("id") ?: "") ?: return finish()
         // bei Serien laufen die folgenden geladenen Folgen der Reihe nach weiter

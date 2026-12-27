@@ -81,14 +81,15 @@
   // Nach unten: Kopf und Navigation fahren aus dem Bild. Nach oben, am Seitenanfang und bei jedem Seitenwechsel sind sie wieder da.
   var lastY = 0, turnY = 0;
   function bars(show) { root.classList.toggle('jdxm-away', !show); }
-  window.addEventListener('scroll', function () {
-    var y = Math.max(0, window.scrollY), down = y > lastY;
+  function track(y) {
+    var down = y > lastY;
     if (y < 48) { bars(true); turnY = y; }
     else if (down) { if (root.classList.contains('jdxm-away')) turnY = y; else if (y - turnY > 24) { bars(false); turnY = y; } }
     else if (!root.classList.contains('jdxm-away')) turnY = y;
     else if (turnY - y > 16) { bars(true); turnY = y; }
     lastY = y;
-  }, { passive: true });
+  }
+  window.addEventListener('scroll', function () { if (!page) track(Math.max(0, window.scrollY)); }, { passive: true });
 
   // ------------------------------------------------------ Top 10
 
@@ -132,7 +133,7 @@
   }
   function go(to) {
     var was = sheet && sheet.getAttribute('data-kind');
-    closeSheet();
+    closeSheet(); closePage();
     if (window.JellyDrax && document.getElementById('jdx-settings')) JellyDrax.toggleSettings();
     if (to === 'home') { if (/^#\/home/.test(location.hash)) window.scrollTo(0, 0); location.hash = '#/home'; }
     else if (to === 'search') location.hash = '#/search';
@@ -170,15 +171,128 @@
   }
   function openMore() {
     var box = openSheet('more', user ? user.Name : 'Mehr');
+    entry(box, 'bar_chart', 'Statistik', openStats);
     entry(box, 'palette', 'Design und Startseite', function () { window.JellyDrax && JellyDrax.openSettings('design'); });
     // Profil, Einstellungen, Übersicht und Abmelden stehen im Menü hinter dem Profilbild
     entry(box, 'dns', 'Anderen Server wählen', function () { post({ jdxm: 'changeServer' }); });
   }
   function mark() {
     if (!nav) return;
-    var h = location.hash, at = sheet ? sheet.getAttribute('data-kind') : /^#\/search/.test(h) ? 'search' : /^#\/(home(\.html)?)?(\?(?!.*tab=1).*)?$/.test(h) || !h ? 'home' :
+    var h = location.hash, at = sheet ? sheet.getAttribute('data-kind') : page ? 'more' : /^#\/search/.test(h) ? 'search' : /^#\/(home(\.html)?)?(\?(?!.*tab=1).*)?$/.test(h) || !h ? 'home' :
       /^#\/(movies|tv|music|livetv|list|homevideos|home)/.test(h) ? 'media' : '';
     nav.querySelectorAll('button').forEach(function (b) { var on = b.getAttribute('data-to') === at; b.classList.toggle('is-on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  }
+
+  // ------------------------------------------------------ Gesten im Video
+
+  // Links hoch und runter: Helligkeit, rechts: Lautstärke (beides stellt die App ein, PlayerGestures.kt). Antippen hält an und
+  // spielt weiter. Knöpfe, Zeitleiste und offene Menüs behalten ihre eigenen Berührungen.
+  var drag = null, dragEnd = 0;
+  function onPicture(t) {
+    return root.classList.contains('jdxm-video') && t && t.closest && t.closest('#videoOsdPage, .videoPlayerContainer') &&
+      !t.closest('.videoOsdBottom:not(.videoOsdBottom-hidden), .upNextContainer, button, a, input, .dialogContainer, .MuiPopover-root, .MuiAppBar-root, .skinHeader') &&
+      !document.querySelector('.dialogContainer .opened, .MuiPopover-root:not(.MuiModal-hidden)');
+  }
+  function dragDone() { if (drag && drag.on) { post({ jdxm: 'gesture', at: 'end' }); dragEnd = Date.now(); } drag = null; }
+  document.addEventListener('touchstart', function (e) {
+    var p = e.touches[0];
+    dragDone();
+    if (e.touches.length === 1 && onPicture(e.target) && p.clientY > 24 && p.clientY < innerHeight - 24) drag = { x: p.clientX, y: p.clientY, on: false };
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!drag) return;
+    var p = e.touches[0], dx = p.clientX - drag.x, dy = p.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+      if (Math.abs(dy) <= Math.abs(dx)) { drag = null; return; }
+      drag.on = true;
+      post({ jdxm: 'gesture', at: 'start', side: drag.x < innerWidth / 2 ? 'left' : 'right' });
+      drag.y = p.clientY;
+    }
+    if (e.cancelable) e.preventDefault();
+    post({ jdxm: 'gesture', at: 'move', by: (drag.y - p.clientY) / (innerHeight * 0.8) });
+  }, { capture: true, passive: false });
+  ['touchend', 'touchcancel'].forEach(function (n) { document.addEventListener(n, dragDone, { capture: true, passive: true }); });
+  // Jellyfin blendet beim Antippen nur die Bedienung ein und aus
+  window.addEventListener('click', function (e) {
+    if (!e.isTrusted || !onPicture(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    var b = document.querySelector('#videoOsdPage:not(.hide) .btnPause');
+    if (b && Date.now() - dragEnd > 400) b.click();
+  }, true);
+
+  // ------------------------------------------------------ Seite „Statistik“
+
+  // Dieselben Angaben wie auf der Startseite, in jedem Design im Aussehen von Fade. jellydrax.js rechnet und legt das Ergebnis
+  // unter „jellydrax-stats“ ab; hier wird es nur gezeigt und erneuert, sobald sich dort etwas ändert.
+  var page = null, pageSig = '', pageAt = 0;
+  var DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+  function statsData() {
+    var n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() - (n.getDay() + 6) % 7);
+    var key = m.getFullYear() + '-' + ('0' + (m.getMonth() + 1)).slice(-2) + '-' + ('0' + m.getDate()).slice(-2);
+    try { var c = JSON.parse(localStorage.getItem('jellydrax-stats')); return c && c.uid === uid() && c.week === key ? c.r : null; } catch (e) { return null; }
+  }
+  function span(sec) {
+    if (sec < 3570) return [String(Math.round(sec / 60)), 'Min.'];
+    var h = sec / 3600;
+    return [h < 9.95 ? h.toFixed(1).replace(/\.0$/, '').replace('.', ',') : String(Math.round(h)), 'Std.'];
+  }
+  function openStats() {
+    closeSheet(); closePage(); bars(true);
+    page = el('div', 'jdxm-page'); page.setAttribute('role', 'dialog'); page.setAttribute('aria-label', 'Statistik');
+    page.addEventListener('scroll', function () { track(page.scrollTop); }, { passive: true });
+    document.body.appendChild(page); root.classList.add('jdxm-paged');
+    pageSig = ''; pageAt = Date.now(); lastY = turnY = 0;
+    // gerechnet wird nur, solange die Startseite offen ist
+    if (!statsData() && !/^#\/home/.test(location.hash)) { keepPage = true; location.hash = '#/home'; }
+    drawStats(); mark();
+  }
+  var keepPage = false;
+  function closePage() { if (page) { page.remove(); page = null; root.classList.remove('jdxm-paged'); bars(true); lastY = turnY = Math.max(0, window.scrollY); mark(); } }
+  function drawStats() {
+    if (!page) return;
+    var off = window.JellyDrax && JellyDrax.settings.stats && !JellyDrax.settings.stats.enabled, d = off ? null : statsData();
+    var late = !d && Date.now() - pageAt > 15000, sig = JSON.stringify([off, d, late, new Date().getDay()]);
+    if (sig === pageSig) return;
+    pageSig = sig; page.textContent = '';
+    var head = el('header'), back = button('jdxm-page-back', 'arrow_back', 'Zurück', closePage);
+    back.setAttribute('aria-label', 'Zurück'); back.lastChild.remove();
+    head.appendChild(back); head.appendChild(el('h1', '', 'Statistik')); page.appendChild(head);
+    if (!d) {
+      page.appendChild(el('p', 'jdxm-st-note', off ? 'Die Statistik ist ausgeschaltet. Du kannst sie unter „Design und Startseite“ im Bereich „Startseite“ einschalten.' : late ? 'Die Statistik konnte nicht geladen werden.' : 'Wird geladen …'));
+      return;
+    }
+    var t = span(d.sec), top = el('div', 'jdxm-st-top'), time = el('div', 'jdxm-st-time'), num = el('b', '', t[0]);
+    num.appendChild(el('i', '', t[1])); time.appendChild(num); time.appendChild(el('span', '', 'diese Woche')); top.appendChild(time);
+    var streak = el('div', 'jdxm-st-streak'), n = el('b', '', String(d.streak)); n.insertBefore(icon('local_fire_department'), n.firstChild);
+    streak.appendChild(n); streak.appendChild(el('span', '', d.streak === 1 ? 'Tag in Folge' : 'Tage in Folge')); top.appendChild(streak);
+    page.appendChild(top);
+
+    var today = (new Date().getDay() + 6) % 7, week = d.week || [], max = Math.max.apply(null, week.concat([1])), ul = el('ul', 'jdxm-st-week');
+    page.appendChild(el('h2', '', 'Woche'));
+    week.forEach(function (s, i) {
+      var seen = s >= 30, v = span(s), li = el('li', i === today ? 'is-today' : i > today ? 'is-next' : ''), col = el('span', 'jdxm-st-col'), fill = el('i');
+      li.setAttribute('aria-label', DAYS[i] + ': ' + (seen ? v.join(' ') : i > today ? 'noch nicht' : 'nichts geschaut'));
+      li.appendChild(el('em', '', seen ? v.join(' ') : ''));
+      fill.style.height = seen ? Math.max(4, s / max * 100).toFixed(1) + '%' : '0'; col.appendChild(fill); li.appendChild(col);
+      li.appendChild(el('small', '', DAYS[i].slice(0, 2))); ul.appendChild(li);
+    });
+    page.appendChild(ul);
+
+    page.appendChild(el('h2', '', 'Genres'));
+    if (d.genres.length) {
+      var box = el('div', 'jdxm-st-genres'), ring = el('div', 'jdxm-st-ring'), at = 0, gap = d.genres.length > 1 ? 1.4 : 0, list = el('ul');
+      ring.setAttribute('aria-hidden', 'true');
+      ring.innerHTML = '<svg viewBox="0 0 42 42"><circle class="is-track" cx="21" cy="21" r="16.5"/><g transform="rotate(-90 21 21)">' + d.genres.map(function (g, i) {
+        var len = Math.max(0.4, +g.pct - gap), s = '<circle class="c' + (g.other ? 'x' : i) + '" cx="21" cy="21" r="16.5" pathLength="100" stroke-dasharray="' + len + ' ' + (100 - len) + '" stroke-dashoffset="' + (-at) + '"/>';
+        at += +g.pct; return s;
+      }).join('') + '</g></svg>';
+      d.genres.forEach(function (g, i) {
+        var li = el('li'); li.appendChild(el('span', 'jdxm-st-dot c' + (g.other ? 'x' : i))); li.appendChild(el('span', '', g.label)); li.appendChild(el('b', '', g.pct + ' %')); list.appendChild(li);
+      });
+      box.appendChild(ring); box.appendChild(list); page.appendChild(box);
+    } else page.appendChild(el('p', 'jdxm-st-note', d.sec ? 'Ohne Genre-Angaben' : 'Diese Woche noch nichts geschaut'));
+    page.appendChild(el('p', 'jdxm-st-note', 'Seit Montag, alle Geräte deines Kontos zusammen.'));
   }
 
   // ------------------------------------------------------ Download-Knopf
@@ -227,7 +341,8 @@
 
   // Zeilen, die es nur mit Maus oder Fenster gibt
   var GONE = ['Leiste links ausgeklappt', 'Poster klappt auf', 'Beim Überfahren mit der Maus anhalten', 'Vorschau',
-    'Rubriken als Glas-Blöcke', 'Kompakt-Modus', 'Scrollleiste ausblenden', 'Rubriken-Reihe zentrieren', 'Größe der Tipp-Karte'];
+    'Rubriken als Glas-Blöcke', 'Kompakt-Modus', 'Scrollleiste ausblenden', 'Rubriken-Reihe zentrieren', 'Größe der Tipp-Karte',
+    'Höhe'];   // Höhe der Media Bar: das Bild ist hier immer 16:9
   // Überschriften, deren Auswahl darunter am Smartphone nichts ändert
   var GONE_TILES = ['Film- und Serienseiten', 'Art der Tipp-Karte'];
   // Beschreibungen, die den Aufbau am PC nennen: [bisher beginnt mit, hier]
@@ -238,7 +353,9 @@
     ['Links eine feste Empfehlung', 'Oben die Media Bar, darunter eine feste Empfehlung'],
     ['Empfehlung links', 'Empfehlung'],
     ['Posterreihen: je eine Reihe', 'Posterreihen: je eine Reihe mit Postern und Rangzahl. Farbige Rangliste: Zeilen in den Farben des Designs'],
-    ['Abgerundete Karte, Text unten links', 'Abgerundete Karte, Text unten links'],
+    ['Volle Breite, Text links', 'Bild über die ganze Breite, darunter Titel, Infos und Beschreibung'],
+    ['Abgerundete Karte, Text unten links', 'Abgerundete Karte: oben das Bild, darunter Titel und Knöpfe'],
+    ['Deckend, nur Bild', 'Bild über die ganze Breite, Titel und Knöpfe mittig darunter'],
     ['Links die Media Bar als große Kachel', 'Oben die Media Bar als große Kachel, darunter deine Bibliotheken als farbige Felder'],
     ['Ein Glasblock: links das Bild', 'Oben das Bild, darunter Titel, Infos und Knöpfe'],
     ['Ein fester Titel neben der Media Bar', 'Ein fester Titel unter der Media Bar, der nicht wechselt']
@@ -252,6 +369,8 @@
     s.querySelectorAll('.jdx-row').forEach(function (r) {
       var l = r.querySelector('label'), t = l && l.firstChild ? (l.firstChild.textContent || '').trim() : '';
       if (GONE.indexOf(t) >= 0) r.classList.add('jdxm-gone');
+      // die Beschreibung zeigt nur der Stil Kino
+      if (t === 'Beschreibung') r.classList.toggle('jdxm-gone', !document.querySelector('.jdx-mb[data-style="cinema"]'));
     });
     s.querySelectorAll('.jdx-content h3').forEach(function (h) {
       if (GONE_TILES.indexOf(h.textContent.trim()) >= 0 && h.nextElementSibling) [].forEach.call(h.nextElementSibling.children, function (n) { if (!n.classList.contains('jdx-row')) n.classList.add('jdxm-gone'); });
@@ -335,7 +454,8 @@
       preloadSearch();
       topPosters();
       detailButton();
-    } else { user = null; userFor = ''; closeSheet(); }
+    } else { user = null; userFor = ''; closeSheet(); closePage(); }
+    drawStats();
     mark();
     look();
     trimHeader();
@@ -362,7 +482,7 @@
     });
     mo.observe(document.body, { childList: true, subtree: true });
   });
-  window.addEventListener('hashchange', function () { closeSheet(); bars(true); lastY = turnY = 0; setTimeout(tick, 30); });
+  window.addEventListener('hashchange', function () { closeSheet(); if (!keepPage) closePage(); keepPage = false; bars(true); lastY = turnY = 0; setTimeout(tick, 30); });
   document.addEventListener('viewshow', function () { setTimeout(tick, 60); }, true);
   setInterval(tick, 700);
 
@@ -370,12 +490,16 @@
     // Zurück-Geste: erst offene Fenster schließen. true = erledigt
     back: function () {
       if (sheet) { closeSheet(); return true; }
+      if (page) { closePage(); return true; }
       if (document.getElementById('jdx-settings')) { JellyDrax.toggleSettings(); return true; }
       var menu = [].filter.call(document.querySelectorAll('.MuiPopover-root .MuiBackdrop-root, .MuiDrawer-modal .MuiBackdrop-root'), function (m) {
         // Jellyfin hält manche Menüs unsichtbar bereit, die zählen nicht
         return m.getClientRects().length && getComputedStyle(m).visibility !== "hidden" && !m.closest("[aria-hidden=\"true\"].MuiModal-hidden");
       })[0];
       if (menu) { menu.click(); return true; }
+      // Jellyfins Fenster (Untertitel, Tonspur, Drei-Punkte-Menü): ein Schritt zurück schließt nur sie, die Adresse bleibt gleich
+      var dlg = document.querySelector('.dialogContainer .dialog.opened');
+      if (dlg) { if (dlg.getAttribute('data-history') === 'true') history.back(); else dlg.closest('.dialogContainer').click(); return true; }
       var at = location.hash;
       if (/^#\/home(\?tab=0)?$/.test(at)) return 'home';
       if (!/^#\//.test(at) || !root.classList.contains('jdxm-user')) return false;

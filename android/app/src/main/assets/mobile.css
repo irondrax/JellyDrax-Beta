@@ -19,10 +19,6 @@ html.jdxm:not(.transparentDocument) .mainAnimatedPage:not(#videoOsdPage):not(#jd
 html.jdxm.jdx-fade { --fd-pad: 16px; --fd-gap: 12px; }
 html.jdxm.jdx-fade #homeTab.is-active { grid-template-columns: minmax(0, 1fr); gap: 26px 0; padding-top: 0 !important; }
 html.jdxm.jdx-fade #homeTab :is(.jdx-mb, #jdx-stats, .verticalSection) { grid-column: 1 !important; min-width: 0; }
-@media (orientation: portrait) {
-  html.jdxm #homeTab .jdx-mb[data-style="block"]:not(#jdx-x) { min-height: 0; height: calc((100vw - 32px) * 0.5625 + 178px); }
-  html.jdxm .jdx-mb[data-style="block"] :is(.jdx-title-text, .jdx-title-logo) { min-height: 0; max-height: 60px; }
-}
 /* gewischt wird mit dem Finger: Pfeile der Media Bar braucht es nicht */
 html.jdxm .jdx-mb-nav:not(#jdx-x) { display: none !important; }
 
@@ -63,9 +59,6 @@ html.jdxm.jdx-fade .itemDetailPage .detailPagePrimaryContainer :is(.detailRibbon
 
 /* ---- Flix ---- */
 html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::after { content: "BETA"; flex: 0 0 auto; align-self: center; margin: 0 0 16px 4px; padding: 2px 6px; border-radius: 4px; background: #ffcc15; color: #14161c; font: 700 10px/1.2 var(--jdx-font); letter-spacing: 0.05em; }
-/* Media Bar ohne Pfeile: Text an den Rand, Punkte unter die Knöpfe statt darüber */
-html.jdxm .jdx-mb[data-style="duo"] .jdx-slide-body:not(#jdx-x) { left: 20px; right: 20px; bottom: 46px; }
-html.jdxm .jdx-mb[data-style="duo"] .jdx-mb-ind:not(#jdx-x) { left: 50%; right: auto; bottom: 14px; transform: translateX(-50%); }
 /* Flix: Kopf wie in den anderen Designs, Logo links, Profil rechts; Poster entfällt, oben steht schon das große Bild */
 html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root):not(#jdx-x)::before { position: static !important; transform: none !important; order: -2; flex: 0 0 auto; }
 html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root):not(#jdx-x)::after { order: -1; margin-right: auto; }
@@ -141,17 +134,7 @@ html.jdxm .card .cardOverlayContainer > .cardOverlayFab-primary:not(#jdx-x), htm
 
 /* ---- Media Bar „Duo“: im Hochformat untereinander, oben die wechselnden Titel, darunter die feste Empfehlung ---- */
 html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-reco { display: block; }
-@media (orientation: landscape) { html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-mb-stage { left: calc(var(--jdx-duo-p, 0px) + var(--jdx-reco-w) + var(--jdx-duo-gap)); } }
-@media (orientation: portrait) {
-  html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) { --duo-top: clamp(200px, calc(var(--jdx-mb-h) * 0.62), 460px); --duo-low: 116px; --jdx-duo-r: min(var(--jdx-radius), 22px); height: calc(var(--duo-top) + 12px + var(--duo-low)); min-height: 0; margin: 4px 16px 24px; padding: 0; background: none; box-shadow: none; }
-  html.jdxm .jdx-mb[data-style="duo"]:has(> .jdx-reco.is-empty):not(#jdx-x) { height: var(--duo-top); --duo-low: -12px; }
-  html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-mb-stage { left: 0; right: 0; top: 0; bottom: auto; height: var(--duo-top); }
-  html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-reco { left: 0; right: 0; width: auto; top: auto; bottom: 0; height: var(--duo-low); }
-  html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-reco.is-empty { display: none; }
-  html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-mb-ind { bottom: calc(var(--duo-low) + 12px + 12px); }
-  html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-slide-body { left: 18px; right: 18px; top: auto; bottom: 40px; justify-content: flex-end; gap: 10px; }
-  html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-actions { margin-top: 2px; }
-  html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-slide-shade { background: linear-gradient(transparent 30%, rgba(0, 0, 0, 0.72)); }
+
   /* Empfehlung: Poster links, Text daneben, ein runder Abspielknopf */
   html.jdxm .jdx-mb[data-style="duo"] .jdx-reco:not(#jdx-x) .jdx-reco-img { inset: 10px auto 10px 10px; width: 64px; border-radius: max(4px, calc(var(--jdx-duo-r) - 10px)); background-position: center; background-size: cover; filter: none; transform: none !important; }
   html.jdxm .jdx-mb[data-style="duo"][data-reco="thumb"] .jdx-reco:not(#jdx-x) .jdx-reco-img { width: 128px; }
@@ -163,7 +146,6 @@ html.jdxm .jdx-mb[data-style="duo"]:not(#jdx-x) .jdx-reco { display: block; }
   html.jdxm .jdx-mb[data-style="duo"] .jdx-reco:not(#jdx-x) .jdx-reco-meta { margin: 0; font-size: 13px; flex-wrap: nowrap; white-space: nowrap; }
   html.jdxm .jdx-mb[data-style="duo"] .jdx-reco:not(#jdx-x) .jdx-actions { position: absolute; right: -58px; top: 50%; margin: 0; transform: translateY(-50%); }
   html.jdxm .jdx-mb[data-style="duo"] .jdx-reco:not(#jdx-x) .jdx-btn-primary { width: 46px; height: 46px; padding: 0; gap: 0; justify-content: center; font-size: 0; border-radius: 50%; }
-}
 
 /* ---- Top 10 (Flix und Fade): Reihe zum Wischen, die Zahl steht groß hinter dem Poster ---- */
 html.jdxm:not(.jdx-kachel) .jdx-top-duo:not(#jdx-x) { display: block; margin: 0; }
@@ -203,7 +185,7 @@ html.jdxm.jdx-flix #homeTab #jdx-stats:not(#jdx-x) { margin: 0 16px 24px; border
 html.jdxm.jdx-flix .libraryPage:not(.hide) > .itemsContainer:is(.vertical-wrap, .vertical-list):not(#jdx-x), html.jdxm.jdx-flix .libraryPage:not(.hide) > .padded-bottom-page > .itemsContainer:is(.vertical-wrap, .vertical-list):not(#jdx-x) { margin: 12px 10px 24px !important; padding: 0 !important; background: none; box-shadow: none; border-radius: 0; }
 html.jdxm .card .cardOverlayContainer button[data-action="resume"]:not(#jdx-x), html.jdxm .card .cardOverlayContainer button[data-action="play"]:not(#jdx-x) { display: none !important; }
 html.jdxm .jdx-top-rank-list::-webkit-scrollbar { display: none; }
-@media (orientation: portrait) { html.jdxm .jdx-mb[data-style="duo"] .jdx-reco:not(#jdx-x) .jdx-btn-primary .material-icons { width: 46px; height: 46px; margin: 0; padding: 0; display: grid; place-items: center; font-size: 26px; border-radius: 50%; } }
+html.jdxm .jdx-mb[data-style="duo"] .jdx-reco:not(#jdx-x) .jdx-btn-primary .material-icons { width: 46px; height: 46px; margin: 0; padding: 0; display: grid; place-items: center; font-size: 26px; border-radius: 50%; }
 html.jdxm:not(.jdx-fade) #homeTab .verticalSection[data-jdx-kind="libraries"] .card:not(#jdx-x) { width: calc((100vw - 44px) / 2) !important; }
 html.jdxm:not(.jdx-fade) #homeTab .verticalSection[data-jdx-kind="libraries"] .cardScalable:not(#jdx-x) { height: 84px; }
 html.jdxm:not(.jdx-fade) #homeTab .verticalSection[data-jdx-kind="libraries"] .cardPadder:not(#jdx-x) { padding: 0 !important; height: 84px; }
@@ -234,23 +216,10 @@ html.jdxm .card .cardOverlayButton:is([data-action="play"], [data-action="resume
 /* Zurück steht vorn, vor dem Logo */
 html.jdxm:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiIconButton-root:has(svg[data-testid="ArrowBackIcon"]):not(#jdx-x) { order: -3 !important; margin: 0 0 0 -10px !important; width: 40px; height: 40px; padding: 8px !important; background: none !important; box-shadow: none !important; }
 
-/* ---- Fade: das Rampenlicht füllt die ganze Breite und beginnt unter der Uhr ---- */
-@media (orientation: portrait) {
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:not(#jdx-x) { --fade-img: calc(86vw + 20px); margin: calc(-1 * var(--jdxm-bar, 90px)) calc(-1 * var(--fd-pad)) 0; height: calc(var(--fade-img) + 134px); border-radius: 0; }
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"][data-height="small"]:not(#jdx-x) { --fade-img: 72vw; }
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:is([data-height="large"], [data-height="full"]):not(#jdx-x) { --fade-img: 112vw; }
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:not(#jdx-x)::before { display: none; }
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:not(#jdx-x) .jdx-slide-media { inset: 0 0 auto; width: 100%; height: var(--fade-img); border-radius: 0; -webkit-mask: linear-gradient(#000 50%, transparent 97%); mask: linear-gradient(#000 50%, transparent 97%); }
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:not(#jdx-x) .jdx-slide-body { left: var(--fd-pad); right: var(--fd-pad); top: auto; bottom: 36px; }
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:not(#jdx-x) .jdx-title-text { font-size: 26px; display: flex; align-items: flex-end; }
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:not(#jdx-x) .jdx-mb-ind { left: var(--fd-pad); }
-}
 html.jdxm.jdx-fade .itemDetailPage .selectArrowContainer:not(#jdx-x) { top: 0; bottom: 0; height: auto; display: flex; align-items: center; margin: 0; }
 
 /* ---- Kacheln ---- */
-@media (orientation: portrait) {
-  html.jdxm.jdx-kachel #homeTab .jdx-mb[data-style="kachel"]:not(#jdx-x) { height: auto; min-height: 0; margin: 4px 16px 24px; }
-  html.jdxm.jdx-kachel #homeTab .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-mb-stage { position: relative; inset: auto; width: 100%; height: clamp(260px, calc(var(--jdx-mb-h) * 0.76), 560px); }
+
   /* Bibliotheken: gleich große Farbfelder in zwei Spalten, Symbol und Name nebeneinander */
   html.jdxm .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-kt { height: auto; grid-template-rows: none; grid-auto-rows: 64px; }
   html.jdxm .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-kt-tile { grid-column: auto !important; grid-row: auto !important; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 0 12px; padding: 0 14px; }
@@ -259,11 +228,10 @@ html.jdxm.jdx-fade .itemDetailPage .selectArrowContainer:not(#jdx-x) { top: 0; b
   html.jdxm .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-kt-tile b { font-size: 16px; -webkit-line-clamp: 1; grid-column: 2; }
   html.jdxm .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-kt-tile small { margin: 0; font-size: 12.5px; grid-column: 2; }
   html.jdxm .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-kt-tile.is-small b { grid-row: span 2; }
-}
 /* Filmseite: Titel und Angaben unten auf dem Bild, direkt über den Knöpfen */
 html.jdxm.jdx-kachel .itemDetailPage .detailRibbon:not(#jdx-x):not(#jdx-y) { min-height: min(96vw, 54vh) !important; display: flex !important; flex-direction: column; justify-content: flex-end; gap: 10px; }
 html.jdxm.jdx-kachel .itemDetailPage .detailRibbon > *:not(#jdx-x):not(#jdx-y) { margin-top: 0 !important; margin-bottom: 0 !important; flex: 0 0 auto; }
-@media (orientation: portrait) { html.jdxm.jdx .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-kt .jdx-kt-tile { padding: 0 14px !important; } }
+html.jdxm.jdx .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-kt .jdx-kt-tile { padding: 0 14px !important; }
 /* Kacheln: Filmnamen standen nur beim Überfahren mit der Maus auf dem Poster, hier stehen sie darunter */
 html.jdxm.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .card:is(.overflowPortraitCard, .portraitCard, .overflowSquareCard, .squareCard):not(#jdx-x):not(.jdx-top-card) .cardBox:not(.visualCardBox) { display: block !important; height: auto; }
 html.jdxm.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .verticalSection:not(.jdx-notitles) .card:is(.overflowPortraitCard, .overflowSquareCard):not(#jdx-x):not(#jdx-y):not(#jdx-z):not(#jdx-w) .cardBox > .cardText,
@@ -275,15 +243,6 @@ html.jdxm.jdx .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-kt .jdx-kt-tile > .m
 html.jdxm .jdx-mb:not(#jdx-x) .jdx-slide .jdx-actions { flex-wrap: nowrap; }
 html.jdxm .jdx-mb:not([data-style="duo"]):not(#jdx-x) .jdx-slide .jdx-actions .jdx-btn:nth-child(2):not(.jdx-btn-icon) { font-size: 0; gap: 0; padding: 0 12px; }
 html.jdxm .jdx-mb:not([data-style="duo"]):not(#jdx-x) .jdx-slide .jdx-actions .jdx-btn:nth-child(2):not(.jdx-btn-icon) .material-icons { font-size: 21px; }
-@media (orientation: portrait) {
-  html.jdxm .jdx-mb[data-style="card"]:not(#jdx-x) { margin-left: 16px; margin-right: 16px; border-radius: min(var(--jdx-radius), 22px); }
-  html.jdxm .jdx-mb[data-style="card"]:not(#jdx-x) .jdx-mb-stage { border-radius: min(var(--jdx-radius), 22px); }
-  html.jdxm .jdx-mb[data-style="card"]:not(#jdx-x) .jdx-slide-body { left: 18px; right: 18px; bottom: 18px; max-width: none; }
-  html.jdxm:not(.jdx-fade) .jdx-mb[data-style="block"]:not(#jdx-x) { margin-left: 16px; margin-right: 16px; }
-  html.jdxm:not(.jdx-kachel) .jdx-mb[data-style="kachel"]:not(#jdx-x) { height: auto; min-height: 0; margin: 4px 16px 24px; }
-  html.jdxm:not(.jdx-kachel) .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-mb-stage { position: relative; inset: auto; width: 100%; height: clamp(260px, calc(var(--jdx-mb-h) * 0.76), 560px); }
-  html.jdxm:not(.jdx-kachel) .jdx-mb[data-style="kachel"]:not(#jdx-x) .jdx-slide-body { bottom: 44px; }
-}
 /* stehen die Bibliotheken schon als Felder unter der Media Bar, braucht es sie nicht noch einmal als Reihe */
 html.jdxm #homeTab:has(.jdx-mb[data-style="kachel"] .jdx-kt-tile) .verticalSection[data-jdx-kind="libraries"]:not(#jdx-x) { display: none !important; }
 
@@ -299,21 +258,106 @@ html.jdxm #jdx-settings:not(#jdx-x) .jdx-content select { max-width: 100%; min-w
 html.jdxm #jdx-settings:not(#jdx-x) .jdx-row:has(> .jdx-switch) { display: flex; flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: 16px; }
 html.jdxm #jdx-settings:not(#jdx-x) .jdx-row:has(> .jdx-switch) > label { flex: 1 1 auto; min-width: 0; }
 html.jdxm #jdx-settings:not(#jdx-x) .jdx-row.jdxm-gone { display: none; }
-/* Querformat: Media Bar passt zwischen Kopf und Leiste, nichts liegt unter der Leiste */
-@media (orientation: landscape) and (max-height: 500px) {
-  html.jdxm #homeTab .jdx-mb:is([data-style="duo"], [data-style="card"], [data-style="kachel"], [data-style="block"]):not(#jdx-x):not(#jdx-y) { height: calc(100vh - var(--jdxm-bar, 80px) - var(--jdxm-bottom, 0px) - 76px) !important; min-height: 0 !important; max-height: none; }
-}
-/* Fade: Kino und Minimal reichen wie das Rampenlicht bis an beide Ränder */
-html.jdxm.jdx-fade #homeTab .jdx-mb:is([data-style="cinema"], [data-style="minimal"]):not(#jdx-x) { margin-left: calc(-1 * var(--fd-pad)) !important; margin-right: calc(-1 * var(--fd-pad)) !important; width: auto; max-width: none; border-radius: 0 !important; }
-html.jdxm.jdx-fade #homeTab .jdx-mb:is([data-style="cinema"], [data-style="minimal"]):not(#jdx-x) .jdx-mb-stage { border-radius: 0 !important; }
 /* Kacheln mit Duo: keine runden Knöpfe in eckigen Feldern */
 html.jdxm.jdx-kachel .jdx-mb[data-style="duo"]:not(#jdx-x) :is(.jdx-actions, .jdx-reco) .jdx-btn .material-icons { background: none !important; box-shadow: none !important; border-radius: 0 !important; }
-@media (orientation: landscape) and (max-height: 500px) {
-  html.jdxm #homeTab .jdx-mb[data-style="kachel"]:not(#jdx-x):not(#jdx-y) { height: auto !important; }
-  html.jdxm #homeTab .jdx-mb[data-style="kachel"]:not(#jdx-x):not(#jdx-y) .jdx-mb-stage { position: relative; inset: auto; width: 100%; height: calc(100vh - var(--jdxm-bar, 80px) - var(--jdxm-bottom, 0px) - 76px) !important; min-height: 0; }
-  html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:not(#jdx-x) .jdx-title-text { height: auto !important; min-height: 0 !important; }
-}
 @media (orientation: landscape) and (max-height: 500px) { html.jdxm.jdx-flix .itemDetailPage .itemBackdrop:not(#jdx-x):not(#jdx-y) { height: 62vh !important; } }
 html.jdxm .itemDetailPage .mainDetailButtons > :is(.btnPlay, .btnResume):not(#jdx-x) { order: -2 !important; }
 html.jdxm.jdx-fade.jdxm-away .jdxm-clock:not(#jdx-x) { background: linear-gradient(rgba(8, 9, 16, 0.94) 72%, transparent); }
 html.jdxm.jdx-fade #homeTab #jdx-top10.jdx-top-duo:not(#jdx-x) { margin: 0 calc(-1 * var(--fd-pad)); min-width: 0; }
+
+/* =====================================================================
+   Media Bar, alle Stile: oben das ganze Bild in 16:9 (so liefert Jellyfin die Hintergründe, nichts wird abgeschnitten),
+   darunter Logo oder Titel, Angaben und Knöpfe. Die Höhe ergibt sich aus dem Inhalt.
+   --mb-m: Abstand zum Bildschirmrand, --mb-p: Abstand des Textes im Block
+   ===================================================================== */
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) { --mb-m: 16px; --mb-p: 0px; --mb-r: min(var(--jdx-radius), 22px); display: flex; flex-direction: column; height: auto !important; min-height: 0 !important; max-height: none; margin: 4px var(--mb-m) 24px !important; padding: 0; container-type: normal; overflow: visible; align-self: start; background: none; box-shadow: none; border-radius: 0; color: var(--jdx-text); }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y)::before { display: none; }
+html.jdxm.jdx-fade #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) { --mb-m: 0px; margin-bottom: 0 !important; }
+html.jdxm #homeTab .jdx-mb:is([data-style="cinema"], [data-style="minimal"]):not(#jdx-x):not(#jdx-y) { --mb-m: 0px; --mb-p: 16px; }
+html.jdxm.jdx-fade #homeTab .jdx-mb:is([data-style="cinema"], [data-style="minimal"], [data-style="block"]):not(#jdx-x):not(#jdx-y) { --mb-m: calc(-1 * var(--fd-pad)); --mb-p: 16px; }
+html.jdxm #homeTab .jdx-mb:is([data-style="card"], [data-style="duo"], [data-style="kachel"]):not(#jdx-x):not(#jdx-y) { --mb-p: 14px; }
+
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-mb-stage { order: 1; position: relative; inset: auto; width: 100%; height: auto; display: grid; container-type: normal; box-shadow: none; background: none; border-radius: 0; }
+html.jdxm #homeTab .jdx-mb:is([data-style="card"], [data-style="duo"], [data-style="kachel"]):not(#jdx-x):not(#jdx-y) .jdx-mb-stage { overflow: hidden; border-radius: var(--mb-r); background: var(--jdx-surface); box-shadow: inset 0 0 0 1px rgba(var(--jdx-text-rgb), 0.08); }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide { grid-area: 1 / 1; position: relative; inset: auto; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide-media { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0; -webkit-mask: none; mask: none; }
+html.jdxm #homeTab .jdx-mb[data-style="block"]:not(#jdx-x):not(#jdx-y) .jdx-slide-media { border-radius: var(--mb-r); }
+/* Kino und das Rampenlicht in Fade laufen weich in den Hintergrund aus, aber nur an den Kanten */
+html.jdxm #homeTab .jdx-mb[data-style="cinema"]:not(#jdx-x):not(#jdx-y) .jdx-slide-media, html.jdxm.jdx-fade #homeTab .jdx-mb[data-style="block"]:not(#jdx-x):not(#jdx-y) .jdx-slide-media { border-radius: 0; -webkit-mask: linear-gradient(transparent, #000 9%, #000 78%, transparent); mask: linear-gradient(transparent, #000 9%, #000 78%, transparent); }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide-img { background-position: center; background-size: cover; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide-video :is(video, iframe) { min-width: 0; min-height: 0; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide-shade { display: none; }
+
+/* Titelzeile immer gleich hoch und unten bündig: Angaben und Knöpfe springen beim Wechsel nicht */
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide-body { position: relative; inset: auto; width: auto; min-width: 0; max-width: none !important; transform: none; margin: 0; padding: 2px var(--mb-p) 14px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 50px; align-content: start; gap: 10px; text-align: left; text-shadow: none; color: var(--jdx-text); }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide-body > :first-child { align-self: end; min-width: 0; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-title-text { min-height: 0; height: auto; max-height: none; margin: 0; font-size: 22px; font-weight: 700; line-height: 1.12; text-shadow: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-title-logo { width: auto; height: 50px; max-width: min(260px, 100%); max-height: 50px; margin: 0; object-position: left bottom; filter: none; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-meta { flex-wrap: nowrap; gap: 0 12px; min-height: 22px; font-size: 13.5px; white-space: nowrap; overflow: hidden; color: inherit; text-shadow: none; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-meta .jdx-genres { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--jdx-muted); }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-meta .jdx-badge { border-color: rgba(var(--jdx-text-rgb), 0.4); }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-tagline, html.jdxm #homeTab .jdx-mb:not([data-style="cinema"]):not(#jdx-x):not(#jdx-y) .jdx-overview { display: none; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-overview { -webkit-line-clamp: 2; font-size: 14px; line-height: 1.45; color: var(--jdx-muted); text-shadow: none; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide .jdx-actions { margin: 2px 0 0; gap: 8px; }
+html.jdxm #homeTab .jdx-mb[data-style="minimal"]:not(#jdx-x):not(#jdx-y) .jdx-slide-body { justify-items: center; text-align: center; }
+html.jdxm #homeTab .jdx-mb[data-style="minimal"]:not(#jdx-x):not(#jdx-y) .jdx-title-logo { object-position: center bottom; margin: 0 auto; }
+
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-mb-ind { order: 2; position: relative; inset: auto; transform: none; width: auto; height: auto; min-height: 6px; max-width: none; margin: 12px var(--mb-p) 0; padding: 0; align-self: center; background: none; box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.jdxm #homeTab .jdx-mb:is([data-style="cinema"], [data-style="block"]):not(#jdx-x):not(#jdx-y) .jdx-mb-ind { align-self: flex-start; margin-top: 0; }
+html.jdxm #homeTab .jdx-mb[data-style="minimal"]:not(#jdx-x):not(#jdx-y) .jdx-mb-ind { margin-top: 0; }
+html.jdxm #homeTab .jdx-mb[data-ind="bars"]:not(#jdx-x):not(#jdx-y) .jdx-mb-ind { align-self: stretch; }
+html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-mb-mute { inset: 10px calc(var(--mb-p) + 2px) auto auto; }
+html.jdxm #homeTab .jdx-mb[data-style="duo"]:not(#jdx-x):not(#jdx-y) .jdx-reco { order: 3; position: relative; inset: auto; width: auto; height: 116px; min-height: 0; margin-top: 12px; border-radius: var(--mb-r); --jdx-duo-r: var(--mb-r); }
+html.jdxm #homeTab .jdx-mb[data-style="duo"]:not(#jdx-x):not(#jdx-y) .jdx-reco.is-empty { display: none; }
+html.jdxm #homeTab .jdx-mb[data-style="kachel"]:not(#jdx-x):not(#jdx-y) .jdx-kt { order: 4; position: relative; inset: auto; width: 100%; margin-top: 12px; }
+
+/* Querformat: Bild links, Logo und Knöpfe daneben; alles passt zwischen Kopf und Leiste */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide { --mb-lh: calc(100vh - var(--jdxm-bar, 80px) - var(--jdxm-bottom, 0px) - 100px); grid-template-columns: min(56%, calc(var(--mb-lh) * 1.7778)) minmax(0, 1fr); align-items: center; }
+  html.jdxm #homeTab .jdx-mb:not(#jdx-x):not(#jdx-y) .jdx-slide-body { padding: 8px 20px; }
+}
+
+/* =====================================================================
+   Seite „Statistik“ (Mehr): in jedem Design im Aussehen von Fade
+   ===================================================================== */
+.jdxm-page { --s0: #7dd3fc; --s1: #c4b5fd; --s2: #f9a8d4; --s3: #fcd34d; --sx: rgba(255, 255, 255, 0.42); position: fixed; inset: 0; z-index: 1040; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: var(--jdxm-top, 0px) 16px calc(var(--jdxm-nav) + 24px); color: #fff; font-family: var(--jdx-font); background: radial-gradient(120% 60% at 90% 0%, rgba(56, 122, 178, 0.55), transparent 70%), radial-gradient(110% 55% at 0% 38%, rgba(101, 78, 163, 0.42), transparent 70%), #0b0d14; background-attachment: local; animation: jdxm-fade 0.16s ease both; }
+.jdxm-page header { display: flex; align-items: center; gap: 4px; height: 56px; margin-left: -10px; }
+.jdxm-page h1 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.2; }
+.jdxm-page h2 { margin: 32px 0 14px; font-size: 18px; font-weight: 600; line-height: 1.25; }
+.jdxm-page :is(ul, li, p) { margin: 0; padding: 0; list-style: none; }
+.jdxm-page-back { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.jdxm-page-back:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.jdxm-st-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.jdxm-st-top > div { display: grid; gap: 6px; }
+.jdxm-st-top b { display: flex; align-items: baseline; gap: 6px; font-size: 48px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.jdxm-st-top b i { font-size: 22px; font-style: normal; font-weight: 600; }
+.jdxm-st-top span:not(.material-icons), .jdxm-st-note { color: rgba(255, 255, 255, 0.7); font-size: 14.5px; line-height: 1.45; }
+.jdxm-st-streak { justify-items: end; }
+.jdxm-st-streak b { align-items: center; }
+.jdxm-st-streak .material-icons { font-size: 30px; color: var(--s3); }
+.jdxm-page .jdxm-st-note { margin-top: 24px; }
+.jdxm-page .jdxm-st-week { display: flex; gap: 8px; height: 216px; }
+.jdxm-st-week li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.jdxm-st-week em { height: 14px; font-size: 11px; font-style: normal; line-height: 14px; white-space: nowrap; color: rgba(255, 255, 255, 0.8); }
+.jdxm-st-col { flex: 1 1 auto; display: flex; align-items: flex-end; width: 100%; max-width: 64px; min-height: 0; border-radius: 8px; background: linear-gradient(0deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02)); }
+.jdxm-st-col i { width: 100%; border-radius: 8px; background: linear-gradient(0deg, rgba(125, 211, 252, 0.32), rgba(125, 211, 252, 0.78)); }
+.jdxm-st-week small { font-size: 13px; line-height: 1; color: rgba(255, 255, 255, 0.7); }
+.jdxm-st-week .is-today small { color: #fff; font-weight: 700; }
+.jdxm-st-week .is-today .jdxm-st-col i { background: linear-gradient(0deg, rgba(255, 255, 255, 0.5), #fff); }
+.jdxm-st-week .is-next { opacity: 0.45; }
+.jdxm-st-genres { display: flex; align-items: center; gap: 24px; }
+.jdxm-st-ring { flex: 0 0 136px; }
+.jdxm-st-ring svg { display: block; width: 100%; }
+.jdxm-st-ring circle { fill: none; stroke-width: 6; }
+.jdxm-st-ring .is-track { stroke: rgba(255, 255, 255, 0.1); }
+.jdxm-page .c0 { --c: var(--s0); } .jdxm-page .c1 { --c: var(--s1); } .jdxm-page .c2 { --c: var(--s2); } .jdxm-page .c3 { --c: var(--s3); } .jdxm-page .cx { --c: var(--sx); }
+.jdxm-st-ring circle[class^="c"] { stroke: var(--c); }
+.jdxm-st-genres ul { flex: 1 1 auto; min-width: 0; display: grid; gap: 12px; }
+.jdxm-st-genres li { display: flex; align-items: center; gap: 10px; font-size: 15.5px; line-height: 1.3; }
+.jdxm-st-genres li b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jdxm-st-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+/* Finger im Video: Hoch und Runter gehört Helligkeit und Lautstärke */
+html.jdxm-video :is(#videoOsdPage, .videoPlayerContainer, body) { touch-action: none; }
+html.jdxm.jdxm-paged .MuiAppBar-root:not(#jdx-x) { visibility: hidden !important; }
+html.jdxm .jdx-mb:not([data-style="duo"]):not(#jdx-x) .jdx-slide .jdx-btn-primary .material-icons:not(#jdx-y) { background: none !important; box-shadow: none !important; color: inherit !important; }
+html.jdxm .jdx-mb:not(#jdx-x) .jdx-meta .jdx-ratings:empty { display: none; }

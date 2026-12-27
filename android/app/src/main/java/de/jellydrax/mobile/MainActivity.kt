@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private var offlineReason = ""
     private var attempt = 0               // laufender Verbindungsversuch; ältere Antworten werden verworfen
     private var video = false
+    private val gestures by lazy { PlayerGestures(this) }
     private var bottomInset = 0
     private var topInset = 0
     private var typing = false
@@ -288,6 +289,11 @@ class MainActivity : ComponentActivity() {
                 if (a.user.isNotEmpty() && a.token.isNotEmpty() && Store.account(a.server, a.user) != a) { Store.setAccount(a); SyncWorker.start(this) }
             }
             "video" -> setVideo(m.optBoolean("on"))
+            "gesture" -> if (video) when (m.optString("at")) {
+                "start" -> gestures.start(m.optString("side") == "left")
+                "move" -> gestures.move(m.optDouble("by", 0.0).toFloat())
+                else -> gestures.end()
+            }
             "download" -> download(m)
             "downloads" -> showDownloads("")
             "changeServer" -> { attempt++; web.loadUrl("about:blank"); connectPage("connect") { put("canGoBack", true) } }
@@ -369,6 +375,7 @@ class MainActivity : ComponentActivity() {
     private fun setVideo(on: Boolean) {
         if (video == on) return
         video = on
+        if (!on) gestures.reset()
         requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         immersive(on)

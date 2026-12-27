@@ -141,7 +141,7 @@ h2 { margin: 26px 0 12px; font-size: 18px; line-height: 1.25; }
     grid('Filme', movies.map(function (i) { return card(i.name, [i.year, size(i.size)].filter(Boolean).join(' · '), i.poster, [i], function () { show('m' + i.key); }); }));
     grid('Serien', Object.keys(series).map(function (k) { var l = series[k]; return card(l[0].series, l.length === 1 ? '1 Folge' : l.length + ' Folgen', l[0].poster, l, function () { show('s' + k); }); }));
     if (!D.items.length) main.appendChild(h('div', { class: 'empty muted' }, svg('downloads'), 'Noch nichts geladen. Öffne einen Film oder eine Serie und tippe auf das Download-Zeichen.'));
-    var used = D.items.reduce(function (a, i) { return a + i.done; }, 0);
+    var used = D.used;
     main.appendChild(h('h2', {}, 'Speicher'));
     main.appendChild(h('div', { class: 'disk' }, bar((D.total - D.free) / D.total * 100), h('div', { class: 'muted' }, size(used) + ' durch Downloads belegt, ' + size(D.free) + ' frei')));
     main.appendChild(h('button', { class: 'set', role: 'switch', 'aria-checked': String(D.wifiOnly), on: function () { send('wifiOnly', null, { value: !D.wifiOnly }); } }, h('span', {}, 'Nur im WLAN laden'), h('i', { class: 'sw' })));

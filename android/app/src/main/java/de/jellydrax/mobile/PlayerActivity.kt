@@ -1,5 +1,6 @@
 package de.jellydrax.mobile
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
@@ -92,9 +93,9 @@ class PlayerActivity : ComponentActivity() {
         // Antippen hält an und spielt weiter; dabei erscheint die Bedienung
         PlayerGestures(this).touch(view) { player?.let { it.playWhenReady = !it.playWhenReady; view.showController() } }
         val db = Db.get()
-        val i = db.find(intent.getStringExtra("server") ?: "", (saved ?: intent.extras)?.getString("id") ?: "") ?: return finish()
+        val i = db.find(intent.getStringExtra("server") ?: "", intent.getStringExtra("user") ?: "", (saved ?: intent.extras)?.getString("id") ?: "") ?: return finish()
         // bei Serien laufen die folgenden geladenen Folgen der Reihe nach weiter
-        queue = if (i.seriesId == null) listOf(i) else db.list("server=? AND seriesId=? AND state=${St.DONE.ordinal}", i.server, i.seriesId)
+        queue = if (i.seriesId == null) listOf(i) else db.list("server=? AND user=? AND seriesId=? AND state=${St.DONE.ordinal}", i.server, i.user, i.seriesId)
             .sortedWith(compareBy({ it.season }, { it.episode })).let { l -> l.drop(l.indexOfFirst { it.id == i.id }.coerceAtLeast(0)) }
     }
 
@@ -141,7 +142,7 @@ class PlayerActivity : ComponentActivity() {
                 error.visibility = View.VISIBLE
             }
         })
-        val now = Db.get().find(queue[index].server, queue[index].id) ?: return finish()
+        val now = Db.get().find(queue[index]) ?: return finish()
         val start = if (now.played) 0 else now.position / 10000
         p.setMediaItems(queue.map(::media), index, start)
         p.prepare()
@@ -196,7 +197,7 @@ class PlayerActivity : ComponentActivity() {
 
     /** Gleiche Grenzen wie der Server: unter 5 % zählt als nicht angefangen, ab 90 % als gesehen. */
     private fun store(i: Item, ms: Long, ended: Boolean) {
-        val old = Db.get().find(i.server, i.id) ?: return
+        val old = Db.get().find(i) ?: return
         val total = if (i.runtime > 0) i.runtime / 10000 else player?.duration?.takeIf { it > 0 } ?: return
         val seen = ended || ms >= total * 0.9
         val pos = if (seen || ms < total * 0.05) 0 else ms * 10000
@@ -206,5 +207,13 @@ class PlayerActivity : ComponentActivity() {
         App.changed()
     }
 
-    private companion object { var current: PlayerActivity? = null }
+    companion object {
+        private var current: PlayerActivity? = null
+
+        /** Läuft gerade nur der Ton eines geladenen Titels, kommt er wieder auf den Schirm. Nach dem Minifenster liegt er in einer eigenen Aufgabe. */
+        fun showListening() {
+            val c = current?.takeIf { it.mini.listening } ?: return
+            c.startActivity(Intent(c, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        }
+    }
 }

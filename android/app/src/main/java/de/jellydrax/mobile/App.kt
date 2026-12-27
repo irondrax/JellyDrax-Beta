@@ -26,7 +26,10 @@ class App : Application() {
     }
 
     private fun networkChanged(up: Boolean) {
-        if (up && Db.get(this).hasDirty()) SyncWorker.start(this)
+        if (up) {
+            if (Db.get(this).hasDirty()) SyncWorker.start(this)
+            Downloads.wake()
+        }
         main.post { listeners.toList().forEach { it() } }
     }
 

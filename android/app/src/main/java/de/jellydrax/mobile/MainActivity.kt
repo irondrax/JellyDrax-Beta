@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private var bottomInset = 0
     private var topInset = 0
     private var typing = false
+    private var toDownloads = false       // über die Benachrichtigung geöffnet: nicht zum laufenden Titel springen
     private var custom: View? = null
     private var customDone: WebChromeClient.CustomViewCallback? = null
     private var fileDone: ValueCallback<Array<Uri>>? = null
@@ -84,6 +85,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        // Manche Starter legen beim Antippen des Symbols eine zweite Ansicht über die laufende App: dann einfach zu dieser zurück
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) { finish(); return }
         enableEdgeToEdge()
         root = FrameLayout(this)
         setContentView(root)
@@ -116,12 +119,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getStringExtra("open") == "downloads") showDownloads("")
+        if (intent.getStringExtra("open") == "downloads") { toDownloads = true; showDownloads("") }
     }
 
     override fun onResume() {
         super.onResume()
         if (App.online()) SyncWorker.start(this)
+        if (toDownloads) toDownloads = false else PlayerActivity.showListening()
     }
 
     override fun onStart() {
@@ -223,7 +227,7 @@ class MainActivity : ComponentActivity() {
 
     // ------------------------------------------------------------- Verbinden
 
-    private fun hasDownloads() = Db.get().list("state=${St.DONE.ordinal}").isNotEmpty()
+    private fun hasDownloads() = Db.get().visible("state=${St.DONE.ordinal}").isNotEmpty()
 
     private fun start() {
         val server = Store.server
@@ -292,10 +296,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun item(m: JSONObject) = Db.get().find(m.optString("server"), m.optString("id"))
+    private fun item(m: JSONObject) = Db.get().visible("server=? AND id=?", m.optString("server"), m.optString("id")).firstOrNull()
     private fun bg(f: () -> Unit) { pool.execute(f) }
     private fun play(i: Item) {
-        if (i.state == St.DONE) startActivity(Intent(this, PlayerActivity::class.java).putExtra("server", i.server).putExtra("id", i.id))
+        if (i.state == St.DONE) startActivity(Intent(this, PlayerActivity::class.java).putExtra("server", i.server).putExtra("user", i.user).putExtra("id", i.id))
     }
 
     private fun onServer(text: String?) {
@@ -308,9 +312,12 @@ class MainActivity : ComponentActivity() {
             "look" -> m.optJSONObject("look")?.let { Store.look = it.toString(); applyLook() }
             "auth" -> {
                 val a = Account(Store.server ?: return, m.optString("user"), m.optString("token"))
-                if (a.user.isNotEmpty() && a.token.isNotEmpty() && Store.account(a.server, a.user) != a) { Store.setAccount(a); SyncWorker.start(this) }
+                if (a.user.isEmpty() || a.token.isEmpty()) return
+                if (Store.account(a.server, a.user) != a) { Store.setAccount(a); SyncWorker.start(this) }
+                if (Store.user(a.server) != a.user) { Store.setUser(a.server, a.user); App.changed() }
             }
             "video" -> setVideo(m.optBoolean("on"))
+            "full" -> if (!video) immersive(m.optBoolean("on"))   // Vollbild im Buch-, Comic- oder PDF-Leser
             "play" -> if (video) mini.update(Now(m.optString("title"), m.optBoolean("on"), m.optLong("pos"), m.optLong("dur"), m.optInt("w").takeIf { it > 0 } ?: 16, m.optInt("h").takeIf { it > 0 } ?: 9))
             "pip" -> { Store.pip = m.optBoolean("on"); Store.server?.let(::registerScript) }
             "gesture" -> if (video) when (m.optString("at")) {
@@ -320,7 +327,7 @@ class MainActivity : ComponentActivity() {
             }
             "download" -> download(m)
             "downloads" -> showDownloads("")
-            "changeServer" -> { attempt++; web.loadUrl("about:blank"); connectPage("connect") { put("canGoBack", true) } }
+            "changeServer" -> { attempt++; webReady = false; web.loadUrl("about:blank"); connectPage("connect") { put("canGoBack", true) } }
             "open" -> external(Uri.parse(m.optString("url")))
             "badge" -> pushBadge()
             "exit" -> moveTaskToBack(true)
@@ -367,15 +374,15 @@ class MainActivity : ComponentActivity() {
 
     private fun pushBadge() {
         if (webReady) bg {
-            val open = Db.get().list("state IN (0,1)").size
-            val ids = JSONArray(Db.get().list("state=${St.DONE.ordinal}").map { it.id })
+            val open = Db.get().visible("state IN (0,1)").size
+            val ids = JSONArray(Db.get().visible("state=${St.DONE.ordinal}").map { it.id })
             runOnUiThread { emit(web, JSONObject().put("jdxm", "badge").put("open", open).put("ids", ids)) }
         }
     }
 
     private fun pushDownloads() = bg {
         val dir = Db.root()
-        val m = JSONObject().put("jdxm", "downloads").put("items", Db.toJson()).put("free", dir.usableSpace).put("total", dir.totalSpace)
+        val m = JSONObject().put("jdxm", "downloads").put("items", Db.toJson()).put("used", Db.get().list().sumOf { it.done }).put("free", dir.usableSpace).put("total", dir.totalSpace)
             .put("wifiOnly", Store.wifiOnly).put("reason", if (offlineReason == "Keine Netzverbindung" && App.online()) "online" else offlineReason).put("online", webReady).put("server", Store.server ?: "")
             .put("waiting", waiting()).put("version", BuildConfig.VERSION_NAME)
         runOnUiThread { emit(local, m) }
@@ -458,7 +465,10 @@ class MainActivity : ComponentActivity() {
             if (!isServer(Uri.parse(url))) return
             webReady = true
             if (localPage == "connect") hideLocal()
+            // App über die Benachrichtigung geöffnet: Die Downloads stehen schon da und bekommen jetzt ihre Navigation
+            else if (localPage == "downloads") { offlineReason = ""; pushDownloads() }
             pushInset()
+            bg { Downloads.wake() }
         }
 
         override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
@@ -528,7 +538,7 @@ class MainActivity : ComponentActivity() {
                 .replace("<small>Beta · Client", "<small>Mobile BETA · Client")
                 .replace("right 0 / 83px 100%", "right 0 / 82px 100%")   // sonst steht auf dem Smartphone ein feiner Strich im Schriftzug
                 .replace("</style>", "body{background:var(--bg)} input[type=text]{font-size:16px} button{min-height:46px} .check{min-height:46px;margin:6px 0 10px} .check input{width:22px;height:22px} .recent li a{padding:13px 10px} .recent li button{min-width:46px}\n</style>")
-            if (Db.get().list("state=${St.DONE.ordinal}").isNotEmpty()) t = t.replace("</main>",
+            if (hasDownloads()) t = t.replace("</main>",
                 "<div class=\"row\" style=\"margin-top:16px\"><button type=\"button\" onclick=\"jdxHost.postMessage({type:'downloads',reason:'Nicht verbunden'})\">Geladene Titel ansehen</button></div></main>")
             return t
         }

@@ -14,12 +14,15 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -40,7 +43,8 @@ object Downloads {
         if (!allowed(a)) throw Refused("Dein Jellyfin-Benutzer darf nicht herunterladen. Das Recht vergibt der Administrator des Servers.")
         val fields = "fields=Overview,Genres,MediaSources"
         var added = 0
-        for (id in ids.distinct()) {
+        // Bricht ein späterer Titel ab, werden die schon eingetragenen trotzdem geladen
+        try { for (id in ids.distinct()) {
             val item = Net.getJson(a, "/Items/${enc(id)}?userId=${a.user}&$fields")
             val list = when (item.optString("Type")) {
                 "Movie", "Episode", "Video", "MusicVideo" -> listOf(item)
@@ -51,9 +55,10 @@ object Downloads {
                 else -> throw Refused("„${item.optString("Name")}“ kann nicht heruntergeladen werden (nur Filme, Folgen, Staffeln und Serien).")
             }
             list.forEach { if (add(a, it)) added++ }
+        } } finally {
+            if (added > 0) start()
+            App.changed()
         }
-        if (added > 0) start()
-        App.changed()
         return added
     }
 
@@ -61,17 +66,19 @@ object Downloads {
 
     private fun enc(s: String) = android.net.Uri.encode(s)
 
+    /** true: neu eingereiht, auch wenn der Titel nach einem Fehler oder angehalten schon in der Liste stand. */
     private fun add(a: Account, j: JSONObject): Boolean {
         val src = j.optJSONArray("MediaSources")?.optJSONObject(0) ?: return false
         if (j.optString("LocationType") == "Virtual") return false
         val ud = j.optJSONObject("UserData") ?: JSONObject()
         val ext = src.optString("Container").substringBefore(',').lowercase().filter { it.isLetterOrDigit() }.ifEmpty { "mkv" }
-        val isNew = Db.get().add(Item(
+        val i = Item(
             j.getString("Id"), a.server, a.user, j.getString("Type"), j.optString("Name"),
             j.optString("SeriesId").ifEmpty { null }, j.optString("SeriesName").ifEmpty { null }, j.optInt("ParentIndexNumber"), j.optInt("IndexNumber"),
             j, ext, St.QUEUED, src.optLong("Size"), 0, null, null, j.optLong("RunTimeTicks"),
-            ud.optLong("PlaybackPositionTicks"), ud.optBoolean("Played"), Times.parse(ud.optString("LastPlayedDate")), false))
-        return isNew
+            ud.optLong("PlaybackPositionTicks"), ud.optBoolean("Played"), Times.parse(ud.optString("LastPlayedDate")), false,
+            Db.folder(a.server, a.user, j.getString("Id")))
+        return Db.get().add(i) || Db.get().move(i, listOf(St.ERROR, St.PAUSED), "state" to St.QUEUED, "error" to null)
     }
 
     fun pause(i: Item) { if (Db.get().move(i, listOf(St.QUEUED, St.RUNNING), "state" to St.PAUSED)) App.changed() }
@@ -79,24 +86,43 @@ object Downloads {
     /** Bricht ab oder löscht. Ein laufender Download merkt am fehlenden Eintrag, dass er aufhören soll. */
     fun remove(i: Item) { Db.get().remove(i); i.dir.deleteRecursively(); App.changed() }
 
-    /** restart: laufenden Auftrag neu starten, weil sich „nur im WLAN“ geändert hat. */
+    private fun running() = try {
+        WorkManager.getInstance(App.instance).getWorkInfosForUniqueWork(WORK).get().any { it.state == WorkInfo.State.RUNNING }
+    } catch (e: Exception) { true }
+
+    /** Server oder Netz sind wieder da: wartende Titel sofort laden statt nach Ablauf der Wartezeit. Nicht im Haupt-Thread rufen. */
+    fun wake() { if (Db.get().list("state IN (${St.QUEUED.ordinal},${St.RUNNING.ordinal})").isNotEmpty() && !running()) start(true) }
+
+    /** restart: laufenden Auftrag neu starten, weil sich „nur im WLAN“ geändert hat. Ohne restart nicht im Haupt-Thread rufen. */
     fun start(restart: Boolean = false) {
         val net = if (Store.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
         val r = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(net).build())
             .setBackoffCriteria(BackoffPolicy.LINEAR, 15, TimeUnit.SECONDS).build()
-        // APPEND: kommt der Auftrag, während der laufende gerade fertig wird, geht er nicht verloren
-        WorkManager.getInstance(App.instance).enqueueUniqueWork(WORK, if (restart) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE, r)
+        // APPEND: kommt der Auftrag, während der laufende gerade fertig wird, geht er nicht verloren.
+        // Läuft keiner, wird ein Auftrag ersetzt, der nach einem Fehler noch seine Wartezeit absitzt
+        WorkManager.getInstance(App.instance).enqueueUniqueWork(WORK, if (restart || !running()) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE, r)
     }
 
     // ---- Laden
 
-    suspend fun run(progress: suspend (Item, Int) -> Unit) {
+    private val lock = Mutex()
+
+    /** Immer nur ein Lauf: Ein ersetzter Auftrag schreibt noch kurz weiter, erst danach beginnt der neue. */
+    suspend fun run(progress: suspend (Item, Int) -> Unit) = lock.withLock {
         val db = Db.get()
+        // Was scheitert, kommt im nächsten Lauf wieder dran und hält die übrigen Titel nicht auf
+        val tried = HashSet<String>(); val down = HashSet<String>()
+        var failed: IOException? = null
+        fun later(i: Item, e: IOException) {
+            db.move(i, listOf(St.RUNNING), "state" to St.QUEUED)
+            tried += i.folder; failed = e
+            if (!alive(i.server)) down += i.server
+        }
         // Reste eines abgebrochenen Laufs (App beendet, Netz weg) wieder einreihen
         db.list("state=${St.RUNNING.ordinal}").forEach { db.move(it, listOf(St.RUNNING), "state" to St.QUEUED) }
         while (true) {
-            val i = db.list("state=${St.QUEUED.ordinal}").firstOrNull() ?: break
+            val i = db.list("state=${St.QUEUED.ordinal}").firstOrNull { it.folder !in tried && it.server !in down } ?: break
             if (!db.move(i, listOf(St.QUEUED), "state" to St.RUNNING, "error" to null)) continue
             App.changed()
             try {
@@ -106,21 +132,27 @@ object Downloads {
             } catch (e: Refused) {
                 db.move(i, listOf(St.RUNNING), "state" to St.ERROR, "error" to e.message)
             } catch (e: HttpError) {
-                if (e.code >= 500) { db.move(i, listOf(St.RUNNING), "state" to St.QUEUED); throw e }
-                db.move(i, listOf(St.RUNNING), "state" to St.ERROR, "error" to when (e.code) {
+                if (e.code >= 500) later(i, e)
+                else db.move(i, listOf(St.RUNNING), "state" to St.ERROR, "error" to when (e.code) {
                     401 -> "Anmeldung abgelaufen. Melde dich in der App neu an."
                     403 -> "Der Server erlaubt diesen Download nicht."
                     404 -> "Der Titel ist auf dem Server nicht mehr vorhanden."
                     else -> "Der Server antwortet mit HTTP ${e.code}."
                 })
             } catch (e: IOException) {
-                db.move(i, listOf(St.RUNNING), "state" to St.QUEUED); throw e   // Netz weg: später an derselben Stelle weiter
+                later(i, e)   // Netz weg: später an derselben Stelle weiter
             }
             App.changed()
         }
+        failed?.let { throw it }
     }
 
-    private fun gone(i: Item) = Db.get().find(i.server, i.id)?.state != St.RUNNING
+    private fun alive(server: String) = try {
+        val c = Net.open("$server/System/Info/Public", 5000)
+        try { c.responseCode < 500 } finally { c.disconnect() }
+    } catch (e: IOException) { false }
+
+    private fun gone(i: Item) = Db.get().find(i)?.state != St.RUNNING
 
     private suspend fun load(i: Item, progress: suspend (Item, Int) -> Unit) {
         val db = Db.get()
@@ -135,40 +167,46 @@ object Downloads {
         // Datei wurde auf dem Server ausgetauscht: If-Range sorgt dafür, dass dann alles neu kommt statt eines Gemischs
         if (have > 0) { c.setRequestProperty("Range", "bytes=$have-"); c.setRequestProperty("If-Range", i.etag) }
         try {
-            when (val code = c.responseCode) {
+            val code = c.responseCode
+            // Schon alles da, nur das Umbenennen fehlte noch (im letzten Moment angehalten oder beendet)
+            val full = code == 416 && have > 0 && have == i.size
+            when (code) {
                 206 -> {}
                 200 -> have = 0
-                416 -> { i.part.delete(); db.update(i, "etag" to null, "done" to 0L); throw IOException("Teilstück passt nicht, neuer Anlauf") }
+                416 -> if (!full) { i.part.delete(); db.update(i, "etag" to null, "done" to 0L); throw IOException("Teilstück passt nicht, neuer Anlauf") }
                 else -> throw HttpError(code, c.url.toString())
             }
-            val total = if (c.contentLengthLong > 0) have + c.contentLengthLong else i.size
-            val tag = c.getHeaderField("ETag")?.takeIf { !it.startsWith("W/") } ?: c.getHeaderField("Last-Modified")
-            db.update(i, "size" to total, "etag" to tag, "done" to have)
-            if (total - have > i.dir.usableSpace - RESERVE) throw Refused("Nicht genug Speicherplatz auf dem Gerät.")
-            FileOutputStream(i.part, have > 0).use { out ->
-                c.inputStream.use { input ->
-                    val buf = ByteArray(256 * 1024)
-                    var last = 0L
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        have += n
-                        val now = System.currentTimeMillis()
-                        if (now - last > 700) {
-                            last = now
-                            currentCoroutineContext().ensureActive()
-                            if (gone(i)) { out.close(); c.disconnect(); if (db.find(i.server, i.id) == null) i.dir.deleteRecursively() else db.update(i, "done" to have); return }
-                            db.update(i, "done" to have)
-                            progress(i, percent(have, total))
-                            App.changed()
+            if (!full) {
+                val total = if (c.contentLengthLong > 0) have + c.contentLengthLong else i.size
+                val tag = c.getHeaderField("ETag")?.takeIf { !it.startsWith("W/") } ?: c.getHeaderField("Last-Modified")
+                db.update(i, "size" to total, "etag" to tag, "done" to have)
+                if (total - have > i.dir.usableSpace - RESERVE) throw Refused("Nicht genug Speicherplatz auf dem Gerät.")
+                FileOutputStream(i.part, have > 0).use { out ->
+                    c.inputStream.use { input ->
+                        val buf = ByteArray(256 * 1024)
+                        var last = 0L
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            have += n
+                            val now = System.currentTimeMillis()
+                            if (now - last > 700) {
+                                last = now
+                                currentCoroutineContext().ensureActive()
+                                if (gone(i)) { out.close(); c.disconnect(); if (db.find(i) == null) i.dir.deleteRecursively() else db.update(i, "done" to have); return }
+                                db.update(i, "done" to have)
+                                progress(i, percent(have, total))
+                                App.changed()
+                            }
                         }
                     }
                 }
+                if (total > 0 && have != total) throw IOException("Übertragung unvollständig")
             }
-            if (total > 0 && have != total) throw IOException("Übertragung unvollständig")
         } finally { c.disconnect() }
-        if (gone(i)) { if (db.find(i.server, i.id) == null) i.dir.deleteRecursively(); return }
+        if (gone(i)) { if (db.find(i) == null) i.dir.deleteRecursively() else db.update(i, "done" to have); return }
+        if (i.part.length() != have) { i.part.delete(); db.update(i, "etag" to null, "done" to 0L); throw IOException("Datei passt nicht zur Übertragung, neuer Anlauf") }
         if (!i.part.renameTo(i.file)) throw Refused("Die Datei konnte nicht gespeichert werden.")
         db.move(i, listOf(St.RUNNING), "state" to St.DONE, "size" to have, "done" to have)
     }
@@ -228,7 +266,8 @@ class DownloadWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     private fun notice(title: String, pct: Int): Notification {
         val left = Db.get().list("state=${St.QUEUED.ordinal}").size
         val open = PendingIntent.getActivity(applicationContext, 0,
-            Intent(applicationContext, MainActivity::class.java).putExtra("open", "downloads"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            Intent(applicationContext, MainActivity::class.java).putExtra("open", "downloads")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(applicationContext, App.CHANNEL)
             .setSmallIcon(R.drawable.ic_download).setContentTitle(title)
             .setContentText("$pct %" + if (left > 0) " · noch $left in der Warteschlange" else "")

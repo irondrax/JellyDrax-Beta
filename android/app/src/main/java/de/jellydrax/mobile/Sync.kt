@@ -27,16 +27,18 @@ class SyncWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         var again = false
         val db = Db.get()
+        val down = HashSet<String>()   // nicht erreichbare Server: ihre Titel auslassen, die der anderen trotzdem abgleichen
         for (i in db.list("state=${St.DONE.ordinal} OR dirty=1")) {
             val a = i.account ?: continue
+            if (i.server in down) { if (i.dirty) again = true; continue }
             try {
                 sync(db, i, a)
             } catch (e: HttpError) {
                 // 401/404: neu anmelden bzw. Titel gibt es nicht mehr – Wiederholen hilft nicht, der Stand bleibt vorgemerkt
                 if (e.code >= 500 && i.dirty) again = true
             } catch (e: IOException) {
-                if (db.hasDirty()) again = true
-                break
+                if (i.dirty) again = true
+                down += i.server
             }
         }
         App.changed()
@@ -46,12 +48,12 @@ class SyncWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     private fun sync(db: Db, i: Item, a: Account) {
         val ud = Net.getJson(a, "/UserItems/${i.id}/UserData?userId=${a.user}")
         val serverAt = Times.parse(ud.optString("LastPlayedDate"))
-        val now = db.find(i.server, i.id) ?: return
+        val now = db.find(i) ?: return
         if (now.dirty && now.playedAt >= serverAt) {
             Net.post(a, "/UserItems/${i.id}/UserData?userId=${a.user}", JSONObject()
                 .put("PlaybackPositionTicks", now.position).put("Played", now.played).put("LastPlayedDate", Times.iso(now.playedAt)))
             // nur als gemeldet abhaken, wenn inzwischen nicht weitergesehen wurde
-            if (db.find(i.server, i.id)?.playedAt == now.playedAt) db.update(i, "dirty" to false)
+            if (db.find(i)?.playedAt == now.playedAt) db.update(i, "dirty" to false)
         } else {
             db.update(i, "position" to ud.optLong("PlaybackPositionTicks"), "played" to ud.optBoolean("Played"), "playedAt" to serverAt, "dirty" to false)
         }

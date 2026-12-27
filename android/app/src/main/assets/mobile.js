@@ -35,8 +35,9 @@
     'physicalvolumecontrol', 'remotecontrol', 'remotevideo', 'subtitleappearancesettings', 'subtitleburnsettings', 'fileinput'];
   window.NativeShell = {
     getPlugins: function () { return []; },
-    enableFullscreen: function () { post({ jdxm: 'video', on: true }); },
-    disableFullscreen: function () { post({ jdxm: 'video', on: false }); },
+    // Beim Video richtet sich die App nach der Adresse (tick), hier geht es nur um die Leser für Bücher, Comics und PDF
+    enableFullscreen: function () { if (document.querySelector(READER)) reading(true); },
+    disableFullscreen: function () { reading(false); },
     openUrl: function (url) { post({ jdxm: 'open', url: url }); },
     updateMediaSession: function () {}, hideMediaSession: function () {}, updateVolumeLevel: function () {},
     downloadFiles: function (items) { download(items.map(function (i) { return i.itemId || idFromUrl(i.url); }).filter(Boolean)); },
@@ -55,6 +56,8 @@
       getDeviceProfile: function (build) { return build({ enableMkvProgressive: false, disableHlsVideoAudioCodecs: ['ac3', 'eac3'] }); }
     }
   };
+  var READER = '#bookPlayer, #comicsPlayer, #pdfPlayer', isReading = false;
+  function reading(on) { if (on !== isReading) { isReading = on; post({ jdxm: 'full', on: on }); } }
   function idFromUrl(u) { var m = /\/Items\/([0-9a-f-]{32,36})\/Download/i.exec(u || ''); return m && m[1]; }
   function download(ids) { if (ids.length) post({ jdxm: 'download', user: uid(), ids: ids }); }
 
@@ -329,14 +332,15 @@
   var have = {}, lastId = '', lastType = '', busy = '';
   var CAN = { Movie: 'Film herunterladen', Episode: 'Folge herunterladen', Season: 'Staffel herunterladen', Series: 'Ganze Serie herunterladen', Video: 'Video herunterladen', MusicVideo: 'Video herunterladen', BoxSet: 'Sammlung herunterladen' };
   function mayDownload() { return !!(user && user.Policy && user.Policy.EnableContentDownloading); }
+  function shownId() { var m = /^#\/details\?(?:.*&)?id=([0-9a-f-]+)/i.exec(location.hash); return m && m[1]; }
   function detailButton() {
-    var page = document.querySelector('.itemDetailPage:not(.hide)');
-    var m = /^#\/details\?(?:.*&)?id=([0-9a-f-]+)/i.exec(location.hash);
+    var page = document.querySelector('.itemDetailPage:not(.hide)'), id = shownId();
     var old = page && page.querySelector('.jdxm-dl');
-    if (!page || !m || !mayDownload()) { if (old) old.remove(); return; }
-    var id = m[1], bar = page.querySelector('.mainDetailButtons');
+    if (!page || !id || !mayDownload()) { if (old) old.remove(); return; }
+    var bar = page.querySelector('.mainDetailButtons');
     if (!bar) return;
     if (lastId !== id) {
+      if (old) old.remove();   // gehört noch zum vorigen Titel
       if (busy === id) return;
       busy = id;
       api().getItem(uid(), id).then(function (i) { busy = ''; lastId = id; lastType = i.Type; detailButton(); }, function () { busy = ''; });
@@ -345,6 +349,7 @@
     if (!CAN[lastType]) { if (old) old.remove(); return; }
     if (!old) {
       old = button('jdxm-dl button-flat detailButton emby-button', 'download', 'Laden', function () {
+        if (shownId() !== lastId) return;
         if (have[lastId]) post({ jdxm: 'downloads' });
         else if (lastType !== 'Series' && lastType !== 'BoxSet') download([lastId]);
         else ask();
@@ -474,6 +479,7 @@
     if (!document.body) return;
     var on = /^#\/video/.test(location.hash);
     if (on !== lastVideo) { lastVideo = on; post({ jdxm: 'video', on: on }); }
+    if (isReading && !document.querySelector(READER)) reading(false);
     root.classList.toggle('jdxm-video', on);
     root.classList.toggle('jdxm-title', /^#\/details/.test(location.hash));
     if (on) tellPlay();

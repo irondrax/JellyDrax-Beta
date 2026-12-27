@@ -43,7 +43,11 @@ object Store {
 
     /** Fingerabdruck des vom Nutzer angenommenen, selbst ausgestellten Zertifikats (je Host). */
     fun pin(host: String): String? = p.getString("pin:$host", null)
-    fun setPin(host: String, sha256: String) = p.edit().putString("pin:$host", sha256).apply()
+    fun setPin(host: String, sha256: String?) = p.edit().putString("pin:$host", sha256).apply()
+
+    /** Zuletzt angemeldeter Benutzer je Server: Er sieht seine Downloads, die anderer Benutzer nicht. */
+    fun user(server: String): String? = p.getString("user:$server", null)
+    fun setUser(server: String, user: String) = p.edit().putString("user:$server", user).apply()
 
     /** Anmeldung je Server und Nutzer; nötig, um Downloads und Fortschritt ohne geöffnete Seite zu bearbeiten. */
     fun account(server: String, user: String): Account? =

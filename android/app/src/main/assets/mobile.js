@@ -475,6 +475,7 @@
     var on = /^#\/video/.test(location.hash);
     if (on !== lastVideo) { lastVideo = on; post({ jdxm: 'video', on: on }); }
     root.classList.toggle('jdxm-video', on);
+    root.classList.toggle('jdxm-title', /^#\/details/.test(location.hash));
     if (on) tellPlay();
     if (document.hidden) return;
     if (root.getAttribute('data-jdx-hover') && root.getAttribute('data-jdx-hover') !== 'none') root.setAttribute('data-jdx-hover', 'none');   // kein Überfahren am Touchscreen

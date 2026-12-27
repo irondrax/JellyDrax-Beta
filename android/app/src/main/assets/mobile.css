@@ -312,13 +312,15 @@ html.jdxm .jdx-mb:not(#jdx-x) .jdx-meta .jdx-ratings:empty { display: none; }
 html.jdxm #homeTab #jdx-stats:not(#jdx-x):not(#jdx-y) { display: none !important; }
 
 /* ---- Flix: jede Karte ist ein Block wie Media Bar und „Tipp des Tages“: oben das Bild, darunter der Titel, ein Rand, ein Schatten ---- */
-html.jdxm.jdx.jdx-flix { --fxm-r: min(var(--jdx-radius), 16px); --fxm-out: 0 2px 4px rgba(20, 30, 45, 0.26), 0 14px 22px -10px rgba(20, 30, 45, 0.6); --fxm-rim: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(20, 30, 45, 0.24); }
-html.jdxm.jdx.jdx-flix.jdx-flix-dark { --fxm-out: 0 2px 5px rgba(0, 0, 0, 0.45), 0 14px 22px -10px rgba(0, 0, 0, 0.8); --fxm-rim: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -2px 0 rgba(0, 0, 0, 0.45); }
+html.jdxm.jdx.jdx-flix { --fxm-r: min(var(--jdx-radius), 16px); --fxm-out: 0 0 0 1px rgba(20, 30, 45, 0.07), 0 2px 4px rgba(20, 30, 45, 0.28), 0 14px 22px -10px rgba(20, 30, 45, 0.6); --fxm-fill: var(--jdx-block-bg) 0 100% / 100% 60px no-repeat, var(--jdx-block-bg); --fxm-rim: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(20, 30, 45, 0.24); }
+html.jdxm.jdx.jdx-flix.jdx-flix-dark { --fxm-out: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 3px 6px rgba(0, 0, 0, 0.5), 0 14px 22px -10px rgba(0, 0, 0, 0.8); --fxm-rim: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 -2px 0 rgba(0, 0, 0, 0.45); }
 /* Jellyfin schneidet jede Karte an ihrer Kante ab (contain), der Schatten bekäme sonst eckige Ecken */
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard):not(#jdx-x):not(#jdx-y) { contain: layout style !important; }
-html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox:not(#jdx-x):not(#jdx-y) { position: relative; box-sizing: border-box; contain: none; border-radius: var(--fxm-r) !important; background: var(--jdx-block-bg) !important; box-shadow: var(--fxm-out) !important; overflow: visible; }
+html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox:not(#jdx-x):not(#jdx-y) { position: relative; box-sizing: border-box; contain: none; border-radius: var(--fxm-r) !important; background: var(--fxm-fill) !important; box-shadow: var(--fxm-out) !important; overflow: visible; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox:not(#jdx-x):not(#jdx-y)::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: var(--fxm-rim); pointer-events: none; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardScalable:not(#jdx-x):not(#jdx-y) { box-shadow: none !important; }
+/* der Platzhalter hinter dem Bild warf einen zweiten Schatten mit anderer Rundung in den Titelstreifen */
+html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardPadder:not(#jdx-x):not(#jdx-y) { box-shadow: none !important; border-radius: 0 !important; background: none !important; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox:has(> .cardText, > .cardFooter) :is(.cardScalable, .cardImageContainer, .cardContent, .cardOverlayContainer, .blurhash-canvas):not(#jdx-x):not(#jdx-y) { border-radius: var(--fxm-r) var(--fxm-r) 0 0 !important; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox > .cardText:not(#jdx-x):not(#jdx-y) { padding: 0 10px !important; margin: 0 !important; font-size: 13.5px; line-height: 1.35; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox > .cardScalable + .cardText:not(#jdx-x):not(#jdx-y) { padding-top: 8px !important; }
@@ -339,7 +341,7 @@ html.jdxm.jdx-flix .jdx-top-rank-list:not(#jdx-x):not(#jdx-y) { padding: 4px 16p
 html.jdxm.jdx-flix .jdx-top-line:not(#jdx-x):not(#jdx-y) { --tl: 48px; padding-bottom: 9px; }
 html.jdxm.jdx-flix .jdx-top-line:nth-child(10):not(#jdx-x):not(#jdx-y) { --tl: 86px; }
 html.jdxm.jdx-flix .jdx-top-line:not(#jdx-x):not(#jdx-y)::before { border-radius: var(--fxm-r) var(--fxm-r) 0 0; box-shadow: none; }
-html.jdxm.jdx-flix .jdx-top-line:not(#jdx-x):not(#jdx-y)::after { content: ""; position: absolute; inset: 0 0 0 var(--tl); z-index: 0; border-radius: var(--fxm-r); background: var(--jdx-block-bg); box-shadow: var(--fxm-out); pointer-events: none; }
+html.jdxm.jdx-flix .jdx-top-line:not(#jdx-x):not(#jdx-y)::after { content: ""; position: absolute; inset: 0 0 0 var(--tl); z-index: 0; border-radius: var(--fxm-r); background: var(--fxm-fill); box-shadow: var(--fxm-out); pointer-events: none; }
 html.jdxm.jdx-flix .jdx-top-line:not(#jdx-x):not(#jdx-y) :is(.jdx-top-line-title, .jdx-top-line-meta) { position: relative; z-index: 1; padding: 0 10px; }
 
 /* ---- Flix: „Abspielen“ als eine helle Taste mit Tiefe, in Media Bar und Titelseiten gleich ---- */
@@ -368,9 +370,14 @@ html.jdxm.jdx-kachel .mainAnimatedPage:not(#videoOsdPage) .verticalSection:not(.
 
 /* ---- Flix und Fade: Milchglas unter der Uhr und in der Leiste unten ---- */
 html.jdxm:is(.jdx-flix, .jdx-fade) { --jdxm-frost: rgba(28, 30, 36, 0.46); --jdxm-frost-blur: blur(22px) saturate(1.6); }
-html.jdxm.jdx-flix:not(.jdx-flix-dark) { --jdxm-frost: rgba(96, 112, 133, 0.5); }
+html.jdxm.jdx-flix { --jdxm-frost: rgba(28, 30, 36, 0.4); --jdxm-frost-blur: blur(22px) contrast(0.62) brightness(0.66) saturate(1.7); }
+html.jdxm.jdx-flix:not(.jdx-flix-dark) { --jdxm-frost: rgba(120, 138, 160, 0.55); --jdxm-frost-blur: blur(22px) contrast(0.5) saturate(1.6); }
 html.jdxm:is(.jdx-flix, .jdx-fade) .jdxm-clock:not(#jdx-x):not(#jdx-y) { height: var(--jdxm-top, 0px); background: var(--jdxm-frost); -webkit-backdrop-filter: var(--jdxm-frost-blur); backdrop-filter: var(--jdxm-frost-blur); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.1); }
 html.jdxm.jdx-fade .jdxm-clock:not(#jdx-x):not(#jdx-y) { height: calc(var(--jdxm-top, 0px) + 22px); box-shadow: none; -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
+/* Titelseiten: das Milchglas liegt von Anfang an unter der Kopfleiste, sonst geht sie im Hintergrundbild unter */
+html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root:not(#jdx-x):not(#jdx-y)::before { inset: 0; border-radius: 0; background: var(--jdxm-frost); -webkit-backdrop-filter: var(--jdxm-frost-blur); backdrop-filter: var(--jdxm-frost-blur); }
+html.jdxm.jdxm-title:is(.jdx-flix, .jdx-fade):not(.transparentDocument) .MuiAppBar-root:not(#jdx-x):not(#jdx-y)::before { opacity: 1; }
+html.jdxm.jdx-fade:not(.transparentDocument) .MuiAppBar-root:not(#jdx-x):not(#jdx-y)::before { --fd-solid: 78%; }
 html.jdxm.jdx-flix #homeTab .jdx-mb:is([data-style="card"], [data-style="duo"], [data-style="kachel"]):not(#jdx-x):not(#jdx-y) .jdx-mb-stage, html.jdxm.jdx-flix #homeTab .jdx-mb[data-style="duo"]:not(#jdx-x):not(#jdx-y) .jdx-reco { background: var(--jdx-block-bg); box-shadow: var(--jdx-block-shadow); }
 html.jdxm.jdx-flix #homeTab .jdx-mb[data-style="block"]:not(#jdx-x):not(#jdx-y) .jdx-slide-media { box-shadow: var(--fxm-out); }
 html.jdxm.jdx-flix #homeTab .jdx-mb:is([data-style="card"], [data-style="duo"], [data-style="kachel"], [data-style="block"]):not(#jdx-x):not(#jdx-y) .jdx-slide-media::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: var(--mb-r) var(--mb-r) 0 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.1); pointer-events: none; }

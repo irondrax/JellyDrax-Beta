@@ -23,3 +23,7 @@ html.jdx-kachel .jdxm-nav .jdxm-tab.is-on { background: var(--jdx-accent); color
 }
 /* Beim Tippen gehört der Platz den Ergebnissen */
 html.jdxm-ime .jdxm-nav { display: none !important; }
+/* Beim Lesen nach unten fährt die Leiste aus dem Bild */
+.jdxm-nav { transition: transform 0.24s cubic-bezier(0.3, 0, 0.2, 1); }
+html.jdxm-away .jdxm-nav { transform: translateY(calc(100% + 20px + var(--jdxm-bottom, 0px))); }
+@media (prefers-reduced-motion: reduce) { .jdxm-nav { transition: none; } }

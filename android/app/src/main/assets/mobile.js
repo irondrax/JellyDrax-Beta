@@ -21,8 +21,8 @@
     var at = css.search(/width: 216px;\r?\n {2}height: 51px;/);
     if (at < 0) return css;
     var rule = css.slice(at, css.indexOf('\n}', at)).split(/\r?\n/).filter(function (l) { return /^ *(background|linear-gradient|-webkit-mask|mask)/.test(l); }).join('\n');
-    var bar = ' .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root):not(#jdx-x)::before { width: 190px; height: 45px; ';
-    var dark = rule + ' background-size: contain, 72px 100% !important; }';
+    var bar = ' .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root):not(#jdx-x)::before { width: 144px; height: 34px; ';
+    var dark = rule + ' background-size: contain, 55px 100% !important; }';
     return css + '\nhtml.jdxm.jdx:not(.jdx-flix):not(.transparentDocument)' + bar + dark +
       '\nhtml.jdxm.jdx.jdx-flix-dark:not(.transparentDocument)' + bar + dark +
       '\nhtml.jdxm.jdx.jdx-flix:not(.jdx-flix-dark):not(.transparentDocument)' + bar + ' background-size: contain !important; }';
@@ -58,6 +58,50 @@
   function idFromUrl(u) { var m = /\/Items\/([0-9a-f-]{32,36})\/Download/i.exec(u || ''); return m && m[1]; }
   function download(ids) { if (ids.length) post({ jdxm: 'download', user: uid(), ids: ids }); }
 
+  // ------------------------------------------------------ Vorgaben fürs Smartphone
+
+  // Gilt nur für den Stand in dieser App. Glas-Blöcke um jede Rubrik, das Zusammenrücken der Startseite und die Aufteilung
+  // der Filmseiten sind für breite Fenster gedacht; ohne sie gehört die ganze Breite den Bildern.
+  function forPhone(s) {
+    if (!s || typeof s !== 'object') return s;
+    [s].concat(Object.values(s.designState || {}), Object.values(s.themeState || {})).forEach(function (o) {
+      if (!o || typeof o !== 'object') return;
+      if (o.home) o.home.blocks = false;
+      if (o.detailLayout) o.detailLayout = 'duo';
+      if (o.mediaBar && o.mediaBar.style === 'diagonal') o.mediaBar.style = 'card';
+    });
+    return s;
+  }
+  forPhone(window.__JDX_SETTINGS__);
+  // Vorgaben, die ein Design beim ersten Auswählen setzt (jellydrax.js läuft direkt nach diesem Skript)
+  function presets() { var t = window.JellyDrax && JellyDrax.themes; if (t) Object.keys(t).forEach(function (k) { if (t[k].home) t[k].home.blocks = false; }); }
+
+  // ------------------------------------------------------ Leisten beim Scrollen
+
+  // Nach unten: Kopf und Navigation fahren aus dem Bild. Nach oben, am Seitenanfang und bei jedem Seitenwechsel sind sie wieder da.
+  var lastY = 0, turnY = 0;
+  function bars(show) { root.classList.toggle('jdxm-away', !show); }
+  window.addEventListener('scroll', function () {
+    var y = Math.max(0, window.scrollY), down = y > lastY;
+    if (y < 48) { bars(true); turnY = y; }
+    else if (down) { if (root.classList.contains('jdxm-away')) turnY = y; else if (y - turnY > 24) { bars(false); turnY = y; } }
+    else if (!root.classList.contains('jdxm-away')) turnY = y;
+    else if (turnY - y > 16) { bars(true); turnY = y; }
+    lastY = y;
+  }, { passive: true });
+
+  // ------------------------------------------------------ Top 10
+
+  // jellydrax.js zeigt in Flix eine Liste und daneben das Poster des Titels unter der Maus. Hier bekommt jeder Platz sein
+  // eigenes Poster und die Liste wird zur Reihe zum Wischen; Antippen öffnet die Seite des Titels.
+  function topPosters() {
+    document.querySelectorAll('.jdx-top-line:not([data-jdxm])').forEach(function (li) {
+      li.setAttribute('data-jdxm', '');
+      var id = li.getAttribute('data-id');
+      if (id && api()) li.style.setProperty('--jdxm-poster', 'url("' + api().getUrl('Items/' + id + '/Images/Primary', { maxHeight: 480, quality: 90 }) + '")');
+    });
+  }
+
   // ------------------------------------------------------ Bausteine
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
@@ -84,6 +128,7 @@
     nav = el('nav', 'jdxm-nav'); nav.setAttribute('aria-label', 'Navigation');
     NAV.forEach(function (n) { var b = button('jdxm-tab', n[1], n[2], function () { go(n[0]); }); b.setAttribute('data-to', n[0]); nav.appendChild(b); });
     document.body.appendChild(nav);
+    document.body.appendChild(el('div', 'jdxm-clock'));
   }
   function go(to) {
     var was = sheet && sheet.getAttribute('data-kind');
@@ -96,6 +141,7 @@
   }
   function openSheet(kind, title) {
     closeSheet();
+    bars(true);
     sheet = el('div', 'jdxm-sheet'); sheet.setAttribute('data-kind', kind); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', title);
     var box = el('div', 'jdxm-sheet-box');
     box.appendChild(el('h2', '', title));
@@ -180,7 +226,23 @@
   // ------------------------------------------------------ Einstellungsfenster
 
   // Zeilen, die es nur mit Maus oder Fenster gibt
-  var GONE = ['Leiste links ausgeklappt', 'Poster klappt auf', 'Beim Überfahren mit der Maus anhalten', 'Vorschau'];
+  var GONE = ['Leiste links ausgeklappt', 'Poster klappt auf', 'Beim Überfahren mit der Maus anhalten', 'Vorschau',
+    'Rubriken als Glas-Blöcke', 'Kompakt-Modus', 'Scrollleiste ausblenden', 'Rubriken-Reihe zentrieren', 'Größe der Tipp-Karte'];
+  // Überschriften, deren Auswahl darunter am Smartphone nichts ändert
+  var GONE_TILES = ['Film- und Serienseiten', 'Art der Tipp-Karte'];
+  // Beschreibungen, die den Aufbau am PC nennen: [bisher beginnt mit, hier]
+  var WORDS = [
+    ['Glasfläche über weichen Farbflächen', 'Dunkles Glas über weichen Farbflächen, runde Karten, schwebende Leiste unten'],
+    ['Flache Farbkacheln ohne Rundung', 'Flache Farbkacheln ohne Rundung, Bibliotheken als bunte Felder unter der Media Bar'],
+    ['Bilder laufen weich', 'Bilder laufen weich in den dunklen Hintergrund aus, der die Farben des Titels annimmt'],
+    ['Links eine feste Empfehlung', 'Oben die Media Bar, darunter eine feste Empfehlung'],
+    ['Empfehlung links', 'Empfehlung'],
+    ['Posterreihen: je eine Reihe', 'Posterreihen: je eine Reihe mit Postern und Rangzahl. Farbige Rangliste: Zeilen in den Farben des Designs'],
+    ['Abgerundete Karte, Text unten links', 'Abgerundete Karte, Text unten links'],
+    ['Links die Media Bar als große Kachel', 'Oben die Media Bar als große Kachel, darunter deine Bibliotheken als farbige Felder'],
+    ['Ein Glasblock: links das Bild', 'Oben das Bild, darunter Titel, Infos und Knöpfe'],
+    ['Ein fester Titel neben der Media Bar', 'Ein fester Titel unter der Media Bar, der nicht wechselt']
+  ];
   // Nur schreiben, was sich ändert: der Beobachter unten meldet jede Änderung, auch die eigenen. Neuere WebViews ersetzen
   // den Text einer option auch dann, wenn er gleich bleibt; das lief endlos und die App fror ein.
   function setText(n, t) { if (n.textContent !== t) n.textContent = t; }
@@ -192,7 +254,21 @@
       if (GONE.indexOf(t) >= 0) r.classList.add('jdxm-gone');
     });
     s.querySelectorAll('.jdx-content h3').forEach(function (h) {
+      if (GONE_TILES.indexOf(h.textContent.trim()) >= 0 && h.nextElementSibling) [].forEach.call(h.nextElementSibling.children, function (n) { if (!n.classList.contains('jdx-row')) n.classList.add('jdxm-gone'); });
       if (/^Hover/.test(h.textContent)) { h.classList.add('jdxm-gone'); var n = h.nextElementSibling; if (n && !n.classList.contains('jdx-row')) n.classList.add('jdxm-gone'); }
+    });
+    // der schräge Schnitt läuft im Hochformat mitten durch den Text
+    s.querySelectorAll('.jdx-content button').forEach(function (b) { if (/^Diagonal/.test(b.textContent) && !b.closest('.jdx-row')) b.classList.add('jdxm-gone'); });
+    // Gruppen, in denen nichts übrig ist, samt Überschrift
+    s.querySelectorAll('.jdx-group-body').forEach(function (g) {
+      if (g.children.length && [].every.call(g.children, function (n) { return n.classList.contains('jdxm-gone'); })) g.parentElement.classList.add('jdxm-gone');
+    });
+    s.querySelectorAll('.jdx-content small, .jdx-content span, .jdx-content p, .jdx-content label').forEach(function (n) {
+      [].forEach.call(n.childNodes, function (c) {
+        if (c.nodeType !== 3) return;
+        var w = WORDS.filter(function (x) { return c.data.indexOf(x[0]) === 0 && c.data !== x[1]; })[0];
+        if (w) setText(c, w[1]);
+      });
     });
     s.querySelectorAll('option').forEach(function (o) {
       if (o.value === 'segoe') setText(o, 'Standard (Roboto)');
@@ -257,6 +333,7 @@
       if (userFor !== id) { userFor = id; api().getCurrentUser().then(function (u) { user = u; detailButton(); }, function () { userFor = ''; }); }
       if (!nav) buildNav();
       preloadSearch();
+      topPosters();
       detailButton();
     } else { user = null; userFor = ''; closeSheet(); }
     mark();
@@ -275,6 +352,7 @@
     }
   });
   document.addEventListener('DOMContentLoaded', function () {
+    presets();
     tick();
     // höchstens einmal je Bild, und die eigenen Änderungen zählen nicht
     var queued = false, mo = new MutationObserver(function () {
@@ -284,7 +362,7 @@
     });
     mo.observe(document.body, { childList: true, subtree: true });
   });
-  window.addEventListener('hashchange', function () { closeSheet(); setTimeout(tick, 30); });
+  window.addEventListener('hashchange', function () { closeSheet(); bars(true); lastY = turnY = 0; setTimeout(tick, 30); });
   document.addEventListener('viewshow', function () { setTimeout(tick, 60); }, true);
   setInterval(tick, 700);
 

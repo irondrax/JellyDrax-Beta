@@ -193,6 +193,14 @@ h2 { margin: 26px 0 12px; font-size: 18px; line-height: 1.25; }
     });
     document.body.appendChild(n);
   }
+  // Leiste unten: beim Scrollen nach unten weg, nach oben wieder da (wie auf den Serverseiten)
+  var last = 0;
+  document.addEventListener('scroll', function (e) {
+    var t = e.target === document ? document.scrollingElement : e.target, y = t.scrollTop, room = t.scrollHeight - t.clientHeight;
+    if (Math.abs(y - last) < 6) return;
+    document.documentElement.classList.toggle('jdxm-away', y > last && y > 48 && room > 80);
+    last = y;
+  }, true);
   window.JDXM = { back: function () { if (open) { show(null); return true; } return false; } };
   send('ready');
 })();

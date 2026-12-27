@@ -201,6 +201,8 @@
 
   // ------------------------------------------------------ Takt
   function trimHeader() {
+    var bar = document.querySelector('.MuiAppBar-root'), h = bar && bar.offsetHeight;
+    if (h > 40 && h !== barH) { barH = h; root.style.setProperty('--jdxm-bar', h + 'px'); }
     var admin = document.body.classList.contains('dashboardDocument');
     document.querySelectorAll('.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root, .MuiAppBar-root .MuiToolbar-root > .MuiBox-root > .MuiIconButton-root').forEach(function (b) {
       var dup = !b.querySelector('.MuiAvatar-root') && ((/#\/search/.test(b.getAttribute('href') || '')) || (b.querySelector('[data-testid="MenuIcon"]') && !admin) || /jdx-/.test(b.className) || (b.querySelector('svg:not([data-testid])') && !b.querySelector('.material-icons')));
@@ -209,6 +211,7 @@
   }
 
   var lastLook = '', lastAuth = '', lastVideo = false;
+  var barH = 0;
   function look() {
     var c = getComputedStyle(root), g = function (n) { return c.getPropertyValue(n).trim(); };
     if (!g('--jdx-bg')) return;

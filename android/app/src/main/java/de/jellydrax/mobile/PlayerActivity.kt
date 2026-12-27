@@ -50,6 +50,8 @@ class PlayerActivity : ComponentActivity() {
             setShowSubtitleButton(true)
             setShowNextButton(true); setShowPreviousButton(false)
             controllerShowTimeoutMs = 3000
+            // sonst bleiben Titel und Fortschrittsbalken nach dem ersten Ausblenden noch stehen
+            findViewById<androidx.media3.ui.PlayerControlView>(androidx.media3.ui.R.id.exo_controller).isAnimationEnabled = false
         }
         title = TextView(this).apply { setTextColor(Color.WHITE); textSize = 17f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setShadowLayer(8f, 0f, 1f, Color.BLACK) }
         val dp = resources.displayMetrics.density

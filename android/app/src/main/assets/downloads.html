@@ -133,14 +133,14 @@ h2 { margin: 26px 0 12px; font-size: 18px; line-height: 1.25; }
     var main = document.getElementById('main'), done = D.items.filter(function (i) { return i.state === 'done'; }), rest = D.items.filter(function (i) { return i.state !== 'done'; });
     main.textContent = '';
     main.appendChild(h('h1', {}, 'Downloads'));
-    if (D.reason) main.appendChild(h('div', { class: 'note' }, h('span', {}, D.reason + '. Geladene Titel kannst du trotzdem ansehen.'), h('button', { class: 'btn', on: function () { send('retry'); } }, 'Verbinden')));
+    if (D.reason) main.appendChild(h('div', { class: 'note' }, h('span', {}, D.reason === 'online' ? 'Das Netz ist wieder da.' : D.reason + '. Geladene Titel kannst du trotzdem ansehen.'), h('button', { class: 'btn', on: function () { send('retry'); } }, 'Verbinden')));
     if (rest.length) { main.appendChild(h('h2', {}, 'Wird geladen')); rest.forEach(function (i) { main.appendChild(queueRow(i)); }); }
     var movies = done.filter(function (i) { return !i.series; }), series = {};
     done.forEach(function (i) { if (i.series) (series[i.server + i.seriesId] = series[i.server + i.seriesId] || []).push(i); });
     function grid(title, cards) { if (cards.length) { main.appendChild(h('h2', {}, title)); var g = h('div', { class: 'grid' }); cards.forEach(function (c) { g.appendChild(c); }); main.appendChild(g); } }
     grid('Filme', movies.map(function (i) { return card(i.name, [i.year, size(i.size)].filter(Boolean).join(' · '), i.poster, [i], function () { show('m' + i.key); }); }));
     grid('Serien', Object.keys(series).map(function (k) { var l = series[k]; return card(l[0].series, l.length === 1 ? '1 Folge' : l.length + ' Folgen', l[0].poster, l, function () { show('s' + k); }); }));
-    if (!D.items.length) main.appendChild(h('div', { class: 'empty muted' }, svg('downloads'), 'Noch nichts geladen. Öffne einen Film oder eine Serie und tippe auf „Laden“.'));
+    if (!D.items.length) main.appendChild(h('div', { class: 'empty muted' }, svg('downloads'), 'Noch nichts geladen. Öffne einen Film oder eine Serie und tippe auf das Download-Zeichen.'));
     var used = D.items.reduce(function (a, i) { return a + i.done; }, 0);
     main.appendChild(h('h2', {}, 'Speicher'));
     main.appendChild(h('div', { class: 'disk' }, bar((D.total - D.free) / D.total * 100), h('div', { class: 'muted' }, size(used) + ' durch Downloads belegt, ' + size(D.free) + ' frei')));

@@ -21,3 +21,5 @@ html.jdx-kachel .jdxm-nav .jdxm-tab.is-on { background: var(--jdx-accent); color
   .jdxm-nav .jdxm-tab { flex-direction: row; gap: 8px; font-size: 13px; }
   .jdxm-nav .jdxm-tab[data-count]::after { left: calc(50% - 42px); top: 4px; }
 }
+/* Beim Tippen gehört der Platz den Ergebnissen */
+html.jdxm-ime .jdxm-nav { display: none !important; }

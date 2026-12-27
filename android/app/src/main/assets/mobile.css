@@ -11,7 +11,8 @@ html.jdxm:not(.transparentDocument) .MuiAppBar-root:not(#jdx-x) { padding-top: v
 html.jdxm:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root:not(#jdx-x) { display: none !important; }
 html.jdxm.jdxm-user .MuiAppBar-root .jdxm-dup:not(#jdx-x) { display: none !important; }
 /* Inhalt beginnt unter der Kopfleiste; die Uhr liegt auf dem Hintergrund des Designs statt auf einem eigenen Streifen */
-html.jdxm:not(.transparentDocument) #reactRoot { padding-top: var(--jdxm-top, 0px); }
+/* Platzhalter unter der Kopfleiste: Jellyfin misst sie mal mit, mal ohne den Rand für die Uhr; hier zählt die echte Höhe (mobile.js) */
+html.jdxm:not(.transparentDocument) .MuiAppBar-root + div[style*="height"] { height: var(--jdxm-bar, calc(74px + var(--jdxm-top, 0px))) !important; }
 html.jdxm:not(.transparentDocument) .mainAnimatedPage:not(#videoOsdPage):not(#jdx-x) { padding-left: 0 !important; padding-right: 0 !important; padding-bottom: calc(var(--jdxm-nav) + 24px) !important; }
 
 /* ---- Fade ---- */
@@ -107,3 +108,5 @@ html.jdxm.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:not(#jdx-x):not
 html.jdxm #jdx-settings *::-webkit-scrollbar { display: none; }
 html.jdxm #jdx-settings * { scrollbar-width: none; }
 html.jdxm .MuiAppBar-root .jdx-toolbarBtn:not(#jdx-x) { display: none !important; }
+/* Adminbereich: der Menüknopf braucht den Platz, das Profil steht unter „Mehr“ */
+html.jdxm body.dashboardDocument .MuiAppBar-root .MuiToolbar-root > :has(.MuiAvatar-root):not(#jdx-x) { display: none !important; }

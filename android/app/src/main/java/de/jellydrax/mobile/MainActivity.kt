@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private var video = false
     private var bottomInset = 0
     private var topInset = 0
+    private var typing = false
     private var custom: View? = null
     private var customDone: WebChromeClient.CustomViewCallback? = null
     private var fileDone: ValueCallback<Array<Uri>>? = null
@@ -98,6 +99,7 @@ class MainActivity : ComponentActivity() {
             // Gestenleiste (--jdxm-top, --jdxm-bottom), damit der Hintergrund des Designs bis an den Rand reicht.
             if (video || custom != null) root.setPadding(0, 0, 0, 0) else root.setPadding(bars.left, 0, bars.right, ime)
             val b = if (ime > 0) 0 else (bars.bottom / resources.displayMetrics.density).toInt()
+            if ((ime > 0) != typing) { typing = ime > 0; pushInset() }
             val t = if (video || custom != null) 0 else (bars.top / resources.displayMetrics.density).toInt()
             if (b != bottomInset || t != topInset) { bottomInset = b; topInset = t; pushInset() }
             WindowInsetsCompat.CONSUMED
@@ -329,7 +331,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pushInset() {
-        val js = "(function(s){s.setProperty('--jdxm-bottom','${bottomInset}px');s.setProperty('--jdxm-top','${topInset}px')})(document.documentElement.style)"
+        val js = "(function(s){s.setProperty('--jdxm-bottom','${bottomInset}px');s.setProperty('--jdxm-top','${topInset}px');document.documentElement.classList.toggle('jdxm-ime',$typing)})(document.documentElement.style)"
         web.evaluateJavascript(js, null); local.evaluateJavascript(js, null)
     }
 
@@ -344,7 +346,7 @@ class MainActivity : ComponentActivity() {
     private fun pushDownloads() = bg {
         val dir = Db.root()
         val m = JSONObject().put("jdxm", "downloads").put("items", Db.toJson()).put("free", dir.usableSpace).put("total", dir.totalSpace)
-            .put("wifiOnly", Store.wifiOnly).put("reason", offlineReason).put("online", webReady).put("server", Store.server ?: "")
+            .put("wifiOnly", Store.wifiOnly).put("reason", if (offlineReason == "Keine Netzverbindung" && App.online()) "online" else offlineReason).put("online", webReady).put("server", Store.server ?: "")
             .put("waiting", waiting()).put("version", BuildConfig.VERSION_NAME)
         runOnUiThread { emit(local, m) }
     }
@@ -488,6 +490,7 @@ class MainActivity : ComponentActivity() {
                 .replace("/*__STATE__*/", SHIM + "window.__STATE__=${state.toString().replace("</", "<\\/")};window.__THEME__=${JSONObject.quote(theme)};")
                 .replace("<title>JellyDrax Beta</title>", "<title>JellyDrax Mobile BETA</title>")
                 .replace("<small>Beta · Client", "<small>Mobile BETA · Client")
+                .replace("right 0 / 83px 100%", "right 0 / 82px 100%")   // sonst steht auf dem Smartphone ein feiner Strich im Schriftzug
                 .replace("</style>", "body{background:var(--bg)} input[type=text]{font-size:16px} button{min-height:46px} .check{min-height:46px;margin:6px 0 10px} .check input{width:22px;height:22px} .recent li a{padding:13px 10px} .recent li button{min-width:46px}\n</style>")
             if (Db.get().list("state=${St.DONE.ordinal}").isNotEmpty()) t = t.replace("</main>",
                 "<div class=\"row\" style=\"margin-top:16px\"><button type=\"button\" onclick=\"jdxHost.postMessage({type:'downloads',reason:'Nicht verbunden'})\">Geladene Titel ansehen</button></div></main>")

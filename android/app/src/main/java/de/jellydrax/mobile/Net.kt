@@ -130,7 +130,7 @@ object Net {
             } catch (e: org.json.JSONException) {
                 last = ProbeError("$base antwortet, ist aber kein Jellyfin-Server.")
             } catch (e: IOException) {
-                if (last?.certHost == null) last = ProbeError(if (e is java.net.SocketTimeoutException) "Zeitüberschreitung bei $base." else "Keine Verbindung zu $base.")
+                last = last ?: ProbeError(if (e is java.net.SocketTimeoutException) "Zeitüberschreitung bei $base." else "Keine Verbindung zu $base.")
             }
         }
         throw last!!

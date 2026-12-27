@@ -235,6 +235,7 @@ public sealed class MainForm : Form
     private void OnContentLoading(object? sender, CoreWebView2ContentLoadingEventArgs e)
     {
         EndPageMenu();
+        _menuOwn = _menuAdmin = _windowMenuOpen = false;   // die neue Seite meldet sich selbst
         // Das Dokument des Servers kommt an: Erreichbarkeitsprüfung wird nicht mehr gebraucht
         if (e.NavigationId != _serverNavId) return;
         _serverNavId = 0;
@@ -430,7 +431,6 @@ public sealed class MainForm : Form
             url = _latest?.HtmlUrl,
             percent = Math.Round(_updPercent),
             error = _updError,
-            hasToken = !string.IsNullOrEmpty(_settings.UpdateTokenProtected),
             auto = _settings.AutoUpdateCheck,
             mode = Updater.IsInstalled ? "installer" : "portable",
         }));
@@ -443,7 +443,7 @@ public sealed class MainForm : Form
         if (!silent) SetUpdState("checking");
         try
         {
-            _latest = await _updater.GetLatestAsync(null, CancellationToken.None);   // ohne Token: die Option ist entfallen
+            _latest = await _updater.GetLatestAsync(CancellationToken.None);
             _settings.LastUpdateCheck = DateTime.UtcNow;
             _settings.Save();
             _updError = null;
@@ -490,7 +490,7 @@ public sealed class MainForm : Form
 
             SetUpdState("downloading");
             var progress = new Progress<double>(p => { if (p - _updPercent >= 1 || p >= 100) SetUpdState("downloading", p); });
-            await _updater.DownloadAsync(asset, target, null, progress, CancellationToken.None);
+            await _updater.DownloadAsync(asset, target, progress, CancellationToken.None);
 
             SetUpdState("installing", 100);
             await Task.Delay(800);
@@ -631,7 +631,7 @@ public sealed class MainForm : Form
         return Array.IndexOf(HiddenMenuLabels, label) >= 0;
     }
 
-    private async void OnContextMenuRequested(object? sender, CoreWebView2ContextMenuRequestedEventArgs e)
+    private void OnContextMenuRequested(object? sender, CoreWebView2ContextMenuRequestedEventArgs e)
     {
         EndPageMenu();
         if (_core == null) return;
@@ -640,26 +640,16 @@ public sealed class MainForm : Form
             && !t.HasSelection && !t.HasLinkUri && !t.IsEditable && !t.HasSourceUri;
         if (!blank && _onLocalPage) return;
 
-        var deferral = e.GetDeferral();
-        bool pending = false;
         try
         {
-            bool admin = false, own = false;
-            if (!_onLocalPage)
-            {
-                try
-                {
-                    var state = JsonNode.Parse(await _core.ExecuteScriptAsync("window.JellyDrax && window.JellyDrax.menuState ? window.JellyDrax.menuState() : null"));
-                    admin = (bool?)state?["admin"] ?? false;
-                    own = (bool?)state?["own"] ?? false;
-                }
-                catch (Exception ex) { Debug.WriteLine(ex); }
-            }
+            // hat die Seite vorab gemeldet (ctx-state); nur Seiten des eigenen Servers können das, und nur deren Auswahl
+            // kommt auch zurück. Überall sonst erscheint sofort das Menü von WebView2
+            bool admin = !_onLocalPage && _menuAdmin, own = !_onLocalPage && _menuOwn;
             var items = e.MenuItems;
             var actions = new Dictionary<int, Action>();
             if (!blank)
             {
-                if (own) pending = ShowPageMenu(e, deferral, items, actions);
+                if (own) ShowPageMenu(e, items, actions);
                 return;
             }
             for (int i = items.Count - 1; i >= 0; i--)
@@ -699,15 +689,11 @@ public sealed class MainForm : Form
             if (items.Count > 0)
                 items.Add(env.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
             foreach (var it in added) items.Add(it);
-            if (own) pending = ShowPageMenu(e, deferral, items, actions);
+            if (own) ShowPageMenu(e, items, actions);
         }
         catch (Exception ex)
         {
             Debug.WriteLine(ex);
-        }
-        finally
-        {
-            if (!pending) deferral.Complete();
         }
     }
 
@@ -717,23 +703,24 @@ public sealed class MainForm : Form
         HashSet<int> Ids, Dictionary<int, Action> Actions);
     private PageMenu? _pageMenu;
     private int _pageMenuSeq;
+    private bool _menuOwn, _menuAdmin;   // von der Seite gemeldet: zeichnet das Menü selbst (Fade), Nutzer ist Administrator
+    private bool _windowMenuOpen;        // Fade: Menü der Kopfleiste ist offen (zeichnet die Seite ohne Zutun der App)
 
-    private bool ShowPageMenu(CoreWebView2ContextMenuRequestedEventArgs e, CoreWebView2Deferral deferral,
-        IList<CoreWebView2ContextMenuItem> items, Dictionary<int, Action> actions)
+    private void ShowPageMenu(CoreWebView2ContextMenuRequestedEventArgs e, IList<CoreWebView2ContextMenuItem> items,
+        Dictionary<int, Action> actions)
     {
-        if (_core == null) return false;
+        if (_core == null) return;
         EndPageMenu();
         var ids = new HashSet<int>();
         var list = DescribeMenu(items, ids);
-        if (list.Count == 0) return false;
+        if (list.Count == 0) return;
         var seq = ++_pageMenuSeq;
         _core.PostWebMessageAsJson(new JsonObject
         {
             ["jdx"] = "ctx-menu", ["seq"] = seq, ["x"] = e.Location.X, ["y"] = e.Location.Y, ["items"] = list,
         }.ToJsonString());
         e.Handled = true;
-        _pageMenu = new PageMenu(seq, e, deferral, ids, actions);
-        return true;
+        _pageMenu = new PageMenu(seq, e, e.GetDeferral(), ids, actions);
     }
 
     private static JsonArray DescribeMenu(IList<CoreWebView2ContextMenuItem> items, HashSet<int> ids)
@@ -845,6 +832,10 @@ public sealed class MainForm : Form
                         break;
                     case "ctx":
                         if (_pageMenu != null && (int?)msg!["seq"] == _pageMenu.Seq) EndPageMenu((int?)msg["id"]);
+                        break;
+                    case "ctx-state":
+                        _menuOwn = (bool?)msg!["own"] ?? false;
+                        _menuAdmin = (bool?)msg!["admin"] ?? false;
                         break;
                     case "save":
                         await SaveClientSettingsAsync(msg!["settings"]?.DeepClone());
@@ -1147,6 +1138,9 @@ public sealed class MainForm : Form
             case "menu":
                 ShowWindowMenu();
                 break;
+            case "menu-open":
+                _windowMenuOpen = msg["value"] is JsonValue mo && mo.TryGetValue<bool>(out var open) && open;
+                break;
             case "key":
                 HandleWebHotkey(msg);
                 break;
@@ -1182,7 +1176,7 @@ public sealed class MainForm : Form
         Keys.F11 or (Keys.Alt | Keys.Enter) or Keys.F5 or (Keys.Control | Keys.F5)
             or (Keys.Control | Keys.Shift | Keys.S) or (Keys.Control | Keys.Oemcomma)
             or Keys.F12 or (Keys.Control | Keys.Shift | Keys.I) => true,
-        Keys.Escape => _fullscreen && _pageMenu == null,   // ein offenes Kontextmenü schließt sich zuerst
+        Keys.Escape => _fullscreen && _pageMenu == null && !_windowMenuOpen,   // ein offenes Kontextmenü schließt sich zuerst
         _ => false,
     };
 

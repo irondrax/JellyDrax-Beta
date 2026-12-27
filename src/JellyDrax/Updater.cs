@@ -22,7 +22,7 @@ public sealed record UpdateInfo(
     public string Pre => Display.Contains('-') ? Display[(Display.IndexOf('-') + 1)..] : "";
 }
 
-/// <summary>Eine Datei eines Releases. <see cref="ApiUrl"/> lädt auch aus privaten Repositorys (mit Token).</summary>
+/// <summary>Eine Datei eines Releases. <see cref="ApiUrl"/> ist die Adresse in der GitHub-API.</summary>
 public sealed record ReleaseAsset(string Name, string ApiUrl, long Size, string? Sha256);
 
 /// <summary>
@@ -117,28 +117,23 @@ public sealed class Updater
         }
     }
 
-    private HttpRequestMessage Request(string url, string accept, string? token)
+    private HttpRequestMessage Request(string url, string accept)
     {
         var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.Accept.ParseAdd(accept);
-        if (!string.IsNullOrWhiteSpace(token))
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return req;
     }
 
-    public async Task<UpdateInfo> GetLatestAsync(string? token, CancellationToken ct)
+    public async Task<UpdateInfo> GetLatestAsync(CancellationToken ct)
     {
         // Vorabversionen eingeschlossen: die Beta-Veröffentlichungen sind alle Pre-releases.
         // GitHub sortiert die Liste nicht nach Versionsnummer (beta.9 stand vor beta.11), daher alle holen
         // und selbst die höchste Version wählen.
-        using var req = Request($"https://api.github.com/repos/{Repository}/releases?per_page=100", "application/vnd.github+json", token);
+        using var req = Request($"https://api.github.com/repos/{Repository}/releases?per_page=100", "application/vnd.github+json");
         using var res = await _http.SendAsync(req, ct);
         if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
-            throw new InvalidOperationException(string.IsNullOrWhiteSpace(token)
-                ? "Kein Release gefunden. Ist das Repository privat? Updates gibt es nur aus einem öffentlichen Repository."
-                : "Kein Release gefunden – hat der Token Lesezugriff auf das Repository?");
-        if (res.StatusCode is System.Net.HttpStatusCode.Unauthorized)
-            throw new InvalidOperationException("Der GitHub-Token ist ungültig oder abgelaufen.");
+            throw new InvalidOperationException(
+                "Kein Release gefunden. Ist das Repository privat? Updates gibt es nur aus einem öffentlichen Repository.");
         if (res.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests)
             throw new InvalidOperationException("GitHub hat die Anfrage abgelehnt (zu viele Abfragen). Bitte später erneut versuchen.");
         res.EnsureSuccessStatusCode();
@@ -184,14 +179,13 @@ public sealed class Updater
     }
 
     /// <summary>Lädt eine Release-Datei und prüft Größe und (falls von GitHub angegeben) SHA-256.</summary>
-    public async Task DownloadAsync(ReleaseAsset asset, string target, string? token, IProgress<double> progress, CancellationToken ct)
+    public async Task DownloadAsync(ReleaseAsset asset, string target, IProgress<double> progress, CancellationToken ct)
     {
-        // Nur Dateien dieses Repositorys über die GitHub-API (leitet auf GitHubs Download-Server weiter;
-        // HttpClient entfernt den Token bei der Weiterleitung auf einen anderen Host).
+        // Nur Dateien dieses Repositorys über die GitHub-API (leitet auf GitHubs Download-Server weiter).
         if (!asset.ApiUrl.StartsWith($"https://api.github.com/repos/{Repository}/releases/assets/", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Unerwartete Download-Adresse.");
 
-        using var req = Request(asset.ApiUrl, "application/octet-stream", token);
+        using var req = Request(asset.ApiUrl, "application/octet-stream");
         using var res = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         res.EnsureSuccessStatusCode();
 

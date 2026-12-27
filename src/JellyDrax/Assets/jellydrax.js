@@ -3525,13 +3525,24 @@
     try { openCtx(m.items || [], p.x, p.y, done); }
     catch (e) { console.warn('JellyDrax Kontextmenü', e); if (CTX.el) closeCtx(); else done(null); }
   }
+  // Der App vorab sagen, ob das Design das Menü selbst zeichnet (Fade) und ob der Eintrag „Adminbereich“ dazugehört:
+  // So muss sie beim Rechtsklick nicht erst nachfragen
+  var menuSent = '';
+  function reportMenu() {
+    var own = isFade(), admin = isAdmin(), k = own + '|' + admin;
+    if (k === menuSent) return;
+    menuSent = k;
+    hostPost({ jdx: 'ctx-state', own: own, admin: admin });
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) menuSent = ''; });   // zurückgeholte Seite: neu melden
   function openWindowMenu(x, y) {
     openCtx([
       { id: 'maximize', kind: 'Command', label: WIN.maximized || WIN.fullscreen ? 'Wiederherstellen' : 'Maximieren', name: WIN.maximized || WIN.fullscreen ? 'win-restore' : 'win-max' },
       { id: 'minimize', kind: 'Command', label: 'Minimieren', name: 'win-min' },
       { kind: 'Separator' },
       { id: 'close', kind: 'Command', label: 'Schließen', name: 'win-close', key: 'Alt+F4' }
-    ], x, y, function (id) { if (id) winPost(id); });
+    ], x, y, function (id) { winPost('menu-open', { value: false }); if (id) winPost(id); });
+    winPost('menu-open', { value: true });   // Esc schließt dann nur das Menü, nicht das Vollbild
   }
 
   function onWinState(m) {
@@ -5762,6 +5773,7 @@
       started = true;
       applyAll();
     }
+    reportMenu();
     ensureStyles();
     // Zufallsfarbe für den Hover-Rand auch auf Jellyfins eigenen Karten (ohne data-kt)
     var noKt = document.querySelectorAll('.card:not([data-kt])');
@@ -6071,8 +6083,6 @@
     toggleSettings: function () { document.getElementById('jdx-settings') ? closeSettings() : openSettings(); },
     // für das Kontextmenü des Fensters (Eintrag „Adminbereich“): nur Administratoren
     isAdmin: isAdmin,
-    // own: Das Design zeichnet das Menü selbst (Fade), sonst zeigt die App das übliche
-    menuState: function () { return { admin: isAdmin(), own: isFade() }; },
     get settings() { return clone(S); },
     themes: THEMES,
     refresh: function () { refreshMediaBar(true); },

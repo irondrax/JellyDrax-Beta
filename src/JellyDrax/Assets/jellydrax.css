@@ -3479,62 +3479,8 @@ html.jdx.jdx-flix.jdx-flix-dark {
     0 0 0 1px rgba(0, 0, 0, 0.3),
     0 3px 6px rgba(0, 0, 0, 0.6), 0 18px 32px -10px rgba(0, 0, 0, 0.78), 0 50px 88px -24px rgba(0, 0, 0, 1);
 }
-/* ---- Dunkle Varianten (Mitternacht, Glut, Bordeaux, Neon, Graphit, AMOLED): Layout von Flix Dunkel, nur andere Farben.
+/* ---- Dunkle Varianten (Neon, Graphit, AMOLED): Layout von Flix Dunkel, nur andere Farben.
    Glasscheibe, Menüs, Media-Bar-Tönung, Glas und Blöcke in der Farbe des Designs ---- */
-html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixmidnight"] {
-  --fx-drax: #8fa6e8;   /* „Drax“ im Schriftzug */
-  --fx-pane-bg: linear-gradient(160deg, rgba(30, 38, 66, 0.62) 0%, rgba(16, 21, 38, 0.7) 50%, rgba(24, 30, 54, 0.66) 100%);
-  --fx-pane-shadow: 0 40px 90px -40px rgba(2, 4, 14, 0.95);
-  --fx-head-bg: rgba(20, 26, 46, 0.55);
-  --fx-popup: rgba(22, 28, 48, 0.88);
-  --fx-tint-reco: 20, 26, 52;
-  --fx-tint-stage: 26, 32, 62;
-  --jdx-glass-bg: rgba(200, 212, 255, 0.09);
-  --jdx-glass-bg-strong: rgba(200, 212, 255, 0.13);
-  --jdx-glass-border: rgba(200, 212, 255, 0.16);
-  --jdx-block-bg: linear-gradient(180deg, rgb(43, 49, 71) 0%, rgb(29, 34, 55) 100%);
-  --jdx-block-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(200, 212, 255, 0.1), inset 0 -2px 0 rgba(2, 4, 14, 0.6),
-    inset 0 -52px 50px -42px rgba(2, 4, 14, 0.45),
-    0 0 0 1px rgba(2, 4, 14, 0.32),
-    0 3px 6px rgba(2, 4, 14, 0.6), 0 18px 32px -10px rgba(2, 4, 14, 0.78), 0 50px 88px -24px rgba(2, 4, 14, 1);
-}
-html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixember"] {
-  --fx-drax: #f0a35e;   /* „Drax“ im Schriftzug */
-  --fx-pane-bg: linear-gradient(160deg, rgba(54, 40, 30, 0.62) 0%, rgba(32, 24, 18, 0.7) 50%, rgba(44, 33, 25, 0.66) 100%);
-  --fx-pane-shadow: 0 40px 90px -40px rgba(10, 5, 2, 0.95);
-  --fx-head-bg: rgba(40, 30, 23, 0.55);
-  --fx-popup: rgba(40, 30, 23, 0.9);
-  --fx-tint-reco: 44, 30, 20;
-  --fx-tint-stage: 52, 36, 24;
-  --jdx-glass-bg: rgba(255, 226, 196, 0.09);
-  --jdx-glass-bg-strong: rgba(255, 226, 196, 0.13);
-  --jdx-glass-border: rgba(255, 226, 196, 0.16);
-  --jdx-block-bg: linear-gradient(180deg, rgb(66, 53, 43) 0%, rgb(49, 38, 30) 100%);
-  --jdx-block-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 226, 196, 0.1), inset 0 -2px 0 rgba(10, 5, 2, 0.6),
-    inset 0 -52px 50px -42px rgba(10, 5, 2, 0.45),
-    0 0 0 1px rgba(10, 5, 2, 0.32),
-    0 3px 6px rgba(10, 5, 2, 0.6), 0 18px 32px -10px rgba(10, 5, 2, 0.78), 0 50px 88px -24px rgba(10, 5, 2, 1);
-}
-html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixbordeaux"] {
-  --fx-drax: #e07a8f;   /* „Drax“ im Schriftzug */
-  --fx-pane-bg: linear-gradient(160deg, rgba(56, 26, 36, 0.62) 0%, rgba(32, 14, 20, 0.7) 50%, rgba(46, 20, 30, 0.66) 100%);
-  --fx-pane-shadow: 0 40px 90px -40px rgba(10, 2, 5, 0.95);
-  --fx-head-bg: rgba(40, 18, 26, 0.55);
-  --fx-popup: rgba(42, 20, 28, 0.9);
-  --fx-tint-reco: 48, 18, 30;
-  --fx-tint-stage: 56, 22, 34;
-  --jdx-glass-bg: rgba(255, 210, 222, 0.09);
-  --jdx-glass-bg-strong: rgba(255, 210, 222, 0.13);
-  --jdx-glass-border: rgba(255, 210, 222, 0.16);
-  --jdx-block-bg: linear-gradient(180deg, rgb(62, 39, 47) 0%, rgb(50, 31, 38) 100%);
-  --jdx-block-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 210, 222, 0.1), inset 0 -2px 0 rgba(10, 2, 5, 0.6),
-    inset 0 -52px 50px -42px rgba(10, 2, 5, 0.45),
-    0 0 0 1px rgba(10, 2, 5, 0.32),
-    0 3px 6px rgba(10, 2, 5, 0.6), 0 18px 32px -10px rgba(10, 2, 5, 0.78), 0 50px 88px -24px rgba(10, 2, 5, 1);
-}
 /* Neon: kräftige Farbflächen, transparentere Glasscheibe mit weniger Unschärfe – die Farben schimmern
    durch die Scheibe; die Blöcke sind deckend in dunklem Violett */
 html.jdx.jdx-flix.jdx-flix-dark[data-jdx-theme="flixneon"] {
@@ -3976,28 +3922,6 @@ html.jdx.jdx-kachel {
   --jdx-glass-bg-strong: var(--jdx-surface);
   --jdx-glass-border: transparent;
   --jdx-glass-blur: none;
-}
-html.jdx.jdx-kachel[data-jdx-theme="kachelpetrol"] {
-  --jdx-kt-0: #1f4f57;
-  --jdx-kt-1: #2d4d3f;
-  --jdx-kt-2: #3e3f5e;
-  --jdx-kt-3: #5a4a36;
-  --jdx-kt-4: #2f3e5c;
-  --jdx-kt-5: #2a4b4f;
-  --jdx-kt-6: #33414a;
-  --jdx-kt-nav: #4fb3c2;
-  --jdx-kt-on-nav: #08181b;
-}
-html.jdx.jdx-kachel[data-jdx-theme="kachelsand"] {
-  --jdx-kt-0: #5b4a32;
-  --jdx-kt-1: #4a4d3a;
-  --jdx-kt-2: #5a3e35;
-  --jdx-kt-3: #3f4a4e;
-  --jdx-kt-4: #58493a;
-  --jdx-kt-5: #3e4b3f;
-  --jdx-kt-6: #4b4136;
-  --jdx-kt-nav: #c9a46a;
-  --jdx-kt-on-nav: #1a1209;
 }
 
 /* flache Grundfläche, nirgends Glas */

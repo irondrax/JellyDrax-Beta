@@ -1,8 +1,10 @@
 package de.jellydrax.mobile
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -36,6 +38,9 @@ class PlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
     private lateinit var view: PlayerView
     private lateinit var title: TextView
+    private lateinit var head: LinearLayout
+    private val mini by lazy { Mini(this, { player?.let { it.playWhenReady = !it.playWhenReady } }, { player?.seekTo(it) }, { player?.pause() }) }
+    private var small = false
     private lateinit var error: TextView
     private var queue: List<Item> = emptyList()
     private var index = 0
@@ -43,6 +48,9 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        // ein zweiter Titel löst den im Minifenster ab
+        current?.takeIf { it !== this }?.finish()
+        current = this
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         view = PlayerView(this).apply {
@@ -58,7 +66,7 @@ class PlayerActivity : ComponentActivity() {
         val close = ImageButton(this).apply {
             setImageResource(R.drawable.ic_back); setBackgroundColor(Color.TRANSPARENT); contentDescription = "Zurück"; setOnClickListener { finish() }
         }
-        val head = LinearLayout(this).apply {
+        head = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(close, LinearLayout.LayoutParams((52 * dp).toInt(), (52 * dp).toInt()))
             addView(title, LinearLayout.LayoutParams(0, -2, 1f))
@@ -71,7 +79,7 @@ class PlayerActivity : ComponentActivity() {
             addView(head, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         }
         setContentView(root)
-        view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { head.visibility = it })
+        view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { head.visibility = if (small) View.GONE else it })
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
             val cut = i.getInsets(WindowInsetsCompat.Type.displayCutout())
             head.setPadding(cut.left + (6 * dp).toInt(), (6 * dp).toInt(), cut.right + (16 * dp).toInt(), 0)
@@ -95,13 +103,28 @@ class PlayerActivity : ComponentActivity() {
         queue.getOrNull(index)?.let { out.putString("id", it.id) }
     }
 
+    override fun onUserLeaveHint() { super.onUserLeaveHint(); mini.leave() }
+
+    override fun onPictureInPictureModeChanged(on: Boolean, c: Configuration) {
+        super.onPictureInPictureModeChanged(on, c)
+        small = on
+        view.useController = !on
+        if (on) head.visibility = View.GONE
+    }
+
+    private fun tell() {
+        val p = player ?: return
+        mini.update(Now(title.text.toString(), p.isPlaying, p.currentPosition, p.duration.coerceAtLeast(0), p.videoSize.width.takeIf { it > 0 } ?: 16, p.videoSize.height.takeIf { it > 0 } ?: 9))
+    }
+
     override fun onStart() {
         super.onStart()
+        if (player != null) { mini.stopListening(); return }
         if (queue.isEmpty()) return
         val p = ExoPlayer.Builder(this, DefaultRenderersFactory(this)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON).setEnableDecoderFallback(true))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
-            .setHandleAudioBecomingNoisy(true).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
+            .setHandleAudioBecomingNoisy(true).setWakeMode(C.WAKE_MODE_LOCAL).setSeekBackIncrementMs(10000).setSeekForwardIncrementMs(30000).build()
         player = p
         view.player = p
         p.addListener(object : Player.Listener {
@@ -111,6 +134,7 @@ class PlayerActivity : ComponentActivity() {
             }
             override fun onMediaItemTransition(m: MediaItem?, reason: Int) { index = p.currentMediaItemIndex; title.text = queue[index].title }
             override fun onIsPlayingChanged(playing: Boolean) { if (!playing) save(false) }
+            override fun onEvents(p: Player, e: Player.Events) = tell()
             override fun onPlaybackStateChanged(s: Int) { if (s == Player.STATE_ENDED) { save(true); finish() } }
             override fun onPlayerError(e: PlaybackException) {
                 error.text = "Dieser Titel lässt sich auf dem Gerät nicht abspielen.\n${e.errorCodeName}"
@@ -128,6 +152,21 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (mini.listening) return
+        release()
+        // Minifenster mit dem Kreuz geschlossen: der Titel ist beendet (die Stelle ist gespeichert)
+        if (small && getSystemService(PowerManager::class.java).isInteractive) finish()
+    }
+
+    override fun onDestroy() {
+        release()
+        mini.destroy()
+        if (current === this) current = null
+        super.onDestroy()
+    }
+
+    private fun release() {
+        if (player == null) return
         view.removeCallbacks(tick)
         save(false)
         player?.let { index = it.currentMediaItemIndex; it.release() }
@@ -166,4 +205,6 @@ class PlayerActivity : ComponentActivity() {
         Db.get().update(i, "position" to pos, "played" to (seen || old.played), "playedAt" to System.currentTimeMillis(), "dirty" to true)
         App.changed()
     }
+
+    private companion object { var current: PlayerActivity? = null }
 }

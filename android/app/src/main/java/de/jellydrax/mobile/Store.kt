@@ -17,6 +17,11 @@ object Store {
         get() = p.getBoolean("wifiOnly", true)
         set(v) = p.edit().putBoolean("wifiOnly", v).apply()
 
+    /** Minifenster beim Verlassen der App. */
+    var pip: Boolean
+        get() = p.getBoolean("pip", true)
+        set(v) = p.edit().putBoolean("pip", v).apply()
+
     /** Einstellungen von jellydrax.js, unverändert gespeichert. Beim ersten Start: Fade. */
     var client: String
         get() = p.getString("client", null) ?: DEFAULT_CLIENT

@@ -16,6 +16,8 @@ class App : Application() {
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_LOW).apply { description = "Fortschritt der Downloads" })
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(PLAYING, "Nur hören", NotificationManager.IMPORTANCE_LOW).apply { description = "Ton des Videos, während die App geschlossen ist"; setShowBadge(false) })
         // Netz wieder da: offene Fortschritte melden, wartende Downloads fortsetzen
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) = networkChanged(true)
@@ -30,6 +32,7 @@ class App : Application() {
 
     companion object {
         const val CHANNEL = "downloads"
+        const val PLAYING = "playing"
         lateinit var instance: App
         val main = Handler(Looper.getMainLooper())
 

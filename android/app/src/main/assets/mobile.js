@@ -155,13 +155,15 @@
   function closeSheet() { if (sheet) { sheet.remove(); sheet = null; mark(); } }
   function entry(box, ic, label, fn) { box.appendChild(button('jdxm-row', ic, label, function () { closeSheet(); fn(); })); }
 
-  var TYPES = { movies: 'movie', tvshows: 'tv', music: 'library_music', books: 'book', homevideos: 'photo_library', musicvideos: 'music_video', boxsets: 'collections', playlists: 'queue_music', livetv: 'live_tv' };
+  var TYPES = { movies: 'movie', tvshows: 'tv', music: 'library_music', books: 'book', homevideos: 'photo_library', musicvideos: 'music_video', boxsets: 'video_library', playlists: 'queue_music', livetv: 'live_tv', trailers: 'local_movies' };
+  // Eigenes Symbol wie in der Windows-App; für Jellyfin ist so eine Bibliothek nur eine weitere Serien-Bibliothek
+  function viewIcon(v) { return /anime|cartoon|zeichentrick/i.test(v.Name) ? 'jdx-anime' : TYPES[v.CollectionType] || 'folder'; }
   function openMedia() {
     var box = openSheet('media', 'Medien'), mine = sheet;
     entry(box, 'favorite', 'Favoriten', function () { location.hash = '#/home?tab=1'; });
     api().getUserViews({}, uid()).then(function (r) {
       if (sheet !== mine) return;
-      r.Items.forEach(function (v) { entry(box, TYPES[v.CollectionType] || 'folder', v.Name, function () { location.hash = viewUrl(v); }); });
+      r.Items.forEach(function (v) { entry(box, viewIcon(v), v.Name, function () { location.hash = viewUrl(v); }); });
     }, function () { box.appendChild(el('p', '', 'Die Bibliotheken konnten nicht geladen werden.')); });
   }
   function viewUrl(v) {
@@ -173,6 +175,14 @@
     var box = openSheet('more', user ? user.Name : 'Mehr');
     entry(box, 'bar_chart', 'Statistik', openStats);
     entry(box, 'palette', 'Design und Startseite', function () { window.JellyDrax && JellyDrax.openSettings('design'); });
+    if (M.canPip) {
+      var pip = button('jdxm-row', 'picture_in_picture_alt', 'Minifenster', function () {
+        M.pip = !M.pip; pip.setAttribute('aria-checked', String(M.pip)); post({ jdxm: 'pip', on: M.pip });
+      });
+      pip.setAttribute('role', 'switch'); pip.setAttribute('aria-checked', String(!!M.pip));
+      pip.lastChild.appendChild(el('small', '', 'Video läuft weiter, wenn du die App verlässt'));
+      pip.appendChild(el('i', 'jdxm-sw')); box.appendChild(pip);
+    }
     // Profil, Einstellungen, Übersicht und Abmelden stehen im Menü hinter dem Profilbild
     entry(box, 'dns', 'Anderen Server wählen', function () { post({ jdxm: 'changeServer' }); });
   }
@@ -221,9 +231,28 @@
     if (b && Date.now() - dragEnd > 400) b.click();
   }, true);
 
+  // ------------------------------------------------------ Minifenster und „Nur hören“
+
+  // Die App (Mini.kt) braucht Titel, Stand und Bildgröße für das Minifenster und die Medienanzeige von Android
+  var lastPlay = '';
+  function film() { return document.querySelector('.videoPlayerContainer video') || document.querySelector('video'); }
+  function tellPlay() {
+    // erst nachdem tick() der App das Video gemeldet hat, vorher verwirft sie den Stand
+    if (!lastVideo || !/^#\/video/.test(location.hash)) { lastPlay = ''; return; }
+    var v = film(); if (!v) return;
+    var t = document.querySelector('#videoOsdPage .osdTitle, .MuiAppBar-root h1, .skinHeader .pageTitle');
+    var m = { jdxm: 'play', on: !v.paused && !v.ended, title: (t && t.textContent.trim()) || '', w: v.videoWidth, h: v.videoHeight,
+      pos: Math.round(v.currentTime * 1000), dur: isFinite(v.duration) ? Math.round(v.duration * 1000) : 0 };
+    var k = [m.on, m.title, m.w, m.h, m.dur, Math.round((Date.now() - m.pos) / 3000) * (m.on ? 1 : 0)].join('|');
+    if (k !== lastPlay) { lastPlay = k; post(m); }
+  }
+  ['play', 'playing', 'pause', 'ended', 'seeked', 'loadedmetadata', 'resize'].forEach(function (n) {
+    document.addEventListener(n, function (e) { if (e.target && e.target.tagName === 'VIDEO') tellPlay(); }, true);
+  });
+
   // ------------------------------------------------------ Seite „Statistik“
 
-  // Die Statistik der Startseite steht hier auf einer eigenen Seite, in jedem Design im Aussehen von Fade. jellydrax.js rechnet und legt das Ergebnis
+  // Die Statistik der Startseite steht hier auf einer eigenen Seite, in jedem Design mit eigenem Aussehen (mobile.css). jellydrax.js rechnet und legt das Ergebnis
   // unter „jellydrax-stats“ ab; hier wird es nur gezeigt und erneuert, sobald sich dort etwas ändert.
   var page = null, pageSig = '', pageAt = 0;
   var DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -269,7 +298,7 @@
     page.appendChild(top);
 
     var today = (new Date().getDay() + 6) % 7, week = d.week || [], max = Math.max.apply(null, week.concat([1])), ul = el('ul', 'jdxm-st-week');
-    page.appendChild(el('h2', '', 'Woche'));
+    var days = el('section'); days.appendChild(el('h2', '', 'Woche'));
     week.forEach(function (s, i) {
       var seen = s >= 30, v = span(s), li = el('li', i === today ? 'is-today' : i > today ? 'is-next' : ''), col = el('span', 'jdxm-st-col'), fill = el('i');
       li.setAttribute('aria-label', DAYS[i] + ': ' + (seen ? v.join(' ') : i > today ? 'noch nicht' : 'nichts geschaut'));
@@ -277,9 +306,9 @@
       fill.style.height = seen ? Math.max(4, s / max * 100).toFixed(1) + '%' : '0'; col.appendChild(fill); li.appendChild(col);
       li.appendChild(el('small', '', DAYS[i].slice(0, 2))); ul.appendChild(li);
     });
-    page.appendChild(ul);
+    days.appendChild(ul); page.appendChild(days);
 
-    page.appendChild(el('h2', '', 'Genres'));
+    var kinds = el('section'); kinds.appendChild(el('h2', '', 'Genres')); page.appendChild(kinds);
     if (d.genres.length) {
       var box = el('div', 'jdxm-st-genres'), ring = el('div', 'jdxm-st-ring'), at = 0, gap = d.genres.length > 1 ? 1.4 : 0, list = el('ul');
       ring.setAttribute('aria-hidden', 'true');
@@ -288,10 +317,10 @@
         at += +g.pct; return s;
       }).join('') + '</g></svg>';
       d.genres.forEach(function (g, i) {
-        var li = el('li'); li.appendChild(el('span', 'jdxm-st-dot c' + (g.other ? 'x' : i))); li.appendChild(el('span', '', g.label)); li.appendChild(el('b', '', g.pct + ' %')); list.appendChild(li);
+        var li = el('li', 'c' + (g.other ? 'x' : i)); li.style.setProperty('--p', Math.max(1, +g.pct)); li.appendChild(el('span', 'jdxm-st-dot')); li.appendChild(el('span', '', g.label)); li.appendChild(el('b', '', g.pct + ' %')); list.appendChild(li);
       });
-      box.appendChild(ring); box.appendChild(list); page.appendChild(box);
-    } else page.appendChild(el('p', 'jdxm-st-note', d.sec ? 'Ohne Genre-Angaben' : 'Diese Woche noch nichts geschaut'));
+      box.appendChild(ring); box.appendChild(list); kinds.appendChild(box);
+    } else kinds.appendChild(el('p', 'jdxm-st-note', d.sec ? 'Ohne Genre-Angaben' : 'Diese Woche noch nichts geschaut'));
     page.appendChild(el('p', 'jdxm-st-note', 'Seit Montag, alle Geräte deines Kontos zusammen.'));
   }
 
@@ -348,7 +377,7 @@
   // Beschreibungen, die den Aufbau am PC nennen: [bisher beginnt mit, hier]
   var WORDS = [
     ['Glasfläche über weichen Farbflächen', 'Dunkles Glas über weichen Farbflächen, runde Karten, schwebende Leiste unten'],
-    ['Flache Farbkacheln ohne Rundung', 'Flache Farbkacheln ohne Rundung, Bibliotheken als bunte Felder unter der Media Bar'],
+    ['Flache Farbkacheln ohne Rundung', 'Flache Farbkacheln ohne Rundung'],
     ['Bilder laufen weich', 'Bilder laufen weich in den dunklen Hintergrund aus, der die Farben des Titels annimmt'],
     ['Links eine feste Empfehlung', 'Oben die Media Bar, darunter eine feste Empfehlung'],
     ['Empfehlung links', 'Empfehlung'],
@@ -358,7 +387,7 @@
     ['Volle Breite, Text links', 'Bild über die ganze Breite, darunter Titel, Infos und Beschreibung'],
     ['Abgerundete Karte, Text unten links', 'Abgerundete Karte: oben das Bild, darunter Titel und Knöpfe'],
     ['Deckend, nur Bild', 'Bild über die ganze Breite, Titel und Knöpfe mittig darunter'],
-    ['Links die Media Bar als große Kachel', 'Oben die Media Bar als große Kachel, darunter deine Bibliotheken als farbige Felder'],
+    ['Links die Media Bar als große Kachel', 'Das Bild als große Kachel, darunter Titel und Knöpfe'],
     ['Ein Glasblock: links das Bild', 'Oben das Bild, darunter Titel, Infos und Knöpfe'],
     ['Ein fester Titel neben der Media Bar', 'Ein fester Titel unter der Media Bar, der nicht wechselt']
   ];
@@ -375,6 +404,7 @@
       if (t === 'Beschreibung') r.classList.toggle('jdxm-gone', !document.querySelector('.jdx-mb[data-style="cinema"]'));
     });
     s.querySelectorAll('.jdx-content h3').forEach(function (h) {
+      if (h.textContent.trim() === 'Meine Medien') (h.closest('.jdx-group') || h).classList.add('jdxm-gone');   // stehen unter „Medien“ in der Leiste
       if (GONE_TILES.indexOf(h.textContent.trim()) >= 0 && h.nextElementSibling) [].forEach.call(h.nextElementSibling.children, function (n) { if (!n.classList.contains('jdx-row')) n.classList.add('jdxm-gone'); });
       if (/^Hover/.test(h.textContent)) { h.classList.add('jdxm-gone'); var n = h.nextElementSibling; if (n && !n.classList.contains('jdx-row')) n.classList.add('jdxm-gone'); }
     });
@@ -445,6 +475,7 @@
     var on = /^#\/video/.test(location.hash);
     if (on !== lastVideo) { lastVideo = on; post({ jdxm: 'video', on: on }); }
     root.classList.toggle('jdxm-video', on);
+    if (on) tellPlay();
     if (document.hidden) return;
     if (root.getAttribute('data-jdx-hover') && root.getAttribute('data-jdx-hover') !== 'none') root.setAttribute('data-jdx-hover', 'none');   // kein Überfahren am Touchscreen
     var id = uid(), token = id && api().accessToken && api().accessToken();
@@ -489,6 +520,13 @@
   setInterval(tick, 700);
 
   window.JDXM = {
+    pip: function (on) { root.classList.toggle('jdxm-pip', on); },
+    media: function (what, ms) {
+      var v = film(); if (!v) return;
+      if (what === 'toggle') { if (v.paused) v.play(); else v.pause(); }
+      else if (what === 'pause') v.pause();
+      else if (what === 'seek') v.currentTime = ms / 1000;
+    },
     // Zurück-Geste: erst offene Fenster schließen. true = erledigt
     back: function () {
       if (sheet) { closeSheet(); return true; }

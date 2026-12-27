@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.net.http.SslError
@@ -55,7 +56,7 @@ private const val LOCAL = "https://appassets.androidplatform.net"
  */
 class MainActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
-    private lateinit var web: WebView
+    private lateinit var web: MediaWeb
     private lateinit var local: WebView
     private val pool = Executors.newCachedThreadPool()
     private var script: ScriptHandler? = null
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private var attempt = 0               // laufender Verbindungsversuch; ältere Antworten werden verworfen
     private var video = false
     private val gestures by lazy { PlayerGestures(this) }
+    private val mini by lazy { Mini(this, { media("toggle") }, { media("seek", it) }, { media("pause") }).also { it.onListen = { on -> web.keep(on) } } }
     private var bottomInset = 0
     private var topInset = 0
     private var typing = false
@@ -122,13 +124,32 @@ class MainActivity : ComponentActivity() {
         if (App.online()) SyncWorker.start(this)
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (video) mini.stopListening()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (video) mini.leave()
+    }
+
+    override fun onPictureInPictureModeChanged(on: Boolean, c: Configuration) {
+        super.onPictureInPictureModeChanged(on, c)
+        web.evaluateJavascript("window.JDXM&&JDXM.pip&&JDXM.pip($on)", null)
+    }
+
+    private fun media(what: String, ms: Long = 0) = web.evaluateJavascript("window.JDXM&&JDXM.media&&JDXM.media(${JSONObject.quote(what)},$ms)", null)
+
     override fun onStop() {
         super.onStop()
-        if (video) web.evaluateJavascript("document.querySelectorAll('video').forEach(function(v){v.pause()})", null)
+        // Minifenster geschlossen, Bildschirm aus oder Minifenster abgeschaltet: anhalten, außer es soll nur der Ton laufen
+        if (video && !mini.listening) web.evaluateJavascript("document.querySelectorAll('video').forEach(function(v){v.pause()})", null)
     }
 
     override fun onDestroy() {
         App.listeners.remove(onChanged)
+        mini.destroy()
         if (this::web.isInitialized) { root.removeAllViews(); web.destroy(); local.destroy() }
         pool.shutdownNow()
         super.onDestroy()
@@ -137,7 +158,7 @@ class MainActivity : ComponentActivity() {
     // ------------------------------------------------------------- Ansichten
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun makeWeb() = WebView(this).apply {
+    private fun makeWeb() = MediaWeb(this).apply {
         setBackgroundColor(Color.TRANSPARENT)
         overScrollMode = View.OVER_SCROLL_NEVER
         isVerticalScrollBarEnabled = false
@@ -174,6 +195,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun mobileInfo() = JSONObject().put("deviceId", Store.deviceId).put("deviceName", Build.MODEL).put("version", BuildConfig.VERSION_NAME).put("bottom", bottomInset).put("top", topInset)
+        .put("canPip", Mini.possible(this)).put("pip", Store.pip)
 
     private fun showLocal(page: String) {
         localPage = page; applyLook()
@@ -289,6 +311,8 @@ class MainActivity : ComponentActivity() {
                 if (a.user.isNotEmpty() && a.token.isNotEmpty() && Store.account(a.server, a.user) != a) { Store.setAccount(a); SyncWorker.start(this) }
             }
             "video" -> setVideo(m.optBoolean("on"))
+            "play" -> if (video) mini.update(Now(m.optString("title"), m.optBoolean("on"), m.optLong("pos"), m.optLong("dur"), m.optInt("w").takeIf { it > 0 } ?: 16, m.optInt("h").takeIf { it > 0 } ?: 9))
+            "pip" -> { Store.pip = m.optBoolean("on"); Store.server?.let(::registerScript) }
             "gesture" -> if (video) when (m.optString("at")) {
                 "start" -> gestures.start(m.optString("side") == "left")
                 "move" -> gestures.move(m.optDouble("by", 0.0).toFloat())
@@ -375,7 +399,12 @@ class MainActivity : ComponentActivity() {
     private fun setVideo(on: Boolean) {
         if (video == on) return
         video = on
-        if (!on) gestures.reset()
+        if (!on) {
+            gestures.reset()
+            mini.update(null)
+            // im Minifenster zu Ende geschaut: Fenster schließen, statt darin die Startseite zu zeigen
+            if (isInPictureInPictureMode) moveTaskToBack(true)
+        }
         requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         immersive(on)
@@ -524,6 +553,14 @@ class MainActivity : ComponentActivity() {
             fileDone?.onReceiveValue(null); fileDone = cb
             return try { pick.launch(p.createIntent()); true } catch (e: ActivityNotFoundException) { fileDone = null; false }
         }
+    }
+
+    /** „Nur hören“: Chromium hält Videos an, sobald ihr Fenster verschwindet. Solange [keep] gilt, erfährt es davon nichts. */
+    private class MediaWeb(c: android.content.Context) : WebView(c) {
+        private var keep = false
+        private var seen = View.VISIBLE
+        fun keep(on: Boolean) { keep = on; if (!on) super.onWindowVisibilityChanged(seen) }
+        override fun onWindowVisibilityChanged(v: Int) { seen = v; super.onWindowVisibilityChanged(if (keep) View.VISIBLE else v) }
     }
 
     private companion object {

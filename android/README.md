@@ -17,6 +17,7 @@ demselben Schlüssel signiert ist: Geht er verloren, muss die App neu installier
 
 - `MainActivity`: Serverseite und App-Seiten (Verbindung, Downloads) in zwei WebViews
 - `mobile.js`, `mobile.css`, `nav.css`: Navigation, Zurück-Geste, Download-Knöpfe, Anpassung der Designs
+- `Mini`: Minifenster (Bild im Bild) beim Verlassen der App und „Nur hören“ mit Medienanzeige, für beide Player
 - `PlayerGestures`: Wischen im Video, links Helligkeit, rechts Lautstärke; im Player des Servers erkennt `mobile.js` die Geste
 - `Downloads`, `Db`: Laden im Hintergrund (WorkManager), Liste der Titel
 - `PlayerActivity`, `Sync`: Wiedergabe der geladenen Titel, Abgleich des Fortschritts (der neuere Stand gewinnt)

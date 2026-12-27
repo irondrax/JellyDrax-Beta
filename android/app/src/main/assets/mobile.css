@@ -108,5 +108,18 @@ html.jdxm.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:not(#jdx-x):not
 html.jdxm #jdx-settings *::-webkit-scrollbar { display: none; }
 html.jdxm #jdx-settings * { scrollbar-width: none; }
 html.jdxm .MuiAppBar-root .jdx-toolbarBtn:not(#jdx-x) { display: none !important; }
-/* Adminbereich: der Menüknopf braucht den Platz, das Profil steht unter „Mehr“ */
+/* Adminbereich: der Menüknopf braucht den Platz, zurück geht es über „Start“ */
 html.jdxm body.dashboardDocument .MuiAppBar-root .MuiToolbar-root > :has(.MuiAvatar-root):not(#jdx-x) { display: none !important; }
+
+/* ---- Wischen ---- */
+/* Media Bar: seitlich blättert sie selbst, nach oben und unten scrollt die Seite. Ohne das bricht Android den Wisch ab */
+html.jdxm .jdx-mb { touch-action: pan-y; }
+html.jdxm .jdx-mb .jdx-mb-ind { touch-action: pan-x pan-y; }
+/* Reihen: kein Nachfedern, kein weiches Nachlaufen, keine Effekte „beim Überfahren“, die beim Berühren losgehen */
+html.jdxm :is(.emby-scroller, .jdx-genre-scroller):not(#jdx-x) { scroll-behavior: auto !important; overscroll-behavior-x: contain; }
+html.jdxm.jdx-fade .emby-scroller:not(#jdx-x) { --fd-el: 0px !important; --fd-er: 0px !important; transition: none !important; -webkit-mask: none !important; mask: none !important; }
+html.jdxm.jdx-fade .mainAnimatedPage:not(#videoOsdPage) .card:not(.jdx-top-card, .personCard):not(#jdx-x) { --fd-fade: 66%; transition: none; }
+html.jdxm .card:hover :is(.cardBox, .cardScalable):not(#jdx-x), html.jdxm .card:hover:not(#jdx-x) { transform: none; }
+/* Fade: Reihen laufen bis an den Bildschirmrand, so werden Karten nicht mitten im Bild abgeschnitten */
+html.jdxm.jdx-fade :is(#homeTab, #favoritesTab) .emby-scroller:not(#jdx-x) { margin-left: calc(-1 * var(--fd-pad)) !important; margin-right: calc(-1 * var(--fd-pad)) !important; padding-left: var(--fd-pad) !important; padding-right: var(--fd-pad) !important; }
+html.jdxm.jdx-fade :is(#homeTab, #favoritesTab) .emby-scroller > .itemsContainer:not(#jdx-x) { width: max-content; min-width: 100%; }

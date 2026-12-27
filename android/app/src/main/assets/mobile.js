@@ -125,14 +125,13 @@
   function openMore() {
     var box = openSheet('more', user ? user.Name : 'Mehr');
     entry(box, 'palette', 'Design und Startseite', function () { window.JellyDrax && JellyDrax.openSettings('design'); });
-    entry(box, 'person', 'Profil und Jellyfin-Einstellungen', function () { location.hash = '#/mypreferencesmenu'; });
-    if (user && user.Policy && user.Policy.IsAdministrator) entry(box, 'dashboard', 'Übersicht', function () { location.hash = '#/dashboard'; });
+    // Profil, Einstellungen, Übersicht und Abmelden stehen im Menü hinter dem Profilbild
     entry(box, 'dns', 'Anderen Server wählen', function () { post({ jdxm: 'changeServer' }); });
   }
   function mark() {
     if (!nav) return;
     var h = location.hash, at = sheet ? sheet.getAttribute('data-kind') : /^#\/search/.test(h) ? 'search' : /^#\/(home(\.html)?)?(\?(?!.*tab=1).*)?$/.test(h) || !h ? 'home' :
-      /^#\/(mypref|dashboard|userprofile)/.test(h) ? 'more' : /^#\/(movies|tv|music|livetv|list|homevideos|home)/.test(h) ? 'media' : '';
+      /^#\/(movies|tv|music|livetv|list|homevideos|home)/.test(h) ? 'media' : '';
     nav.querySelectorAll('button').forEach(function (b) { var on = b.getAttribute('data-to') === at; b.classList.toggle('is-on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
 
@@ -182,6 +181,9 @@
 
   // Zeilen, die es nur mit Maus oder Fenster gibt
   var GONE = ['Leiste links ausgeklappt', 'Poster klappt auf', 'Beim Überfahren mit der Maus anhalten', 'Vorschau'];
+  // Nur schreiben, was sich ändert: der Beobachter unten meldet jede Änderung, auch die eigenen. Neuere WebViews ersetzen
+  // den Text einer option auch dann, wenn er gleich bleibt; das lief endlos und die App fror ein.
+  function setText(n, t) { if (n.textContent !== t) n.textContent = t; }
   function trimSettings() {
     var s = document.getElementById('jdx-settings');
     if (!s) return;
@@ -193,10 +195,31 @@
       if (/^Hover/.test(h.textContent)) { h.classList.add('jdxm-gone'); var n = h.nextElementSibling; if (n && !n.classList.contains('jdx-row')) n.classList.add('jdxm-gone'); }
     });
     s.querySelectorAll('option').forEach(function (o) {
-      if (o.value === 'segoe') o.textContent = 'Standard (Roboto)';
+      if (o.value === 'segoe') setText(o, 'Standard (Roboto)');
       else if (o.value === 'bahnschrift' || o.value === 'condensed') { if (!o.selected) o.remove(); }
     });
-    var b = s.querySelector('.jdx-brand div'); if (b && b.firstChild.nodeType === 3) b.firstChild.textContent = 'JellyDrax Mobile BETA';
+    var b = s.querySelector('.jdx-brand div'); if (b && b.firstChild.nodeType === 3) setText(b.firstChild, 'JellyDrax Mobile BETA');
+  }
+
+  // ------------------------------------------------------ Wischen und Suche
+
+  // Reihen bleiben stehen, wo der Finger sie loslässt. jellydrax.js schiebt sie sonst nach jedem Wischen von selbst zur
+  // nächsten Karte und zieht damit gegen den nächsten Wisch.
+  window.addEventListener('scrollend', function (e) {
+    if (e.target && e.target.matches && e.target.matches('.emby-scroller')) e.stopImmediatePropagation();
+  }, true);
+
+  // Jellyfin lädt die Suchseite erst beim Öffnen nach; hinter den Bildern der Startseite dauert das Sekunden. Also vorab holen.
+  var searchReady = false;
+  function preloadSearch() {
+    if (searchReady || !window.webpackChunk) return;
+    searchReady = true;
+    try {
+      window.webpackChunk.push([['jdxm-search'], {}, function (req) {
+        var id = /(\d+):"search"/.exec(req.u.toString());
+        if (id) req.e(id[1]).catch(function () { searchReady = false; });
+      }]);
+    } catch (e) { /* andere Jellyfin-Version: die Suche lädt dann wie bisher beim Öffnen */ }
   }
 
   // ------------------------------------------------------ Takt
@@ -233,6 +256,7 @@
       if (lastAuth !== id + token) { lastAuth = id + token; post({ jdxm: 'auth', user: id, token: token }); post({ jdxm: 'badge' }); }
       if (userFor !== id) { userFor = id; api().getCurrentUser().then(function (u) { user = u; detailButton(); }, function () { userFor = ''; }); }
       if (!nav) buildNav();
+      preloadSearch();
       detailButton();
     } else { user = null; userFor = ''; closeSheet(); }
     mark();
@@ -252,7 +276,13 @@
   });
   document.addEventListener('DOMContentLoaded', function () {
     tick();
-    new MutationObserver(trimSettings).observe(document.body, { childList: true, subtree: true });
+    // höchstens einmal je Bild, und die eigenen Änderungen zählen nicht
+    var queued = false, mo = new MutationObserver(function () {
+      if (queued || !document.getElementById('jdx-settings')) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; trimSettings(); mo.takeRecords(); });
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
   });
   window.addEventListener('hashchange', function () { closeSheet(); setTimeout(tick, 30); });
   document.addEventListener('viewshow', function () { setTimeout(tick, 60); }, true);

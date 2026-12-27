@@ -1,0 +1,23 @@
+/* Navigation unten: gleich auf den Serverseiten und in den Downloads */
+.jdxm-nav { position: fixed; z-index: 1100; left: 0; right: 0; bottom: 0; display: flex; height: 60px; padding: 0 6px var(--jdxm-bottom, 0px); box-sizing: content-box; background: var(--jdx-surface); color: var(--jdx-text); font: 500 11px/1.2 var(--jdx-font, system-ui, sans-serif); -webkit-user-select: none; user-select: none; }
+.jdxm-nav .jdxm-tab { all: unset; -webkit-tap-highlight-color: transparent; position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--jdx-muted); }
+.jdxm-nav .jdxm-tab .material-icons { font-size: 25px; }
+.jdxm-nav .jdxm-tab.is-on { color: var(--jdx-text); }
+.jdxm-nav .jdxm-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.jdxm-nav .jdxm-tab[data-count]::after { content: attr(data-count); position: absolute; top: 6px; left: calc(50% + 7px); min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; font: 700 10.5px/17px system-ui, sans-serif; text-align: center; background: #e5484d; color: #fff; }
+/* Fade: ohne Kasten, der Grund läuft nach oben aus */
+html.jdx-fade .jdxm-nav { background: linear-gradient(0deg, var(--jdx-bg) 62%, transparent); padding-top: 20px; }
+html.jdx-fade .jdxm-nav { pointer-events: none; }
+html.jdx-fade .jdxm-nav .jdxm-tab { pointer-events: auto; }
+/* Flix: schwebende Pille */
+html.jdx-flix .jdxm-nav { left: 12px; right: 12px; bottom: calc(10px + var(--jdxm-bottom, 0px)); padding: 0 6px; height: 58px; border-radius: 29px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
+/* Kacheln: flach, aktiver Punkt als Kachel in der Akzentfarbe */
+html.jdx-kachel .jdxm-nav { padding-left: 0; padding-right: 0; }
+html.jdx-kachel .jdxm-nav .jdxm-tab.is-on { background: var(--jdx-accent); color: var(--jdx-on-accent, #fff); }
+/* Querformat: niedriger, Beschriftung neben dem Symbol */
+@media (orientation: landscape) and (max-height: 500px) {
+  .jdxm-nav { height: 48px; }
+  html.jdx-flix .jdxm-nav { height: 48px; bottom: calc(6px + var(--jdxm-bottom, 0px)); max-width: 620px; margin: 0 auto; }
+  .jdxm-nav .jdxm-tab { flex-direction: row; gap: 8px; font-size: 13px; }
+  .jdxm-nav .jdxm-tab[data-count]::after { left: calc(50% - 42px); top: 4px; }
+}

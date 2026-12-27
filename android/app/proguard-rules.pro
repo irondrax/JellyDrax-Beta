@@ -1,0 +1,2 @@
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+-keepattributes SourceFile,LineNumberTable

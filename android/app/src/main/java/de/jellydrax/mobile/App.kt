@@ -1,0 +1,45 @@
+package de.jellydrax.mobile
+
+import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Handler
+import android.os.Looper
+import android.webkit.WebView
+
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_LOW).apply { description = "Fortschritt der Downloads" })
+        // Netz wieder da: offene Fortschritte melden, wartende Downloads fortsetzen
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = networkChanged(true)
+            override fun onLost(network: Network) = networkChanged(false)
+        })
+    }
+
+    private fun networkChanged(up: Boolean) {
+        if (up && Db.get(this).hasDirty()) SyncWorker.start(this)
+        main.post { listeners.toList().forEach { it() } }
+    }
+
+    companion object {
+        const val CHANNEL = "downloads"
+        lateinit var instance: App
+        val main = Handler(Looper.getMainLooper())
+
+        /** Wird im Haupt-Thread gerufen, wenn sich Downloads, Fortschritt oder Netz geändert haben. */
+        val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+        fun changed() { main.post { listeners.forEach { it() } } }
+
+        fun online(): Boolean {
+            val cm = instance.getSystemService(ConnectivityManager::class.java)
+            return cm.activeNetwork != null
+        }
+    }
+}

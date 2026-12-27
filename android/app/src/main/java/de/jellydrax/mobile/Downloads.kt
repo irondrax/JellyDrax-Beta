@@ -1,0 +1,237 @@
+package de.jellydrax.mobile
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+class Refused(message: String) : IOException(message)
+
+object Downloads {
+    private const val WORK = "downloads"
+    private const val RESERVE = 300L * 1024 * 1024   // so viel Platz bleibt immer frei
+
+    // ---- Aufträge
+
+    /** Legt Filme, Folgen, Staffeln oder ganze Serien in die Warteschlange. Gibt die Zahl der neuen Titel zurück. */
+    fun enqueue(a: Account, ids: List<String>): Int {
+        if (!allowed(a)) throw Refused("Dein Jellyfin-Benutzer darf nicht herunterladen. Das Recht vergibt der Administrator des Servers.")
+        val fields = "fields=Overview,Genres,MediaSources"
+        var added = 0
+        for (id in ids.distinct()) {
+            val item = Net.getJson(a, "/Items/${enc(id)}?userId=${a.user}&$fields")
+            val list = when (item.optString("Type")) {
+                "Movie", "Episode", "Video", "MusicVideo" -> listOf(item)
+                "Season", "Series", "BoxSet", "Playlist" -> {
+                    val r = Net.getJson(a, "/Items?userId=${a.user}&parentId=${enc(id)}&recursive=true&isMissing=false&includeItemTypes=Movie,Episode,Video&sortBy=ParentIndexNumber,IndexNumber&$fields").getJSONArray("Items")
+                    (0 until r.length()).map { r.getJSONObject(it) }
+                }
+                else -> throw Refused("„${item.optString("Name")}“ kann nicht heruntergeladen werden (nur Filme, Folgen, Staffeln und Serien).")
+            }
+            list.forEach { if (add(a, it)) added++ }
+        }
+        if (added > 0) start()
+        App.changed()
+        return added
+    }
+
+    fun allowed(a: Account) = Net.getJson(a, "/Users/${a.user}").optJSONObject("Policy")?.optBoolean("EnableContentDownloading") == true
+
+    private fun enc(s: String) = android.net.Uri.encode(s)
+
+    private fun add(a: Account, j: JSONObject): Boolean {
+        val src = j.optJSONArray("MediaSources")?.optJSONObject(0) ?: return false
+        if (j.optString("LocationType") == "Virtual") return false
+        val ud = j.optJSONObject("UserData") ?: JSONObject()
+        val ext = src.optString("Container").substringBefore(',').lowercase().filter { it.isLetterOrDigit() }.ifEmpty { "mkv" }
+        val isNew = Db.get().add(Item(
+            j.getString("Id"), a.server, a.user, j.getString("Type"), j.optString("Name"),
+            j.optString("SeriesId").ifEmpty { null }, j.optString("SeriesName").ifEmpty { null }, j.optInt("ParentIndexNumber"), j.optInt("IndexNumber"),
+            j, ext, St.QUEUED, src.optLong("Size"), 0, null, null, j.optLong("RunTimeTicks"),
+            ud.optLong("PlaybackPositionTicks"), ud.optBoolean("Played"), Times.parse(ud.optString("LastPlayedDate")), false))
+        return isNew
+    }
+
+    fun pause(i: Item) { if (Db.get().move(i, listOf(St.QUEUED, St.RUNNING), "state" to St.PAUSED)) App.changed() }
+    fun resume(i: Item) { if (Db.get().move(i, listOf(St.PAUSED, St.ERROR), "state" to St.QUEUED, "error" to null)) { start(); App.changed() } }
+    /** Bricht ab oder löscht. Ein laufender Download merkt am fehlenden Eintrag, dass er aufhören soll. */
+    fun remove(i: Item) { Db.get().remove(i); i.dir.deleteRecursively(); App.changed() }
+
+    /** restart: laufenden Auftrag neu starten, weil sich „nur im WLAN“ geändert hat. */
+    fun start(restart: Boolean = false) {
+        val net = if (Store.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+        val r = OneTimeWorkRequestBuilder<DownloadWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(net).build())
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 15, TimeUnit.SECONDS).build()
+        // APPEND: kommt der Auftrag, während der laufende gerade fertig wird, geht er nicht verloren
+        WorkManager.getInstance(App.instance).enqueueUniqueWork(WORK, if (restart) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE, r)
+    }
+
+    // ---- Laden
+
+    suspend fun run(progress: suspend (Item, Int) -> Unit) {
+        val db = Db.get()
+        // Reste eines abgebrochenen Laufs (App beendet, Netz weg) wieder einreihen
+        db.list("state=${St.RUNNING.ordinal}").forEach { db.move(it, listOf(St.RUNNING), "state" to St.QUEUED) }
+        while (true) {
+            val i = db.list("state=${St.QUEUED.ordinal}").firstOrNull() ?: break
+            if (!db.move(i, listOf(St.QUEUED), "state" to St.RUNNING, "error" to null)) continue
+            App.changed()
+            try {
+                load(i, progress)
+            } catch (e: CancellationException) {
+                db.move(i, listOf(St.RUNNING), "state" to St.QUEUED); throw e
+            } catch (e: Refused) {
+                db.move(i, listOf(St.RUNNING), "state" to St.ERROR, "error" to e.message)
+            } catch (e: HttpError) {
+                if (e.code >= 500) { db.move(i, listOf(St.RUNNING), "state" to St.QUEUED); throw e }
+                db.move(i, listOf(St.RUNNING), "state" to St.ERROR, "error" to when (e.code) {
+                    401 -> "Anmeldung abgelaufen. Melde dich in der App neu an."
+                    403 -> "Der Server erlaubt diesen Download nicht."
+                    404 -> "Der Titel ist auf dem Server nicht mehr vorhanden."
+                    else -> "Der Server antwortet mit HTTP ${e.code}."
+                })
+            } catch (e: IOException) {
+                db.move(i, listOf(St.RUNNING), "state" to St.QUEUED); throw e   // Netz weg: später an derselben Stelle weiter
+            }
+            App.changed()
+        }
+    }
+
+    private fun gone(i: Item) = Db.get().find(i.server, i.id)?.state != St.RUNNING
+
+    private suspend fun load(i: Item, progress: suspend (Item, Int) -> Unit) {
+        val db = Db.get()
+        val a = i.account ?: throw Refused("Anmeldung fehlt. Melde dich in der App neu an.")
+        i.dir.mkdirs()
+        progress(i, percent(i.done, i.size))
+        extras(i, a)
+        // Netz- oder Schreibfehler kommen als IOException hier an; der bisherige Teil bleibt liegen
+        var have = if (i.etag != null && i.part.exists()) i.part.length() else 0L
+        val c = Net.request(a, "/Items/${enc(i.id)}/Download")
+        c.readTimeout = 30000
+        // Datei wurde auf dem Server ausgetauscht: If-Range sorgt dafür, dass dann alles neu kommt statt eines Gemischs
+        if (have > 0) { c.setRequestProperty("Range", "bytes=$have-"); c.setRequestProperty("If-Range", i.etag) }
+        try {
+            when (val code = c.responseCode) {
+                206 -> {}
+                200 -> have = 0
+                416 -> { i.part.delete(); db.update(i, "etag" to null, "done" to 0L); throw IOException("Teilstück passt nicht, neuer Anlauf") }
+                else -> throw HttpError(code, c.url.toString())
+            }
+            val total = if (c.contentLengthLong > 0) have + c.contentLengthLong else i.size
+            val tag = c.getHeaderField("ETag")?.takeIf { !it.startsWith("W/") } ?: c.getHeaderField("Last-Modified")
+            db.update(i, "size" to total, "etag" to tag, "done" to have)
+            if (total - have > i.dir.usableSpace - RESERVE) throw Refused("Nicht genug Speicherplatz auf dem Gerät.")
+            FileOutputStream(i.part, have > 0).use { out ->
+                c.inputStream.use { input ->
+                    val buf = ByteArray(256 * 1024)
+                    var last = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        have += n
+                        val now = System.currentTimeMillis()
+                        if (now - last > 700) {
+                            last = now
+                            currentCoroutineContext().ensureActive()
+                            if (gone(i)) { out.close(); c.disconnect(); if (db.find(i.server, i.id) == null) i.dir.deleteRecursively() else db.update(i, "done" to have); return }
+                            db.update(i, "done" to have)
+                            progress(i, percent(have, total))
+                            App.changed()
+                        }
+                    }
+                }
+            }
+            if (total > 0 && have != total) throw IOException("Übertragung unvollständig")
+        } finally { c.disconnect() }
+        if (gone(i)) { if (db.find(i.server, i.id) == null) i.dir.deleteRecursively(); return }
+        if (!i.part.renameTo(i.file)) throw Refused("Die Datei konnte nicht gespeichert werden.")
+        db.move(i, listOf(St.RUNNING), "state" to St.DONE, "size" to have, "done" to have)
+    }
+
+    private fun percent(done: Long, size: Long) = if (size > 0) (done * 100 / size).toInt().coerceIn(0, 100) else 0
+
+    /** Bilder und externe Untertitel. Fehlt etwas davon, ist das kein Grund, den Film nicht zu laden. */
+    private fun extras(i: Item, a: Account) {
+        val tags = i.info.optJSONObject("ImageTags")
+        val poster = if (i.seriesId != null) i.seriesId else i.id
+        save(a, "/Items/${enc(poster)}/Images/Primary?maxHeight=720&quality=88&format=Jpg", File(i.dir, "poster.jpg"))
+        if (i.type == "Episode" && tags?.has("Primary") == true) save(a, "/Items/${enc(i.id)}/Images/Primary?maxWidth=640&quality=88&format=Jpg", File(i.dir, "thumb.jpg"))
+        save(a, "/Items/${enc(poster)}/Images/Backdrop/0?maxWidth=1280&quality=85&format=Jpg", File(i.dir, "backdrop.jpg"))
+        val src = i.info.optJSONArray("MediaSources")?.optJSONObject(0) ?: return
+        val streams = src.optJSONArray("MediaStreams") ?: return
+        for (k in 0 until streams.length()) {
+            val s = streams.getJSONObject(k)
+            if (s.optString("Type") != "Subtitle" || !s.optBoolean("IsExternal") || !s.optBoolean("IsTextSubtitleStream")) continue
+            val f = if (s.optString("Codec").lowercase() in listOf("ass", "ssa")) "ass" else "vtt"
+            val index = s.optInt("Index")
+            save(a, "/Videos/${enc(i.id)}/${enc(src.optString("Id"))}/Subtitles/$index/0/Stream.$f", File(i.dir, "sub.$index.$f"))
+        }
+    }
+
+    private fun save(a: Account, path: String, to: File) {
+        if (to.length() > 0) return
+        try {
+            val c = Net.request(a, path)
+            try { if (c.responseCode == 200) c.inputStream.use { s -> to.outputStream().use { s.copyTo(it) } } } finally { c.disconnect() }
+        } catch (e: IOException) { to.delete() }
+    }
+}
+
+class DownloadWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        if (Db.get().list("state IN (${St.QUEUED.ordinal},${St.RUNNING.ordinal})").isEmpty()) return@withContext Result.success()
+        try {
+            Downloads.run { i, pct -> show(notice(i.title, pct)) }
+            Result.success()
+        } catch (e: IOException) {
+            App.changed()
+            Result.retry()
+        }
+    }
+
+    private suspend fun show(n: Notification) {
+        // Aus dem Hintergrund neu gestartet verbietet Android manchmal den Vordergrunddienst; geladen wird trotzdem
+        try {
+            setForeground(if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(1, n))
+        } catch (e: IllegalStateException) { /* siehe oben */ }
+    }
+
+    override suspend fun getForegroundInfo(): ForegroundInfo = notice("Download", 0).let {
+        if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(1, it, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(1, it)
+    }
+
+    private fun notice(title: String, pct: Int): Notification {
+        val left = Db.get().list("state=${St.QUEUED.ordinal}").size
+        val open = PendingIntent.getActivity(applicationContext, 0,
+            Intent(applicationContext, MainActivity::class.java).putExtra("open", "downloads"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return NotificationCompat.Builder(applicationContext, App.CHANNEL)
+            .setSmallIcon(R.drawable.ic_download).setContentTitle(title)
+            .setContentText("$pct %" + if (left > 0) " · noch $left in der Warteschlange" else "")
+            .setProgress(100, pct, false).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open).build()
+    }
+}

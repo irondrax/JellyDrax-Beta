@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private var attempt = 0               // laufender Verbindungsversuch; ältere Antworten werden verworfen
     private var video = false
     private var bottomInset = 0
+    private var topInset = 0
     private var custom: View? = null
     private var customDone: WebChromeClient.CustomViewCallback? = null
     private var fileDone: ValueCallback<Array<Uri>>? = null
@@ -93,11 +94,12 @@ class MainActivity : ComponentActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
             val bars = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = i.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            // Beim Abspielen füllt das Bild den ganzen Schirm; sonst bleiben Uhr und Kameraausschnitt frei. Unten reicht der Inhalt
-            // unter die Gestenleiste, die Navigation hält selbst Abstand (--jdxm-bottom).
-            if (video || custom != null) root.setPadding(0, 0, 0, 0) else root.setPadding(bars.left, bars.top, bars.right, ime)
+            // Beim Abspielen füllt das Bild den ganzen Schirm; sonst hält die Seite selbst Abstand zu Uhr und
+            // Gestenleiste (--jdxm-top, --jdxm-bottom), damit der Hintergrund des Designs bis an den Rand reicht.
+            if (video || custom != null) root.setPadding(0, 0, 0, 0) else root.setPadding(bars.left, 0, bars.right, ime)
             val b = if (ime > 0) 0 else (bars.bottom / resources.displayMetrics.density).toInt()
-            if (b != bottomInset) { bottomInset = b; pushInset() }
+            val t = if (video || custom != null) 0 else (bars.top / resources.displayMetrics.density).toInt()
+            if (b != bottomInset || t != topInset) { bottomInset = b; topInset = t; pushInset() }
             WindowInsetsCompat.CONSUMED
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = back() })
@@ -168,7 +170,7 @@ class MainActivity : ComponentActivity() {
             "window.__JDX_SETTINGS__=${Store.client};window.__JDXM__=${mobileInfo()};" + scriptText, setOf(origin))
     }
 
-    private fun mobileInfo() = JSONObject().put("deviceId", Store.deviceId).put("deviceName", Build.MODEL).put("version", BuildConfig.VERSION_NAME).put("bottom", bottomInset)
+    private fun mobileInfo() = JSONObject().put("deviceId", Store.deviceId).put("deviceName", Build.MODEL).put("version", BuildConfig.VERSION_NAME).put("bottom", bottomInset).put("top", topInset)
 
     private fun showLocal(page: String) {
         localPage = page; applyLook()
@@ -327,7 +329,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pushInset() {
-        val js = "document.documentElement&&document.documentElement.style.setProperty('--jdxm-bottom','${bottomInset}px')"
+        val js = "(function(s){s.setProperty('--jdxm-bottom','${bottomInset}px');s.setProperty('--jdxm-top','${topInset}px')})(document.documentElement.style)"
         web.evaluateJavascript(js, null); local.evaluateJavascript(js, null)
     }
 
@@ -383,9 +385,10 @@ class MainActivity : ComponentActivity() {
         if (custom != null) { customDone?.onCustomViewHidden(); return }
         val w = if (localPage.isNotEmpty()) local else web
         // zuerst die Seite fragen: offene Fenster schließen, bevor die Seite wechselt
-        w.evaluateJavascript("!!(window.JDXM&&JDXM.back&&JDXM.back())") { r ->
+        w.evaluateJavascript("window.JDXM&&JDXM.back?JDXM.back():false") { r ->
             when {
                 r == "true" -> {}
+                r == "\"home\"" -> moveTaskToBack(true)
                 localPage == "downloads" && webReady -> hideLocal()
                 localPage.isNotEmpty() -> moveTaskToBack(true)
                 web.canGoBack() -> web.goBack()

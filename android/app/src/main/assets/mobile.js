@@ -15,6 +15,18 @@
   function uid() { try { return api() && api().getCurrentUserId(); } catch (e) { return null; } }
 
   root.classList.add('jdxm');
+  root.style.setProperty('--jdxm-top', (M.top || 0) + 'px');
+  // Schriftzug im Kopf: jellydrax.css zeigt unter 900 px nur das Symbol, weil dort die Navigation Platz braucht. Hier ist er frei.
+  window.__JDX_CSS__ = (function (css) {
+    var at = css.search(/width: 216px;\r?\n {2}height: 51px;/);
+    if (at < 0) return css;
+    var rule = css.slice(at, css.indexOf('\n}', at)).split(/\r?\n/).filter(function (l) { return /^ *(background|linear-gradient|-webkit-mask|mask)/.test(l); }).join('\n');
+    var bar = ' .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root):not(#jdx-x)::before { width: 190px; height: 45px; ';
+    var dark = rule + ' background-size: contain, 72px 100% !important; }';
+    return css + '\nhtml.jdxm.jdx:not(.jdx-flix):not(.transparentDocument)' + bar + dark +
+      '\nhtml.jdxm.jdx.jdx-flix-dark:not(.transparentDocument)' + bar + dark +
+      '\nhtml.jdxm.jdx.jdx-flix:not(.jdx-flix-dark):not(.transparentDocument)' + bar + ' background-size: contain !important; }';
+  })(window.__JDX_CSS__ || '');
   root.style.setProperty('--jdxm-bottom', (M.bottom || 0) + 'px');
 
   // ------------------------------------------------------ Jellyfin ↔ App
@@ -188,6 +200,13 @@
   }
 
   // ------------------------------------------------------ Takt
+  function trimHeader() {
+    var admin = document.body.classList.contains('dashboardDocument');
+    document.querySelectorAll('.MuiAppBar-root .MuiToolbar-root > .MuiIconButton-root, .MuiAppBar-root .MuiToolbar-root > .MuiBox-root > .MuiIconButton-root').forEach(function (b) {
+      var dup = !b.querySelector('.MuiAvatar-root') && ((/#\/search/.test(b.getAttribute('href') || '')) || (b.querySelector('[data-testid="MenuIcon"]') && !admin) || /jdx-/.test(b.className) || (b.querySelector('svg:not([data-testid])') && !b.querySelector('.material-icons')));
+      b.classList.toggle('jdxm-dup', !!dup);
+    });
+  }
 
   var lastLook = '', lastAuth = '', lastVideo = false;
   function look() {
@@ -215,6 +234,7 @@
     } else { user = null; userFor = ''; closeSheet(); }
     mark();
     look();
+    trimHeader();
   }
   HOST.addEventListener('message', function (ev) {
     var m = ev.data || {};
@@ -240,9 +260,18 @@
     back: function () {
       if (sheet) { closeSheet(); return true; }
       if (document.getElementById('jdx-settings')) { JellyDrax.toggleSettings(); return true; }
-      var menu = document.querySelector('.MuiPopover-root .MuiBackdrop-root, .MuiDrawer-modal .MuiBackdrop-root');
-      if (menu && menu.getClientRects().length) { menu.click(); return true; }
-      return false;
+      var menu = [].filter.call(document.querySelectorAll('.MuiPopover-root .MuiBackdrop-root, .MuiDrawer-modal .MuiBackdrop-root'), function (m) {
+        // Jellyfin hält manche Menüs unsichtbar bereit, die zählen nicht
+        return m.getClientRects().length && getComputedStyle(m).visibility !== "hidden" && !m.closest("[aria-hidden=\"true\"].MuiModal-hidden");
+      })[0];
+      if (menu) { menu.click(); return true; }
+      var at = location.hash;
+      if (/^#\/home(\?tab=0)?$/.test(at)) return 'home';
+      if (!/^#\//.test(at) || !root.classList.contains('jdxm-user')) return false;
+      history.back();
+      // kein Eintrag davor (etwa nach einem Neustart auf einer Unterseite): zur Startseite
+      setTimeout(function () { if (location.hash === at) location.hash = '#/home'; }, 400);
+      return true;
     }
   };
 })();

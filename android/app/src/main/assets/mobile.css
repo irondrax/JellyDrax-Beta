@@ -1,1 +1,109 @@
-/* Wird beim Bauen hinter jellydrax.css angehängt. Nur Ergänzungen fürs Smartphone. */
+/* =====================================================================
+   JellyDrax Mobile: Ergänzungen fürs Smartphone. Beim Laden hinter jellydrax.css und nav.css angehängt.
+   Alle Regeln hängen an html.jdxm (setzt mobile.js).
+   ===================================================================== */
+html.jdxm { --jdxm-nav: calc(74px + var(--jdxm-bottom, 0px)); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+.jdxm-gone { display: none !important; }
+html.jdxm:not(.jdxm-user) .jdxm-nav, html.jdxm.jdxm-video .jdxm-nav, html.jdxm.transparentDocument .jdxm-nav { display: none; }
+
+/* ---- Kopfleiste: Logo und Profil. Startseite, Suche, Bibliotheken und Design stehen unten in der Navigation ---- */
+html.jdxm:not(.transparentDocument) .MuiAppBar-root:not(#jdx-x) { padding-top: var(--jdxm-top, 0px) !important; }
+html.jdxm:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > .MuiStack-root:not(#jdx-x) { display: none !important; }
+html.jdxm.jdxm-user .MuiAppBar-root .jdxm-dup:not(#jdx-x) { display: none !important; }
+/* Inhalt beginnt unter der Kopfleiste; die Uhr liegt auf dem Hintergrund des Designs statt auf einem eigenen Streifen */
+html.jdxm:not(.transparentDocument) #reactRoot { padding-top: var(--jdxm-top, 0px); }
+html.jdxm:not(.transparentDocument) .mainAnimatedPage:not(#videoOsdPage):not(#jdx-x) { padding-left: 0 !important; padding-right: 0 !important; padding-bottom: calc(var(--jdxm-nav) + 24px) !important; }
+
+/* ---- Fade ---- */
+html.jdxm.jdx-fade { --fd-pad: 16px; --fd-gap: 12px; }
+html.jdxm.jdx-fade #homeTab.is-active { grid-template-columns: minmax(0, 1fr); gap: 26px 0; padding-top: 0 !important; }
+html.jdxm.jdx-fade #homeTab :is(.jdx-mb, #jdx-stats, .verticalSection) { grid-column: 1 !important; min-width: 0; }
+@media (orientation: portrait) {
+  html.jdxm #homeTab .jdx-mb[data-style="block"]:not(#jdx-x) { min-height: 0; height: calc((100vw - 32px) * 0.5625 + 178px); }
+  html.jdxm .jdx-mb[data-style="block"] :is(.jdx-title-text, .jdx-title-logo) { min-height: 0; max-height: 60px; }
+}
+/* gewischt wird mit dem Finger: Pfeile der Media Bar braucht es nicht */
+html.jdxm .jdx-mb-nav:not(#jdx-x) { display: none !important; }
+
+/* ---- Fenster von unten (Medien, Mehr, Staffelwahl) und kurze Meldung ---- */
+.jdxm-sheet { position: fixed; inset: 0; z-index: 1099; display: flex; align-items: flex-end; background: rgba(0, 0, 0, 0.55); animation: jdxm-fade 0.16s ease both; }
+.jdxm-sheet-box { width: 100%; max-width: 560px; margin: 0 auto; max-height: 78vh; overflow-y: auto; box-sizing: border-box; padding: 20px 12px calc(var(--jdxm-nav) + 14px); border-radius: calc(var(--jdx-radius) * 1.2) calc(var(--jdx-radius) * 1.2) 0 0; background: var(--jdx-surface); color: var(--jdx-text); font: 16px/1.35 var(--jdx-font); animation: jdxm-up 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.jdxm-sheet h2 { margin: 0 8px 8px; font: 650 20px/1.3 var(--jdx-font); }
+.jdxm-row { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 4px 8px; border-radius: min(var(--jdx-radius), 12px); }
+.jdxm-row:active { background: rgba(var(--jdx-text-rgb), 0.1); }
+.jdxm-row:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.jdxm-row .material-icons { font-size: 24px; color: var(--jdx-muted); }
+.jdxm-toast { position: fixed; z-index: 1200; left: 16px; right: 16px; bottom: calc(var(--jdxm-nav) + 12px); max-width: 520px; margin: 0 auto; box-sizing: border-box; padding: 13px 16px; border-radius: min(var(--jdx-radius), 14px); background: var(--jdx-surface2); color: var(--jdx-text); font: 15px/1.4 var(--jdx-font); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.jdxm-toast.is-on { opacity: 1; }
+@keyframes jdxm-fade { from { opacity: 0; } }
+@keyframes jdxm-up { from { transform: translateY(40px); } }
+@media (prefers-reduced-motion: reduce) { .jdxm-sheet, .jdxm-sheet-box { animation: none; } }
+
+/* ---- Film-, Serien- und Folgenseiten ---- */
+html.jdxm .jdxm-dl .jdxm-label { display: none; }
+html.jdxm .itemDetailPage .detailPageSecondaryContainer:not(#jdx-x) { padding-left: 0 !important; padding-right: 0 !important; }
+/* Fade: oben das Bild des Titels, es läuft unter der Kopfleiste durch und nach unten in den Hintergrund aus */
+html.jdxm.jdx-fade .itemDetailPage:not(.jdx-detail-nobg):not(#jdx-x)::before { content: ""; display: block; position: relative; top: 0; right: auto; z-index: 0; width: 100%; aspect-ratio: auto; max-height: none; opacity: 1; height: min(62vw, 58vh); margin: calc(-74px - var(--jdxm-top, 0px)) 0 -26px; background: var(--jdx-detail-bg) center 25% / cover no-repeat; -webkit-mask: linear-gradient(rgba(0, 0, 0, 0.55), #000 35%, #000 52%, transparent); mask: linear-gradient(rgba(0, 0, 0, 0.55), #000 35%, #000 52%, transparent); }
+html.jdxm.jdx-fade .itemDetailPage .detailRibbon:not(#jdx-x) { height: auto !important; min-height: 0 !important; display: block !important; }
+html.jdxm.jdx-fade .itemDetailPage .mainDetailButtons:not(#jdx-x) { margin: 14px 0 6px !important; }
+html.jdxm.jdx-fade .itemDetailPage .detailPageSecondaryContainer .verticalSection:not(#jdx-x) { margin-left: 0 !important; margin-right: 0 !important; padding-left: var(--fd-pad) !important; padding-right: 0 !important; box-sizing: border-box; }
+html.jdxm .itemDetailPage .detailPagePrimaryContent:not(#jdx-x) { padding: 0 !important; margin: 0 !important; }
+html.jdxm.jdx-fade .itemDetailPage .detailPagePrimaryContainer:not(#jdx-x) { position: relative; z-index: 1; margin-top: 0 !important; }
+/* „Zufällig abspielen“ steht auch im Menü mit den drei Punkten; so bleiben die Knöpfe in einer Zeile */
+html.jdxm .itemDetailPage .mainDetailButtons .btnShuffle { display: none !important; }
+
+/* ---- Suche ---- */
+html.jdxm .searchFields .emby-input, html.jdxm .searchfields-txtSearch { min-height: 48px; padding: 0 16px !important; font-size: 16px !important; }
+/* Serien: Rubriken im selben Raster, alles in einer Spalte */
+html.jdxm.jdx-fade .itemDetailPage .detailPagePrimaryContainer:not(#jdx-x) { grid-template-columns: minmax(0, 1fr) !important; }
+html.jdxm.jdx-fade .itemDetailPage .detailPagePrimaryContent > .detailSection > *:not(#jdx-x), html.jdxm.jdx-fade .itemDetailPage .detailPagePrimaryContainer .verticalSection:not(#jdx-x) { grid-column: 1 !important; }
+html.jdxm .itemDetailPage .emby-scroller .overflowBackdropCard:not(#jdx-x) { width: min(74vw, 320px) !important; }
+html.jdxm.jdx-fade .itemDetailPage .detailPagePrimaryContainer :is(.detailRibbon, .trackSelections, .detailSectionContent, .itemDetailsGroup, .collectionItems):not(.hide):not(#jdx-x) { grid-column: 1 !important; grid-row: auto !important; }
+
+/* ---- Flix ---- */
+html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root)::after { content: "BETA"; flex: 0 0 auto; align-self: center; margin: 0 0 16px 4px; padding: 2px 6px; border-radius: 4px; background: #ffcc15; color: #14161c; font: 700 10px/1.2 var(--jdx-font); letter-spacing: 0.05em; }
+/* Media Bar ohne Pfeile: Text an den Rand, Punkte unter die Knöpfe statt darüber */
+html.jdxm .jdx-mb[data-style="duo"] .jdx-slide-body:not(#jdx-x) { left: 20px; right: 20px; bottom: 46px; }
+html.jdxm .jdx-mb[data-style="duo"] .jdx-mb-ind:not(#jdx-x) { left: 50%; right: auto; bottom: 14px; transform: translateX(-50%); }
+/* Flix: Kopf wie in den anderen Designs, Logo links, Profil rechts; Poster entfällt, oben steht schon das große Bild */
+html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root):not(#jdx-x)::before { position: static !important; transform: none !important; order: -2; flex: 0 0 auto; }
+html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root):not(#jdx-x)::after { order: -1; margin-right: auto; }
+html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > :not(.MuiStack-root):not(#jdx-x) { position: static !important; transform: none !important; margin-left: 0 !important; }
+html.jdxm .itemDetailPage .detailImageContainer:not(#jdx-x) { display: none !important; }
+html.jdxm.jdx-flix .itemDetailPage .infoWrapper:not(#jdx-x) { min-height: 0 !important; }
+html.jdxm.jdx-flix .itemDetailPage .mainDetailButtons:not(#jdx-x) { justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px; margin-left: 0 !important; padding-left: 0 !important; }
+
+/* ---- Kacheln: Überschriften stehen über den Reihen statt senkrecht daneben, so gehört die ganze Breite den Bildern ---- */
+html.jdxm.jdx.jdx-kachel { --jdx-kt-lab: calc(-1 * var(--jdx-kt-gap)); --jdx-kt-x: 16px; }
+html.jdxm.jdx-kachel .verticalSection:has(> .emby-scroller):not(#jdx-x):not(#jdx-y), html.jdxm.jdx-kachel .itemDetailPage .detailVerticalSection:not(.hide):not(#jdx-x):not(#jdx-y), html.jdxm.jdx-kachel .jdx-top-card-body:not(#jdx-x):not(#jdx-y) { grid-template-columns: minmax(0, 1fr) !important; }
+html.jdxm.jdx-kachel .verticalSection:has(> .emby-scroller) > .emby-scroller:not(#jdx-x):not(#jdx-y), html.jdxm.jdx-kachel .itemDetailPage .detailVerticalSection > *:not(#jdx-x):not(#jdx-y), html.jdxm.jdx-kachel .jdx-top-card-body > *:not(#jdx-x):not(#jdx-y) { grid-column: 1 !important; grid-row: auto !important; }
+html.jdxm.jdx-kachel .verticalSection:has(> .emby-scroller) > :is(.sectionTitleContainer, .sectionTitle):not(#jdx-x):not(#jdx-y), html.jdxm.jdx-kachel .itemDetailPage .detailVerticalSection > :is(.sectionTitleContainer, .sectionTitle):not(#jdx-x):not(#jdx-y), html.jdxm.jdx-kachel .jdx-top-card-head:not(#jdx-x):not(#jdx-y), html.jdxm.jdx-kachel #jdx-stats .jdx-st-title:not(#jdx-x):not(#jdx-y) { writing-mode: horizontal-tb; contain: none; justify-content: flex-start; align-items: center; height: auto; margin: 10px 0 0 !important; }
+html.jdxm.jdx-kachel .jdx-mb[data-style="kachel"]:not(#jdx-x):not(#jdx-y)::before { display: none; }
+html.jdxm.jdx-kachel #homeTab #jdx-stats:not(#jdx-x):not(#jdx-y) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+html.jdxm.jdx-kachel #homeTab #jdx-stats :is(.jdx-st-title, .jdx-st-genres):not(#jdx-x):not(#jdx-y) { grid-column: 1 / -1; }
+html.jdxm.jdx-kachel .itemDetailPage .mainDetailButtons:not(#jdx-x):not(#jdx-y) { flex-wrap: nowrap !important; gap: 6px !important; }
+html.jdxm.jdx-kachel .itemDetailPage .mainDetailButtons > button:not(.btnPlay):not(#jdx-x):not(#jdx-y) { width: 50px !important; min-width: 0 !important; height: 50px !important; padding: 0 !important; margin: 0 !important; }
+html.jdxm.jdx-kachel .itemDetailPage .mainDetailButtons > .btnPlay:not(#jdx-x):not(#jdx-y) { height: 50px !important; padding: 0 16px !important; margin: 0 !important; }
+html.jdxm.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:not(#jdx-x):not(#jdx-y) { margin-left: 16px !important; margin-right: 16px !important; }
+/* Wischen statt Pfeile, in allen Designs */
+html.jdxm :is(.emby-scrollbuttons, .jdx-genre-arrows, .jdx-cont-arrows):not(#jdx-x) { display: none !important; }
+html.jdxm.jdx-kachel .verticalSection:has(> .emby-scroller) > .sectionTitleContainer:not(#jdx-x):not(#jdx-y) .sectionTitleTextButton { justify-content: flex-start; }
+html.jdxm.jdx-kachel .itemDetailPage .detailRibbon:not(#jdx-x):not(#jdx-y) { margin-left: 0 !important; padding: 20px 16px !important; }
+html.jdxm.jdx-flix:not(.transparentDocument) .MuiAppBar-root .MuiToolbar-root:not(.MuiToolbar-root + .MuiToolbar-root) > :has(.MuiAvatar-root):not(#jdx-x) { order: 5 !important; }
+html.jdxm.jdx-flix .itemDetailPage .trackSelections .selectContainer:not(#jdx-x) { max-width: none !important; width: 100% !important; }
+html.jdxm.jdx-kachel .verticalSection > .sectionTitleContainer.padded-left:not(#jdx-x):not(#jdx-y) { padding-left: 0 !important; }
+html.jdxm.jdx-kachel #homeTab .jdx-kt:not(#jdx-x) { height: 190px; }
+/* „Favoriten“ über die ganze Breite, solange links daneben keine dritte Bibliothek steht */
+html.jdxm.jdx-kachel #homeTab .jdx-kt > .is-small:not(#jdx-x):first-of-type:last-child, html.jdxm.jdx-kachel #homeTab .jdx-kt:not(:has(.is-big ~ .is-big ~ .is-big)) > .is-small:not(#jdx-x) { grid-column: 1 / -1 !important; }
+html.jdxm.jdx-kachel .itemDetailPage .detailPagePrimaryContainer > *:not(#jdx-x):not(#jdx-y), html.jdxm.jdx-kachel .itemDetailPage .detailPagePrimaryContent :is(.detailSectionContent, .itemDetailsGroup, .trackSelections):not(#jdx-x):not(#jdx-y) { width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box; }
+html.jdxm.jdx-kachel .itemDetailPage .detailRibbon:not(#jdx-x):not(#jdx-y) { min-height: min(118vw, 60vh) !important; height: auto !important; }
+html.jdxm.jdx-kachel .itemDetailPage .infoWrapper:not(#jdx-x):not(#jdx-y) { min-height: 0 !important; }
+html.jdxm.jdx-flix .itemDetailPage .itemBackdrop:not(#jdx-x) { height: 58vw !important; min-height: 0 !important; }
+html.jdxm.jdx-flix .itemDetailPage .trackSelections .selectContainer:not(#jdx-x) { display: grid !important; grid-template-columns: 84px minmax(0, 1fr); }
+html.jdxm.jdx-flix .itemDetailPage .trackSelections .selectContainer select:not(#jdx-x) { width: 100% !important; max-width: none !important; min-width: 0 !important; text-overflow: ellipsis; padding-right: 34px !important; }
+html.jdxm.jdx-kachel .itemDetailPage .detailPagePrimaryContent:not(#jdx-x):not(#jdx-y) { padding: 0 !important; }
+html.jdxm.jdx-kachel .itemDetailPage .detailPagePrimaryContainer:not(#jdx-x):not(#jdx-y) { grid-template-columns: minmax(0, 1fr) !important; }
+/* Einstellungen: ohne Rollbalken; der Farbknopf im Kopf steht schon unter „Mehr“ */
+html.jdxm #jdx-settings *::-webkit-scrollbar { display: none; }
+html.jdxm #jdx-settings * { scrollbar-width: none; }
+html.jdxm .MuiAppBar-root .jdx-toolbarBtn:not(#jdx-x) { display: none !important; }

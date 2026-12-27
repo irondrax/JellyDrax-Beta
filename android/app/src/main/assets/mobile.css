@@ -322,6 +322,9 @@ html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .
 /* der Platzhalter hinter dem Bild warf einen zweiten Schatten mit anderer Rundung in den Titelstreifen */
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardPadder:not(#jdx-x):not(#jdx-y) { box-shadow: none !important; border-radius: 0 !important; background: none !important; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox:has(> .cardText, > .cardFooter) :is(.cardScalable, .cardImageContainer, .cardContent, .cardOverlayContainer, .blurhash-canvas):not(#jdx-x):not(#jdx-y) { border-radius: var(--fxm-r) var(--fxm-r) 0 0 !important; }
+/* „Titel unter den Karten“ aus: Der Block besteht nur aus dem Bild, also auch unten rund */
+html.jdxm.jdx-flix #homeTab .verticalSection.jdx-notitles .card:not(.personCard) .cardBox:not(#jdx-z) :is(.cardScalable, .cardImageContainer, .cardContent, .cardOverlayContainer, .blurhash-canvas):not(#jdx-x):not(#jdx-y) { border-radius: var(--fxm-r) !important; }
+html.jdxm.jdx-flix #homeTab .verticalSection.jdx-notitles .card:not(.personCard) .cardBox:not(#jdx-z) .cardScalable:not(#jdx-x):not(#jdx-y) { overflow: hidden; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox > .cardText:not(#jdx-x):not(#jdx-y) { padding: 0 10px !important; margin: 0 !important; font-size: 13.5px; line-height: 1.35; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox > .cardScalable + .cardText:not(#jdx-x):not(#jdx-y) { padding-top: 8px !important; }
 html.jdxm.jdx-flix .mainAnimatedPage:not(#videoOsdPage) .card:not(.personCard) .cardBox > .cardText:last-child:not(#jdx-x):not(#jdx-y) { padding-bottom: 9px !important; }

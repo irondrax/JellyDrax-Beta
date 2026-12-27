@@ -223,7 +223,7 @@
 
   // ------------------------------------------------------ Seite „Statistik“
 
-  // Dieselben Angaben wie auf der Startseite, in jedem Design im Aussehen von Fade. jellydrax.js rechnet und legt das Ergebnis
+  // Die Statistik der Startseite steht hier auf einer eigenen Seite, in jedem Design im Aussehen von Fade. jellydrax.js rechnet und legt das Ergebnis
   // unter „jellydrax-stats“ ab; hier wird es nur gezeigt und erneuert, sobald sich dort etwas ändert.
   var page = null, pageSig = '', pageAt = 0;
   var DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -353,6 +353,8 @@
     ['Links eine feste Empfehlung', 'Oben die Media Bar, darunter eine feste Empfehlung'],
     ['Empfehlung links', 'Empfehlung'],
     ['Posterreihen: je eine Reihe', 'Posterreihen: je eine Reihe mit Postern und Rangzahl. Farbige Rangliste: Zeilen in den Farben des Designs'],
+    ['Statistik der Woche anzeigen', 'Statistik der Woche'],
+    ['Geschaute Stunden seit Montag', 'Geschaute Stunden seit Montag, Genres und Tage in Folge, zusammen für alle Geräte deines Kontos. Zu finden unter „Mehr“'],
     ['Volle Breite, Text links', 'Bild über die ganze Breite, darunter Titel, Infos und Beschreibung'],
     ['Abgerundete Karte, Text unten links', 'Abgerundete Karte: oben das Bild, darunter Titel und Knöpfe'],
     ['Deckend, nur Bild', 'Bild über die ganze Breite, Titel und Knöpfe mittig darunter'],

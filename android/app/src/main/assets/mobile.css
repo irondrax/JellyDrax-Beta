@@ -361,3 +361,5 @@ html.jdxm-video :is(#videoOsdPage, .videoPlayerContainer, body) { touch-action: 
 html.jdxm.jdxm-paged .MuiAppBar-root:not(#jdx-x) { visibility: hidden !important; }
 html.jdxm .jdx-mb:not([data-style="duo"]):not(#jdx-x) .jdx-slide .jdx-btn-primary .material-icons:not(#jdx-y) { background: none !important; box-shadow: none !important; color: inherit !important; }
 html.jdxm .jdx-mb:not(#jdx-x) .jdx-meta .jdx-ratings:empty { display: none; }
+/* Die Statistik hat ihre eigene Seite unter „Mehr“. jellydrax.js rechnet sie weiter auf der Startseite aus, dort bleibt sie unsichtbar */
+html.jdxm #homeTab #jdx-stats:not(#jdx-x):not(#jdx-y) { display: none !important; }

@@ -9,15 +9,22 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
+fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
+fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
+
 enum class St { QUEUED, RUNNING, PAUSED, DONE, ERROR }
 
-/** Ein geladener oder wartender Titel. Positionen in Jellyfin-Ticks (100 ns), Zeiten in ms seit 1970 (Uhr des Servers). */
+/** Ein geladener oder wartender Titel; [raw]: Angaben des Servers als JSON. Positionen in Jellyfin-Ticks (100 ns), Zeiten in ms seit 1970 (Uhr des Servers). */
 data class Item(
     val id: String, val server: String, val user: String, val type: String, val name: String,
     val seriesId: String?, val series: String?, val season: Int, val episode: Int,
-    val info: JSONObject, val ext: String, val state: St, val size: Long, val done: Long, val etag: String?, val error: String?,
+    val raw: String, val ext: String, val state: St, val size: Long, val done: Long, val etag: String?, val error: String?,
     val runtime: Long, val position: Long, val played: Boolean, val playedAt: Long, val dirty: Boolean, val folder: String
 ) {
+    /** Groß und selten gebraucht, darum erst beim ersten Zugriff gelesen. */
+    val info by lazy { JSONObject(raw) }
+    val source get() = info.optJSONArray("MediaSources")?.optJSONObject(0)
+    val streams get() = source?.optJSONArray("MediaStreams")?.objects() ?: emptyList()
     val dir get() = File(Db.root(), folder)
     val file get() = File(dir, "video.$ext")
     val part get() = File(dir, "video.part")
@@ -43,7 +50,7 @@ class Db private constructor(c: Context) : SQLiteOpenHelper(c, "downloads.db", n
 
     private fun read(c: Cursor) = Item(
         c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getString(6), c.getInt(7), c.getInt(8),
-        JSONObject(c.getString(9)), c.getString(10), St.entries[c.getInt(11)], c.getLong(12), c.getLong(13), c.getString(14), c.getString(15),
+        c.getString(9), c.getString(10), St.entries[c.getInt(11)], c.getLong(12), c.getLong(13), c.getString(14), c.getString(15),
         c.getLong(16), c.getLong(17), c.getInt(18) == 1, c.getLong(19), c.getInt(20) == 1,
         c.getString(22).ifEmpty { folder(c.getString(1), "", c.getString(0)) })
 
@@ -61,13 +68,16 @@ class Db private constructor(c: Context) : SQLiteOpenHelper(c, "downloads.db", n
     fun find(server: String, user: String, id: String) = list(ME, server, user, id).firstOrNull()
     fun find(i: Item) = find(i.server, i.user, i.id)
     private fun me(i: Item) = arrayOf(i.server, i.user, i.id)
-    fun hasDirty() = readableDatabase.rawQuery("SELECT 1 FROM items WHERE dirty=1 LIMIT 1", null).use { it.moveToFirst() }
+    private fun number(sql: String) = readableDatabase.rawQuery(sql, null).use { it.moveToFirst(); it.getLong(0) }
+    fun count(where: String) = number("SELECT COUNT(*) FROM items WHERE $where").toInt()
+    /** Belegter Platz aller Downloads, auch der anderen Benutzer. */
+    fun used() = number("SELECT COALESCE(SUM(done),0) FROM items")
 
     /** Legt den Titel an; false, wenn es ihn schon gibt. */
     fun add(i: Item): Boolean = writableDatabase.insertWithOnConflict("items", null, ContentValues().apply {
         put("id", i.id); put("server", i.server); put("user", i.user); put("type", i.type); put("name", i.name)
         put("seriesId", i.seriesId); put("series", i.series); put("season", i.season); put("episode", i.episode)
-        put("info", i.info.toString()); put("ext", i.ext); put("state", i.state.ordinal); put("size", i.size); put("done", 0)
+        put("info", i.raw); put("ext", i.ext); put("state", i.state.ordinal); put("size", i.size); put("done", 0)
         put("runtime", i.runtime); put("position", i.position); put("played", if (i.played) 1 else 0); put("playedAt", i.playedAt); put("dirty", 0)
         put("created", System.currentTimeMillis()); put("folder", i.folder)
     }, SQLiteDatabase.CONFLICT_IGNORE) != -1L
@@ -88,6 +98,8 @@ class Db private constructor(c: Context) : SQLiteOpenHelper(c, "downloads.db", n
 
     companion object {
         private const val ME = "server=? AND user=? AND id=?"
+        /** Wartet oder wird gerade geladen. */
+        val OPEN = "state IN (${St.QUEUED.ordinal},${St.RUNNING.ordinal})"
 
         /** Server und Benutzer bleiben getrennt; der Ordnername enthält nichts, was vom Server frei wählbar ist. */
         fun folder(server: String, user: String, id: String): String =
@@ -102,10 +114,10 @@ class Db private constructor(c: Context) : SQLiteOpenHelper(c, "downloads.db", n
             get().visible().forEach { i ->
                 fun img(n: String) = File(i.dir, "$n.jpg").takeIf { it.exists() }?.let { "/files/${i.dir.name}/$n.jpg" }
                 out.put(JSONObject().apply {
-                    put("id", i.id); put("server", i.server); put("key", i.key); put("type", i.type); put("name", i.name)
+                    put("id", i.id); put("server", i.server); put("key", i.key); put("name", i.name)
                     put("seriesId", i.seriesId); put("series", i.series); put("season", i.season); put("episode", i.episode)
                     put("state", i.state.name.lowercase()); put("size", i.size); put("done", i.done); put("error", i.error)
-                    put("runtime", i.runtime); put("position", i.position); put("played", i.played); put("dirty", i.dirty)
+                    put("runtime", i.runtime); put("position", i.position); put("played", i.played)
                     put("year", i.info.opt("ProductionYear")); put("overview", i.info.optString("Overview")); put("rating", i.info.opt("CommunityRating"))
                     put("genres", i.info.optJSONArray("Genres")); put("official", i.info.optString("OfficialRating"))
                     put("poster", img("poster")); put("backdrop", img("backdrop")); put("thumb", img("thumb"))

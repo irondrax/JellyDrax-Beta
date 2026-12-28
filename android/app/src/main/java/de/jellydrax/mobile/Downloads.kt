@@ -50,7 +50,7 @@ object Downloads {
                 "Movie", "Episode", "Video", "MusicVideo" -> listOf(item)
                 "Season", "Series", "BoxSet", "Playlist" -> {
                     val r = Net.getJson(a, "/Items?userId=${a.user}&parentId=${enc(id)}&recursive=true&isMissing=false&includeItemTypes=Movie,Episode,Video&sortBy=ParentIndexNumber,IndexNumber&$fields").getJSONArray("Items")
-                    (0 until r.length()).map { r.getJSONObject(it) }
+                    r.objects()
                 }
                 else -> throw Refused("„${item.optString("Name")}“ kann nicht heruntergeladen werden (nur Filme, Folgen, Staffeln und Serien).")
             }
@@ -75,7 +75,7 @@ object Downloads {
         val i = Item(
             j.getString("Id"), a.server, a.user, j.getString("Type"), j.optString("Name"),
             j.optString("SeriesId").ifEmpty { null }, j.optString("SeriesName").ifEmpty { null }, j.optInt("ParentIndexNumber"), j.optInt("IndexNumber"),
-            j, ext, St.QUEUED, src.optLong("Size"), 0, null, null, j.optLong("RunTimeTicks"),
+            j.toString(), ext, St.QUEUED, src.optLong("Size"), 0, null, null, j.optLong("RunTimeTicks"),
             ud.optLong("PlaybackPositionTicks"), ud.optBoolean("Played"), Times.parse(ud.optString("LastPlayedDate")), false,
             Db.folder(a.server, a.user, j.getString("Id")))
         return Db.get().add(i) || Db.get().move(i, listOf(St.ERROR, St.PAUSED), "state" to St.QUEUED, "error" to null)
@@ -91,7 +91,7 @@ object Downloads {
     } catch (e: Exception) { true }
 
     /** Server oder Netz sind wieder da: wartende Titel sofort laden statt nach Ablauf der Wartezeit. Nicht im Haupt-Thread rufen. */
-    fun wake() { if (Db.get().list("state IN (${St.QUEUED.ordinal},${St.RUNNING.ordinal})").isNotEmpty() && !running()) start(true) }
+    fun wake() { if (Db.get().count(Db.OPEN) > 0 && !running()) start(true) }
 
     /** restart: laufenden Auftrag neu starten, weil sich „nur im WLAN“ geändert hat. Ohne restart nicht im Haupt-Thread rufen. */
     fun start(restart: Boolean = false) {
@@ -148,7 +148,7 @@ object Downloads {
     }
 
     private fun alive(server: String) = try {
-        val c = Net.open("$server/System/Info/Public", 5000)
+        val c = Net.open(server + Net.INFO, 5000)
         try { c.responseCode < 500 } finally { c.disconnect() }
     } catch (e: IOException) { false }
 
@@ -158,10 +158,13 @@ object Downloads {
         val db = Db.get()
         val a = i.account ?: throw Refused("Anmeldung fehlt. Melde dich in der App neu an.")
         i.dir.mkdirs()
-        progress(i, percent(i.done, i.size))
+        var shown = percent(i.done, i.size)
+        progress(i, shown)
         extras(i, a)
         // Netz- oder Schreibfehler kommen als IOException hier an; der bisherige Teil bleibt liegen
         var have = if (i.etag != null && i.part.exists()) i.part.length() else 0L
+        // Angehalten oder gelöscht, während noch geladen wurde
+        fun stopped() { if (db.find(i) == null) i.dir.deleteRecursively() else db.update(i, "done" to have) }
         val c = Net.request(a, "/Items/${enc(i.id)}/Download")
         c.readTimeout = 30000
         // Datei wurde auf dem Server ausgetauscht: If-Range sorgt dafür, dass dann alles neu kommt statt eines Gemischs
@@ -194,10 +197,11 @@ object Downloads {
                             if (now - last > 700) {
                                 last = now
                                 currentCoroutineContext().ensureActive()
-                                if (gone(i)) { out.close(); c.disconnect(); if (db.find(i) == null) i.dir.deleteRecursively() else db.update(i, "done" to have); return }
+                                if (gone(i)) { out.close(); c.disconnect(); stopped(); return }
                                 db.update(i, "done" to have)
-                                progress(i, percent(have, total))
-                                App.changed()
+                                val pct = percent(have, total)
+                                if (pct != shown) { shown = pct; progress(i, pct) }
+                                App.changed(false)
                             }
                         }
                     }
@@ -205,7 +209,7 @@ object Downloads {
                 if (total > 0 && have != total) throw IOException("Übertragung unvollständig")
             }
         } finally { c.disconnect() }
-        if (gone(i)) { if (db.find(i) == null) i.dir.deleteRecursively() else db.update(i, "done" to have); return }
+        if (gone(i)) { stopped(); return }
         if (i.part.length() != have) { i.part.delete(); db.update(i, "etag" to null, "done" to 0L); throw IOException("Datei passt nicht zur Übertragung, neuer Anlauf") }
         if (!i.part.renameTo(i.file)) throw Refused("Die Datei konnte nicht gespeichert werden.")
         db.move(i, listOf(St.RUNNING), "state" to St.DONE, "size" to have, "done" to have)
@@ -216,33 +220,40 @@ object Downloads {
     /** Bilder und externe Untertitel. Fehlt etwas davon, ist das kein Grund, den Film nicht zu laden. */
     private fun extras(i: Item, a: Account) {
         val tags = i.info.optJSONObject("ImageTags")
-        val poster = if (i.seriesId != null) i.seriesId else i.id
-        save(a, "/Items/${enc(poster)}/Images/Primary?maxHeight=720&quality=88&format=Jpg", File(i.dir, "poster.jpg"))
+        val poster = i.seriesId ?: i.id
+        // Poster und Hintergrund sind bei allen Folgen einer Serie gleich: von einer schon geladenen Folge übernehmen
+        val twins = if (i.seriesId == null) emptyList() else Db.get().list("server=? AND user=? AND seriesId=?", i.server, i.user, i.seriesId).map { it.dir }
+        save(a, "/Items/${enc(poster)}/Images/Primary?maxHeight=720&quality=88&format=Jpg", File(i.dir, "poster.jpg"), twins)
         if (i.type == "Episode" && tags?.has("Primary") == true) save(a, "/Items/${enc(i.id)}/Images/Primary?maxWidth=640&quality=88&format=Jpg", File(i.dir, "thumb.jpg"))
-        save(a, "/Items/${enc(poster)}/Images/Backdrop/0?maxWidth=1280&quality=85&format=Jpg", File(i.dir, "backdrop.jpg"))
-        val src = i.info.optJSONArray("MediaSources")?.optJSONObject(0) ?: return
-        val streams = src.optJSONArray("MediaStreams") ?: return
-        for (k in 0 until streams.length()) {
-            val s = streams.getJSONObject(k)
+        save(a, "/Items/${enc(poster)}/Images/Backdrop/0?maxWidth=1280&quality=85&format=Jpg", File(i.dir, "backdrop.jpg"), twins)
+        val source = enc(i.source?.optString("Id") ?: return)
+        for (s in i.streams) {
             if (s.optString("Type") != "Subtitle" || !s.optBoolean("IsExternal") || !s.optBoolean("IsTextSubtitleStream")) continue
             val f = if (s.optString("Codec").lowercase() in listOf("ass", "ssa")) "ass" else "vtt"
             val index = s.optInt("Index")
-            save(a, "/Videos/${enc(i.id)}/${enc(src.optString("Id"))}/Subtitles/$index/0/Stream.$f", File(i.dir, "sub.$index.$f"))
+            save(a, "/Videos/${enc(i.id)}/$source/Subtitles/$index/0/Stream.$f", File(i.dir, "sub.$index.$f"))
         }
     }
 
-    private fun save(a: Account, path: String, to: File) {
+    /** Erst vollständig unter anderem Namen, dann umbenennen: So wird nie ein halbes Bild übernommen. */
+    private fun save(a: Account, path: String, to: File, twins: List<File> = emptyList()) {
         if (to.length() > 0) return
+        val tmp = File(to.parentFile, "part.tmp").apply { delete() }
         try {
-            val c = Net.request(a, path)
-            try { if (c.responseCode == 200) c.inputStream.use { s -> to.outputStream().use { s.copyTo(it) } } } finally { c.disconnect() }
-        } catch (e: IOException) { to.delete() }
+            val twin = twins.map { File(it, to.name) }.firstOrNull { it.length() > 0 }
+            if (twin != null) twin.copyTo(tmp, true)
+            else {
+                val c = Net.request(a, path)
+                try { if (c.responseCode == 200) c.inputStream.use { s -> tmp.outputStream().use { s.copyTo(it) } } } finally { c.disconnect() }
+            }
+            tmp.renameTo(to)
+        } catch (e: IOException) { tmp.delete() }
     }
 }
 
 class DownloadWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        if (Db.get().list("state IN (${St.QUEUED.ordinal},${St.RUNNING.ordinal})").isEmpty()) return@withContext Result.success()
+        if (Db.get().count(Db.OPEN) == 0) return@withContext Result.success()
         try {
             Downloads.run { i, pct -> show(notice(i.title, pct)) }
             Result.success()
@@ -255,16 +266,16 @@ class DownloadWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     private suspend fun show(n: Notification) {
         // Aus dem Hintergrund neu gestartet verbietet Android manchmal den Vordergrunddienst; geladen wird trotzdem
         try {
-            setForeground(if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(1, n))
+            setForeground(foreground(n))
         } catch (e: IllegalStateException) { /* siehe oben */ }
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = notice("Download", 0).let {
-        if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(1, it, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(1, it)
-    }
+    override suspend fun getForegroundInfo(): ForegroundInfo = foreground(notice("Download", 0))
+
+    private fun foreground(n: Notification) = if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(1, n)
 
     private fun notice(title: String, pct: Int): Notification {
-        val left = Db.get().list("state=${St.QUEUED.ordinal}").size
+        val left = Db.get().count("state=${St.QUEUED.ordinal}")
         val open = PendingIntent.getActivity(applicationContext, 0,
             Intent(applicationContext, MainActivity::class.java).putExtra("open", "downloads")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

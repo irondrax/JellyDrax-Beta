@@ -36,7 +36,7 @@ object Store {
         get() = p.getString("deviceId", null) ?: UUID.randomUUID().toString().replace("-", "").also { p.edit().putString("deviceId", it).apply() }
 
     var recent: List<String>
-        get() = JSONArray(p.getString("recent", "[]")).let { a -> (0 until a.length()).map { a.getString(it) } }
+        get() = JSONArray(p.getString("recent", "[]")).strings()
         set(v) = p.edit().putString("recent", JSONArray(v).toString()).apply()
 
     fun addRecent(url: String) { recent = (listOf(url) + recent.filter { !it.equals(url, true) }).take(8) }

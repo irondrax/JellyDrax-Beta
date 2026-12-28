@@ -23,16 +23,11 @@ h2 { margin: 26px 0 12px; font-size: 18px; line-height: 1.25; }
 .btn.main { background: var(--jdx-accent); color: var(--jdx-on-accent); }
 .btn.bad { color: #ff8a8a; }
 .jdx-kachel .btn, .jdx-kachel .bar, .jdx-kachel .bar i { border-radius: 0; }
-.bar { height: 5px; border-radius: 3px; background: rgba(var(--t), .16); overflow: hidden; }
+.bar { height: 5px; border-radius: 3px; background: rgba(var(--jdx-text-rgb), .16); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 3px; background: var(--jdx-accent); }
 .disk { display: grid; gap: 7px; font-size: 13.5px; }
 .set { display: flex; align-items: center; min-height: 52px; gap: 12px; margin-top: 6px; }
 .set span { flex: 1; }
-.sw { position: relative; flex: none; width: 48px; height: 28px; border-radius: 14px; background: rgba(var(--t), .22); transition: background .15s; }
-.sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
-[aria-checked=true] .sw { background: #2fae60; }
-[aria-checked=true] .sw::after { transform: translateX(20px); }
-.jdx-kachel .sw, .jdx-kachel .sw::after { border-radius: 0; }
 .set[role=switch] { width: 100%; text-align: left; }
 .q { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; }
 .q img, .q .ph { width: 46px; height: 69px; object-fit: cover; border-radius: var(--r); background: var(--jdx-surface2); }
@@ -75,8 +70,8 @@ h2 { margin: 26px 0 12px; font-size: 18px; line-height: 1.25; }
   'use strict';
   var L = window.__LOOK__, root = document.documentElement, host = window.jdxHost, D = null, sig = '', open = null, sure = '';
   function rgb(h) { var n = parseInt((h || '#ffffff').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].join(','); }
-  root.classList.add('jdx-' + L.design);
-  var V = { '--jdx-bg': L.bg, '--jdx-surface': L.surface, '--jdx-surface2': L.surface2, '--jdx-text': L.text, '--jdx-muted': L.muted, '--jdx-accent': L.accent, '--jdx-on-accent': L.onAccent, '--rad': (L.design === 'kachel' ? 0 : L.radius || 0) + 'px', '--img': L.image || 'none', '--t': rgb(L.text), '--jdx-font': 'system-ui, sans-serif' };
+  (L.classes || ['jdx-' + L.design]).forEach(function (c) { root.classList.add(c); });
+  var V = { '--jdx-bg': L.bg, '--jdx-surface': L.surface, '--jdx-surface2': L.surface2, '--jdx-text': L.text, '--jdx-muted': L.muted, '--jdx-accent': L.accent, '--jdx-on-accent': L.onAccent, '--rad': (L.design === 'kachel' ? 0 : L.radius || 0) + 'px', '--img': L.image || 'none', '--jdx-text-rgb': rgb(L.text), '--jdx-font': 'system-ui, sans-serif' };
   Object.keys(V).forEach(function (k) { root.style.setProperty(k, V[k]); });
 
   var I = {
@@ -144,7 +139,7 @@ h2 { margin: 26px 0 12px; font-size: 18px; line-height: 1.25; }
     var used = D.used;
     main.appendChild(h('h2', {}, 'Speicher'));
     main.appendChild(h('div', { class: 'disk' }, bar((D.total - D.free) / D.total * 100), h('div', { class: 'muted' }, size(used) + ' durch Downloads belegt, ' + size(D.free) + ' frei')));
-    main.appendChild(h('button', { class: 'set', role: 'switch', 'aria-checked': String(D.wifiOnly), on: function () { send('wifiOnly', null, { value: !D.wifiOnly }); } }, h('span', {}, 'Nur im WLAN laden'), h('i', { class: 'sw' })));
+    main.appendChild(h('button', { class: 'set', role: 'switch', 'aria-checked': String(D.wifiOnly), on: function () { send('wifiOnly', null, { value: !D.wifiOnly }); } }, h('span', {}, 'Nur im WLAN laden'), h('i', { class: 'jdxm-sw' })));
     main.appendChild(h('div', { class: 'set' }, h('span', { style: 'min-width:0;overflow-wrap:anywhere' }, D.server ? D.server.replace(/^https?:\/\//, '') : 'Kein Server'), h('button', { class: 'btn', on: function () { send('changeServer'); } }, 'Server wechseln')));
     main.appendChild(h('div', { class: 'muted', style: 'font-size:13px;margin-top:10px' }, 'JellyDrax Mobile BETA ' + D.version));
 

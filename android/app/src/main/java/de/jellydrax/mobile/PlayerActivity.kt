@@ -30,7 +30,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import org.json.JSONObject
 import java.io.File
 
 /** Spielt geladene Titel ohne Netz: Tonspuren und Untertitel aus der Datei, dazu extern geladene Untertitel. */
@@ -177,8 +176,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun media(i: Item): MediaItem {
-        val names = HashMap<Int, JSONObject>()
-        i.info.optJSONArray("MediaSources")?.optJSONObject(0)?.optJSONArray("MediaStreams")?.let { a -> for (k in 0 until a.length()) a.getJSONObject(k).let { names[it.optInt("Index")] = it } }
+        val names = i.streams.associateBy { it.optInt("Index") }
         val subs = (i.dir.listFiles() ?: emptyArray<File>()).filter { it.name.startsWith("sub.") && it.length() > 0 }.map { f ->
             val s = names[f.name.split(".")[1].toInt()]
             MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(f))
@@ -204,7 +202,7 @@ class PlayerActivity : ComponentActivity() {
         if (!seen && pos == old.position) return
         if (seen && old.played && old.position == 0L) return
         Db.get().update(i, "position" to pos, "played" to (seen || old.played), "playedAt" to System.currentTimeMillis(), "dirty" to true)
-        App.changed()
+        App.changed(false)
     }
 
     companion object {

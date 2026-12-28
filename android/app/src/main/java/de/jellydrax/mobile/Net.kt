@@ -68,10 +68,9 @@ object Net {
 
     private fun quote(s: String) = s.replace(Regex("[\"\\\\\\r\\n]"), "").filter { it.code in 32..126 }
 
-    fun auth(token: String?): String = buildString {
+    private fun auth(token: String): String = buildString {
         append("MediaBrowser Client=\"JellyDrax Mobile\", Device=\"").append(quote(Build.MODEL)).append("\", DeviceId=\"").append(Store.deviceId)
-        append("\", Version=\"").append(BuildConfig.VERSION_NAME).append('"')
-        if (token != null) append(", Token=\"").append(quote(token)).append('"')
+        append("\", Version=\"").append(BuildConfig.VERSION_NAME).append("\", Token=\"").append(quote(token)).append('"')
     }
 
     fun request(a: Account, path: String): HttpURLConnection = open(a.server + path).apply { setRequestProperty("Authorization", auth(a.token)) }
@@ -86,13 +85,13 @@ object Net {
 
     fun getJson(a: Account, path: String) = JSONObject(getText(a, path))
 
-    fun post(a: Account, path: String, body: JSONObject?) {
+    fun post(a: Account, path: String, body: JSONObject) {
         val c = request(a, path)
         try {
             c.requestMethod = "POST"
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
-            c.outputStream.use { it.write((body?.toString() ?: "").toByteArray()) }
+            c.outputStream.use { it.write(body.toString().toByteArray()) }
             if (c.responseCode !in 200..299) throw HttpError(c.responseCode, c.url.toString())
         } finally { c.disconnect() }
     }
@@ -121,27 +120,27 @@ object Net {
         }.distinct()
     }
 
-    private const val INFO = "/System/Info/Public"
+    const val INFO = "/System/Info/Public"
 
     /** Erst wie üblich prüfen; nur wenn das scheitert und der Nutzer zugestimmt hat, das eigene Zertifikat annehmen. */
-    private fun answer(address: String, timeout: Int, learn: Boolean): HttpURLConnection {
-        val c = open(address, timeout)
+    private fun answer(address: String, learn: Boolean): HttpURLConnection {
+        val c = open(address, 6000)
         try { c.responseCode } catch (e: SSLException) {
             c.disconnect()
             if (!learn) throw e
-            return open(address, timeout, true).apply { responseCode }
+            return open(address, 6000, true).apply { responseCode }
         }
         return c
     }
 
-    fun probe(raw: String, learn: Boolean = false, timeout: Int = 6000): Found {
+    fun probe(raw: String, learn: Boolean = false): Found {
         val list = candidates(raw)
         if (list.isEmpty()) throw ProbeError("Ungültige Adresse. Beispiel: 192.168.1.10:8096 oder https://jellyfin.example.de")
         var last: ProbeError? = null
         for (start in list) {
             var base = start
             try {
-                var c = answer(base + INFO, timeout, learn)
+                var c = answer(base + INFO, learn)
                 // Umleitungen von http auf https befolgt HttpURLConnection nicht selbst; danach gilt die neue Adresse
                 var hops = 0
                 while (c.responseCode in 300..399 && hops++ < 5) {
@@ -149,7 +148,7 @@ object Net {
                     if (!to.startsWith("https://", true) || !to.endsWith(INFO, true)) break
                     c.disconnect()
                     base = to.dropLast(INFO.length).replace(Regex("^(https://[^/]+):443(?=/|$)"), "$1")
-                    c = answer(base + INFO, timeout, learn)
+                    c = answer(base + INFO, learn)
                 }
                 val code = c.responseCode
                 try {

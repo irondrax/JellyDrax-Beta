@@ -27,10 +27,10 @@ class App : Application() {
 
     private fun networkChanged(up: Boolean) {
         if (up) {
-            if (Db.get(this).hasDirty()) SyncWorker.start(this)
+            if (Db.get(this).count("dirty=1") > 0) SyncWorker.start(this)
             Downloads.wake()
         }
-        main.post { listeners.toList().forEach { it() } }
+        changed()
     }
 
     companion object {
@@ -39,9 +39,9 @@ class App : Application() {
         lateinit var instance: App
         val main = Handler(Looper.getMainLooper())
 
-        /** Wird im Haupt-Thread gerufen, wenn sich Downloads, Fortschritt oder Netz geändert haben. */
-        val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
-        fun changed() { main.post { listeners.forEach { it() } } }
+        /** Wird im Haupt-Thread gerufen, wenn sich Downloads, Fortschritt oder Netz geändert haben. false: nur ein Fortschritt, die Liste der Titel ist gleich. */
+        val listeners = java.util.concurrent.CopyOnWriteArrayList<(Boolean) -> Unit>()
+        fun changed(titles: Boolean = true) { main.post { listeners.forEach { it(titles) } } }
 
         fun online(): Boolean {
             val cm = instance.getSystemService(ConnectivityManager::class.java)

@@ -51,6 +51,7 @@ class PlayerGestures(private val a: Activity) {
     fun start(left: Boolean) {
         this.left = left
         from = if (left) brightness() else audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        open()
         move(0f)
     }
 
@@ -78,12 +79,15 @@ class PlayerGestures(private val a: Activity) {
         return if (now >= 0) now else Settings.System.getInt(a.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f
     }
 
-    private fun show(v: Float) {
+    private fun open() {
         if (box.parent == null) (a.window.decorView as ViewGroup).addView(box, FrameLayout.LayoutParams(-2, px(48), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = px(28) })
         box.bringToFront()
         box.removeCallbacks(hide)
         box.visibility = View.VISIBLE
         image.setImageResource(if (left) R.drawable.ic_bright else R.drawable.ic_volume)
+    }
+
+    private fun show(v: Float) {
         val n = (v * 100).roundToInt()
         bar.progress = n
         text.text = "$n %"

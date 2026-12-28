@@ -472,7 +472,8 @@
     if (!g('--jdx-bg')) return;
     var l = { theme: root.getAttribute('data-jdx-theme'), design: root.classList.contains('jdx-fade') ? 'fade' : root.classList.contains('jdx-kachel') ? 'kachel' : 'flix',
       bg: g('--jdx-bg'), surface: g('--jdx-surface'), surface2: g('--jdx-surface2'), text: g('--jdx-text'), muted: g('--jdx-muted'), accent: g('--jdx-accent'), onAccent: g('--jdx-on-accent'),
-      radius: parseInt(g('--jdx-radius'), 10) || 0, image: g('--jdx-bg-image') }, k = JSON.stringify(l);
+      radius: parseInt(g('--jdx-radius'), 10) || 0, image: g('--jdx-bg-image'),
+      classes: ['jdx-fade', 'jdx-flix', 'jdx-flix-dark', 'jdx-kachel'].filter(function (n) { return root.classList.contains(n); }) }, k = JSON.stringify(l);
     if (k !== lastLook) { lastLook = k; post({ jdxm: 'look', look: l }); }
   }
   function tick() {

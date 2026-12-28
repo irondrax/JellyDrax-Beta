@@ -49,6 +49,7 @@ import java.security.cert.X509Certificate
 import java.util.concurrent.Executors
 
 private const val LOCAL = "https://appassets.androidplatform.net"
+private const val NO_NET = "Keine Netzverbindung"
 
 /**
  * Zwei übereinanderliegende Ansichten: „web“ zeigt die Oberfläche des Servers (mit jellydrax.js und mobile.js), „local“ die
@@ -61,7 +62,8 @@ class MainActivity : ComponentActivity() {
     private val pool = Executors.newCachedThreadPool()
     private var script: ScriptHandler? = null
     private var scriptServer: String? = null
-    private var scriptText = ""
+    /** Über 1 MB: wird beim Start nebenher gelesen, während die App den Server sucht. */
+    private val scriptText by lazy { "\nwindow.__JDX_CSS__=" + JSONObject.quote(asset("jellydrax.css") + "\n" + asset("nav.css") + asset("mobile.css")) + ";\n" + asset("mobile.js") + "\n" + asset("jellydrax.js") }
     private var state = JSONObject()
     private var webReady = false          // Serverseite geladen (Downloads lassen sich dann einfach schließen)
     private var localPage = ""            // connect | downloads | "" (ausgeblendet)
@@ -81,7 +83,7 @@ class MainActivity : ComponentActivity() {
         fileDone?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data)); fileDone = null
     }
     private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    private val onChanged: () -> Unit = { if (localPage == "downloads") pushDownloads() ; pushBadge() }
+    private val onChanged: (Boolean) -> Unit = { titles -> if (localPage == "downloads") pushDownloads(); if (titles) pushBadge() }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
@@ -113,6 +115,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = back() })
         applyLook()
         App.listeners.add(onChanged)
+        bg { scriptText.length }
         start()
         if (intent.getStringExtra("open") == "downloads") showDownloads("")
     }
@@ -191,7 +194,6 @@ class MainActivity : ComponentActivity() {
             WebViewCompat.addWebMessageListener(web, "JDXN", setOf(origin)) { _, m, _, main, _ -> if (main) onServer(m.data) }
             scriptServer = origin
         }
-        if (scriptText.isEmpty()) scriptText = "\nwindow.__JDX_CSS__=" + JSONObject.quote(asset("jellydrax.css") + "\n" + asset("nav.css") + asset("mobile.css")) + ";\n" + asset("mobile.js") + "\n" + asset("jellydrax.js")
         script?.remove()
         script = WebViewCompat.addDocumentStartJavaScript(web, SHIM +
             "window.__JDX_VERSION__=${JSONObject.quote(BuildConfig.VERSION_NAME)};window.__JDX_FEATURES__={};" +
@@ -233,7 +235,7 @@ class MainActivity : ComponentActivity() {
         val server = Store.server
         webReady = false
         if (server == null) { connectPage("connect"); return }
-        if (!App.online() && hasDownloads()) { attempt++; showDownloads("Keine Netzverbindung"); return }
+        if (!App.online() && hasDownloads()) { attempt++; showDownloads(NO_NET); return }
         connectPage("loading")
         val my = ++attempt
         pool.execute {
@@ -272,6 +274,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun changeServer() {
+        attempt++; webReady = false
+        web.loadUrl("about:blank")
+        connectPage("connect") { put("canGoBack", Store.server != null) }
+    }
+
     // ------------------------------------------------------------- Nachrichten
 
     private fun emit(w: WebView, m: JSONObject) = w.evaluateJavascript("window.__jdxEmit&&__jdxEmit($m)", null)
@@ -282,8 +290,8 @@ class MainActivity : ComponentActivity() {
             "connect" -> connect(m.optString("url"), m.optBoolean("insecure"))
             "cancel" -> attempt++
             "retry" -> start()
-            "changeServer" -> { attempt++; webReady = false; web.loadUrl("about:blank"); connectPage("connect") { put("canGoBack", Store.server != null) } }
-            "trustCert" -> Store.server?.let { s -> connectPage("connect") { put("server", s) }; connect(s, true) }
+            "changeServer" -> changeServer()
+            "trustCert" -> Store.server?.let { s -> connectPage("connect"); connect(s, true) }
             "removeRecent" -> Store.recent = Store.recent.filter { it != m.optString("url") }
             "downloads" -> showDownloads(m.optString("reason"))
             "ready" -> { pushInset(); pushDownloads() }
@@ -327,7 +335,7 @@ class MainActivity : ComponentActivity() {
             }
             "download" -> download(m)
             "downloads" -> showDownloads("")
-            "changeServer" -> { attempt++; webReady = false; web.loadUrl("about:blank"); connectPage("connect") { put("canGoBack", true) } }
+            "changeServer" -> changeServer()
             "open" -> external(Uri.parse(m.optString("url")))
             "badge" -> pushBadge()
             "exit" -> moveTaskToBack(true)
@@ -342,7 +350,7 @@ class MainActivity : ComponentActivity() {
         toast("Wird vorbereitet …")
         bg {
             val text = try {
-                val n = Downloads.enqueue(a, (0 until ids.length()).map { ids.getString(it) })
+                val n = Downloads.enqueue(a, ids.strings())
                 when (n) { 0 -> "Schon in den Downloads."; 1 -> "Download hinzugefügt."; else -> "$n Downloads hinzugefügt." }
             } catch (e: HttpError) { "Der Server hat die Anfrage abgelehnt (HTTP ${e.code})." }
             catch (e: Refused) { e.message!! }
@@ -374,7 +382,7 @@ class MainActivity : ComponentActivity() {
 
     private fun pushBadge() {
         if (webReady) bg {
-            val open = Db.get().visible("state IN (0,1)").size
+            val open = Db.get().visible(Db.OPEN).size
             val ids = JSONArray(Db.get().visible("state=${St.DONE.ordinal}").map { it.id })
             runOnUiThread { emit(web, JSONObject().put("jdxm", "badge").put("open", open).put("ids", ids)) }
         }
@@ -382,8 +390,8 @@ class MainActivity : ComponentActivity() {
 
     private fun pushDownloads() = bg {
         val dir = Db.root()
-        val m = JSONObject().put("jdxm", "downloads").put("items", Db.toJson()).put("used", Db.get().list().sumOf { it.done }).put("free", dir.usableSpace).put("total", dir.totalSpace)
-            .put("wifiOnly", Store.wifiOnly).put("reason", if (offlineReason == "Keine Netzverbindung" && App.online()) "online" else offlineReason).put("online", webReady).put("server", Store.server ?: "")
+        val m = JSONObject().put("jdxm", "downloads").put("items", Db.toJson()).put("used", Db.get().used()).put("free", dir.usableSpace).put("total", dir.totalSpace)
+            .put("wifiOnly", Store.wifiOnly).put("reason", if (offlineReason == NO_NET && App.online()) "online" else offlineReason).put("online", webReady).put("server", Store.server ?: "")
             .put("waiting", waiting()).put("version", BuildConfig.VERSION_NAME)
         runOnUiThread { emit(local, m) }
     }

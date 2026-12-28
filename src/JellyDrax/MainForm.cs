@@ -261,14 +261,8 @@ public sealed class MainForm : Form
         if (status is CoreWebView2WebErrorStatus.OperationCanceled or CoreWebView2WebErrorStatus.ConnectionAborted)
             return; // abgebrochen / in Download umgewandelt
 
-        var isCertError = status is CoreWebView2WebErrorStatus.CertificateCommonNameIsIncorrect
-            or CoreWebView2WebErrorStatus.CertificateExpired
-            or CoreWebView2WebErrorStatus.ClientCertificateContainsErrors
-            or CoreWebView2WebErrorStatus.CertificateRevoked
-            or CoreWebView2WebErrorStatus.CertificateIsInvalid;
-
         string? certHost = null;
-        if (isCertError && Uri.TryCreate(_core?.Source, UriKind.Absolute, out var failed))
+        if (IsCertificateError(status) && Uri.TryCreate(_core?.Source, UriKind.Absolute, out var failed))
             certHost = failed.Host;
 
         ShowErrorPage(status, certHost);
@@ -288,6 +282,13 @@ public sealed class MainForm : Form
         });
     }
 
+    private static bool IsCertificateError(CoreWebView2WebErrorStatus status) => status
+        is CoreWebView2WebErrorStatus.CertificateCommonNameIsIncorrect
+        or CoreWebView2WebErrorStatus.CertificateExpired
+        or CoreWebView2WebErrorStatus.ClientCertificateContainsErrors
+        or CoreWebView2WebErrorStatus.CertificateRevoked
+        or CoreWebView2WebErrorStatus.CertificateIsInvalid;
+
     private static string DescribeError(CoreWebView2WebErrorStatus status) => status switch
     {
         CoreWebView2WebErrorStatus.HostNameNotResolved => "Der Servername konnte nicht aufgelöst werden (DNS).",
@@ -296,11 +297,7 @@ public sealed class MainForm : Form
         CoreWebView2WebErrorStatus.Timeout => "Zeitüberschreitung beim Verbinden mit dem Server.",
         CoreWebView2WebErrorStatus.ConnectionReset or CoreWebView2WebErrorStatus.Disconnected =>
             "Die Verbindung wurde unterbrochen.",
-        CoreWebView2WebErrorStatus.CertificateCommonNameIsIncorrect or
-        CoreWebView2WebErrorStatus.CertificateExpired or
-        CoreWebView2WebErrorStatus.ClientCertificateContainsErrors or
-        CoreWebView2WebErrorStatus.CertificateRevoked or
-        CoreWebView2WebErrorStatus.CertificateIsInvalid =>
+        _ when IsCertificateError(status) =>
             "Das TLS-Zertifikat des Servers ist ungültig oder selbstsigniert.",
         _ => "Die Seite konnte nicht geladen werden.",
     };
@@ -802,7 +799,7 @@ public sealed class MainForm : Form
         _core.NavigateToString(html);
     }
 
-    private void ShowConnectPage(string? prefill = null, bool autoConnect = false, string? error = null)
+    private void ShowConnectPage(string? prefill = null, bool autoConnect = false)
     {
         ShowPage(new
         {
@@ -812,7 +809,6 @@ public sealed class MainForm : Form
             server = prefill ?? _settings.ServerUrl ?? "",
             recent = _settings.RecentServers,
             autoConnect,
-            error,
             canGoBack = !string.IsNullOrWhiteSpace(_settings.ServerUrl),
         });
     }
@@ -1201,19 +1197,22 @@ public sealed class MainForm : Form
         HandleHotkey(key);
     }
 
+    private void ReloadPage()
+    {
+        if (_onLocalPage) GoToServer(); else _core?.Reload();
+    }
+
     private void RunHotkey(Keys keyData)
     {
         switch (keyData)
         {
             case Keys.F11:
             case Keys.Alt | Keys.Enter:
-                ToggleFullscreen();
-                break;
             case Keys.Escape:
                 ToggleFullscreen();
                 break;
             case Keys.F5:
-                if (_onLocalPage) GoToServer(); else _core?.Reload();
+                ReloadPage();
                 break;
             case Keys.Control | Keys.F5:
                 _ = HardReloadAsync(clearCache: false);
@@ -1307,7 +1306,7 @@ public sealed class MainForm : Form
             switch ((int)(m.WParam.ToInt64() & 0xFFF0))
             {
                 case CmdChangeServer: ShowConnectPage(); return;
-                case CmdReload: if (_onLocalPage) GoToServer(); else _core?.Reload(); return;
+                case CmdReload: ReloadPage(); return;
                 case CmdClearCache: _ = HardReloadAsync(clearCache: true); return;
                 case CmdFullscreen: ToggleFullscreen(); return;
                 case CmdDevTools: _core?.OpenDevToolsWindow(); return;

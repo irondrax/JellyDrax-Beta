@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace JellyDrax;
 
-public sealed record ServerInfo(string BaseUrl, string Name, string Version, string? Id);
+public sealed record ServerInfo(string BaseUrl, string Name, string Version);
 
 /// <summary>
 /// Normalisiert eine vom Benutzer eingegebene Adresse und prüft über
@@ -69,34 +69,46 @@ public static class ServerProbe
             handler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
         using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(6) };
 
+        // Alle Adressen gleichzeitig fragen, aber in ihrer Reihenfolge auswerten: Antwortet die erste nicht, liegt das
+        // Ergebnis der nächsten schon vor, statt je Adresse bis zu 6 s zu warten
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var probes = candidates.Select(url => ProbeOneAsync(http, url, stop.Token)).ToList();
         string? lastError = null;
-        foreach (var baseUrl in candidates)
+        try
         {
+            foreach (var probe in probes)
+            {
+                var (info, error) = await probe;
+                if (info != null) return (info, null);
+                lastError = error;
+            }
             ct.ThrowIfCancellationRequested();
-            try
-            {
-                var json = await http.GetStringAsync(baseUrl + "/System/Info/Public", ct);
-                using var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-                if (!root.TryGetProperty("Version", out var version))
-                {
-                    lastError = $"{baseUrl} antwortet, ist aber kein Jellyfin-Server.";
-                    continue;
-                }
-                var name = root.TryGetProperty("ServerName", out var n) ? n.GetString() : null;
-                var id = root.TryGetProperty("Id", out var i) ? i.GetString() : null;
-                return (new ServerInfo(baseUrl, name ?? "Jellyfin", version.GetString() ?? "?", id), null);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                lastError = Describe(baseUrl, ex);
-            }
+            return (null, lastError);
         }
-        return (null, lastError);
+        finally
+        {
+            stop.Cancel();
+            await Task.WhenAll(probes);   // erst danach dürfen http und handler weg
+        }
+    }
+
+    /// <summary>Fragt eine Adresse; Fehler kommen als Text zurück, nie als Ausnahme.</summary>
+    private static async Task<(ServerInfo? Info, string? Error)> ProbeOneAsync(HttpClient http, string baseUrl, CancellationToken ct)
+    {
+        try
+        {
+            var json = await http.GetStringAsync(baseUrl + "/System/Info/Public", ct);
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("Version", out var version))
+                return (null, $"{baseUrl} antwortet, ist aber kein Jellyfin-Server.");
+            var name = root.TryGetProperty("ServerName", out var n) ? n.GetString() : null;
+            return (new ServerInfo(baseUrl, name ?? "Jellyfin", version.GetString() ?? "?"), null);
+        }
+        catch (Exception ex)
+        {
+            return (null, Describe(baseUrl, ex));
+        }
     }
 
     private static string Describe(string url, Exception ex)

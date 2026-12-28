@@ -19,7 +19,7 @@ public sealed record UpdateInfo(
     /// <summary>Versionsnummer wie im Release, z. B. „2.20.0-beta.1“.</summary>
     public string Display => Tag.TrimStart('v', 'V');
     /// <summary>Vorabkennung nach dem Bindestrich („beta.1“), leer bei einer Hauptversion.</summary>
-    public string Pre => Display.Contains('-') ? Display[(Display.IndexOf('-') + 1)..] : "";
+    public string Pre => Updater.PreOf(Display);
 }
 
 /// <summary>Eine Datei eines Releases. <see cref="ApiUrl"/> ist die Adresse in der GitHub-API.</summary>
@@ -50,24 +50,16 @@ public sealed class Updater
         _http.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
     }
 
-    public static Version CurrentVersion
-    {
-        get
-        {
-            var v = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0);
-            return new Version(v.Major, v.Minor, Math.Max(0, v.Build));
-        }
-    }
+    public static Version CurrentVersion => Normalize(Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0));
 
     /// <summary>Vorabkennung der laufenden Version („beta.1“), leer bei einer Hauptversion.</summary>
-    public static string CurrentPre
-    {
-        get
-        {
-            var info = CurrentDisplay;
-            return info.Contains('-') ? info[(info.IndexOf('-') + 1)..] : "";
-        }
-    }
+    public static string CurrentPre => PreOf(CurrentDisplay);
+
+    /// <summary>Vorabkennung einer Versionsnummer: alles nach dem ersten Bindestrich.</summary>
+    public static string PreOf(string version) => version.Contains('-') ? version[(version.IndexOf('-') + 1)..] : "";
+
+    /// <summary>Auf drei Stellen bringen, damit sich Versionen vergleichen lassen.</summary>
+    private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build));
 
     /// <summary>Versionsnummer der laufenden Version wie im Release, z. B. „2.20.0-beta.1“.</summary>
     public static string CurrentDisplay =>
@@ -149,8 +141,8 @@ public sealed class Updater
             var t = r.TryGetProperty("tag_name", out var tn) ? tn.GetString() ?? "" : "";
             var disp = t.TrimStart('v', 'V');
             if (!Version.TryParse(disp.Split('-')[0], out var v)) continue;
-            v = new Version(v.Major, v.Minor, Math.Max(0, v.Build));
-            var p = disp.Contains('-') ? disp[(disp.IndexOf('-') + 1)..] : "";
+            v = Normalize(v);
+            var p = PreOf(disp);
             if (latest != null)
             {
                 var c = v.CompareTo(latest);

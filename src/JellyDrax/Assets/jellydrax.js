@@ -62,7 +62,7 @@
       bg: '#000000', surface: '#0b0b0c', surface2: '#161618', text: '#f4f4f5', muted: '#a1a1a6', accent: '#f4f4f5', accent2: '#d4d4d8' },
     // Kacheln (ab 2.20.0-beta.39): eigenes Layout (nicht Flix), flach und eckig – farbige Kacheln ohne Glas,
     // Media-Bar-Stil „Kacheln“ (links die Media Bar, rechts die Bibliotheken als Farbkacheln). CSS: html.jdx-kachel
-    kachel: { name: 'Kacheln', design: 'kachel', variantName: 'Bunt', kachel: true, kachelDark: true,
+    kachel: { name: 'Kacheln', design: 'kachel', variantName: 'Bunt', kachel: true,
       preset: { font: 'segoe', radius: 0, bgStyle: 'theme', texture: 'none', hover: 'ktbar', headingOrnament: false }, home: { blocks: false },
       mediaBar: { style: 'kachel', height: 'large', indicator: 'bars' },
       bgImage: 'linear-gradient(#101418, #101418)',
@@ -116,7 +116,8 @@
     fade: { name: 'Fade', desc: 'Bilder laufen weich in den dunklen Hintergrund aus, der die Farben des Titels annimmt; ausklappbare Leiste links',
       variants: ['fade', 'fadeblack', 'fadegraphite', 'fadekino'], def: 'fade' }
   };
-  function isFade() { return !!(THEMES[S.theme] && THEMES[S.theme].fade); }
+  function theme() { return THEMES[S.theme] || {}; }
+  function isFade() { return !!theme().fade; }
   function designOf(themeId) { return (THEMES[themeId] && THEMES[themeId].design) || 'flix'; }
 
   var FONTS = {
@@ -299,11 +300,17 @@
     else {
       try { stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { stored = null; }
     }
-    return merge(DEFAULTS, stored);
+    return normalize(stored);
   }
+  // aus gespeicherten oder importierten Werten gültige Einstellungen machen; ohne Werte: der Stand beim ersten Start
+  function normalize(raw) { return migrate(merge(DEFAULTS, raw || {})); }
 
   // Entfernte Themes, Stile und Animationen auf ähnliche Varianten umstellen
   function migrate(st) {
+    // gemerkte Werte je Theme (bis 2.20.0-beta.35)
+    var eachThemeState = function (fn) {
+      if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) { fn(st.themeState[k], k); });
+    };
     // Kacheln Ruhig und Hell entfielen (2.20.0-beta.43): wer sie gewählt hatte, landet bei Kacheln Bunt
     if (st.theme === 'kachelruhig' || st.theme === 'kachelhell') st.theme = 'kachel';
     // alle übrigen Themes wurden in 2.20 entfernt: hell blieb nur „Flix“, alles andere wird „Flix Dunkel“.
@@ -317,22 +324,19 @@
       var fs = st.designState && typeof st.designState === 'object' && st.designState.flix;
       if (fs && typeof fs === 'object') {
         Object.keys(fs).forEach(function (k) { if (k !== 'mediaBar' && k !== 'home') st[k] = fs[k]; });
-        Object.keys(fs.mediaBar || {}).forEach(function (k) { st.mediaBar[k] = fs.mediaBar[k]; });
-        Object.keys(fs.home || {}).forEach(function (k) { st.home[k] = fs.home[k]; });
+        Object.assign(st.mediaBar, fs.mediaBar);
+        Object.assign(st.home, fs.home);
       } else presetInto(st, THEMES.flixdark);
       migratedToFlix = true;
     }
     if (st.designState && typeof st.designState === 'object') Object.keys(st.designState).forEach(function (k) { if (!DESIGNS[k]) delete st.designState[k]; });
-    if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) { if (!THEMES[k]) delete st.themeState[k]; });
+    eachThemeState(function (ts, k) { if (!THEMES[k]) delete st.themeState[k]; });
     delete st.liquid; delete st.refraction; delete st.fxAnim;
     // 2.20.0-beta.15: Optionen ohne Wirkung im Flix-Design entfernt (Pillen-Leiste, Navigation mittig,
     // Kopfleiste als Inseln, Glas-Optik, Glas-Kopfleiste, eigene Farben) – auch aus den pro Theme gemerkten Werten
     var gone = ['navPills', 'navCenter', 'headerIslands', 'glass', 'glassHeader', 'colors', 'hidePluginBar'];
     gone.forEach(function (k) { delete st[k]; });
-    if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
-      var ts = st.themeState[k];
-      if (ts && typeof ts === 'object') gone.forEach(function (g) { delete ts[g]; });
-    });
+    eachThemeState(function (ts) { if (ts && typeof ts === 'object') gone.forEach(function (g) { delete ts[g]; }); });
     delete st.detailBanner;   // 2.20: die Detailseite zeigt immer das Hintergrundbild (Layouts Duo, Kino, Panel)
     if (['duo', 'kino', 'panel'].indexOf(st.detailLayout) < 0) st.detailLayout = 'duo';
     // entfernte Media-Bar-Stile und Übergänge -> ähnliche Variante
@@ -341,8 +345,8 @@
       billboard: 'cinema', letterbox: 'cinema', mosaic: 'card', strips: 'card', portal: 'card',
       banner: 'card', split: 'card', spotlight: 'cinema', bauhaus: 'duo', schweiz: 'duo' };
     if (styles[st.mediaBar.style]) st.mediaBar.style = styles[st.mediaBar.style];
-    if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
-      var mb = st.themeState[k] && st.themeState[k].mediaBar;
+    eachThemeState(function (ts) {
+      var mb = ts && ts.mediaBar;
       if (mb && styles[mb.style]) mb.style = styles[mb.style];
     });
     var anims = { dip: 'fade', focus: 'zoom', cube: 'slide', flip: 'rise', circle: 'wipe', kenburns: 'fade', blinds: 'fade', depth: 'fade' };
@@ -353,10 +357,7 @@
     // Kachelanimationen: nur noch „3D-Neigung“ oder keine (ab 2.20.0-beta.9), auch in den pro Theme gemerkten Werten
     var okHover = function (h) { return ['lift', 'tilt3d', 'ktbar', 'ktzoom', 'ktframe', 'glow', 'none'].indexOf(h) >= 0; };
     if (!okHover(st.hover)) st.hover = 'lift';
-    if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
-      var ts = st.themeState[k];
-      if (ts && ts.hover !== undefined && !okHover(ts.hover)) ts.hover = 'lift';
-    });
+    eachThemeState(function (ts) { if (ts && ts.hover !== undefined && !okHover(ts.hover)) ts.hover = 'lift'; });
     // 2.20.0-beta.31 (Variante „Dicht“): einmalig Kompakt-Modus an, und die bisherigen Flix-Vorgaben Rundung 18 und
     // „3D-Neigung“ werden zu Rundung 24 und „Anheben“; selbst gewählte andere Werte bleiben. Alles lässt sich in den
     // Einstellungen zurückstellen.
@@ -364,15 +365,15 @@
       if (st.home) st.home.compact = true;
       var calm = function (o) { if (o && typeof o === 'object') { if (o.radius === 18) o.radius = 24; if (o.hover === 'tilt3d') o.hover = 'lift'; } };
       calm(st);
-      if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) { calm(st.themeState[k]); });
+      eachThemeState(function (ts) { calm(ts); });
       st.uiRev = 1;
     }
     // 2.20.0-beta.34: Kamerafahrt (Ken Burns) einmalig aus – sie setzte 60-mal pro Sekunde das ganze Fenster neu
     // zusammen (über 50 % GPU). Lässt sich unter Media Bar wieder einschalten.
     if (st.uiRev < 2) {
       if (st.mediaBar) st.mediaBar.kenburns = false;
-      if (st.themeState && typeof st.themeState === 'object') Object.keys(st.themeState).forEach(function (k) {
-        var mb = st.themeState[k] && st.themeState[k].mediaBar;
+      eachThemeState(function (ts) {
+        var mb = ts && ts.mediaBar;
         if (mb && typeof mb === 'object') mb.kenburns = false;
       });
       st.uiRev = 2;
@@ -409,8 +410,12 @@
   }
 
   var migratedToFlix = false;   // gesetzt von migrate(): Fenster beim Start rahmenlos schalten wie bei Flix
-  var S = migrate(loadSettings());
+  var S = loadSettings();
   var saveTimer = null;
+
+  // Zwischenspeicher im Browser; ohne Speicher oder bei defektem Inhalt geht es ohne weiter
+  function readStore(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } }
+  function writeStore(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
 
   function save() {
     clearTimeout(saveTimer);
@@ -421,16 +426,13 @@
     if (!saveTimer) return;
     clearTimeout(saveTimer);
     saveTimer = null;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch (e) { /* ignorieren */ }
-    try { if (HOST) HOST.postMessage({ jdx: 'save', settings: S }); } catch (e) { /* ignorieren */ }
+    writeStore(STORAGE_KEY, S);
+    hostPost({ jdx: 'save', settings: S });
   }
   window.addEventListener('pagehide', flushSave);
 
   function palette() {
-    var base = THEMES[S.theme] || THEMES.jellydrax;
-    var p = {};
-    Object.keys(base).forEach(function (k) { p[k] = base[k]; });
-    return p;
+    return Object.assign({}, theme());
   }
 
   // ------------------------------------------------------ Styles anwenden
@@ -445,9 +447,11 @@
       styleCustom = el('style', { id: 'jdx-style-custom' });
     }
     // Immer am Ende des <head> (in dieser Reihenfolge), damit sie nach Jellyfins Theme-CSS greifen.
-    // Nur neu einhängen, wenn etwas dahinter eingefügt wurde – jedes Umhängen löst eine
-    // Neuberechnung aller Styles der Seite aus.
-    if (head.lastElementChild === styleCustom &&
+    // Nur neu einhängen, wenn dahinter ein Stylesheet dazukam (Skripte und Meta-Angaben stören nicht) –
+    // jedes Umhängen löst eine Neuberechnung aller Styles der Seite aus.
+    var last = styleCustom.parentNode === head, n = styleCustom;
+    while (last && (n = n.nextElementSibling)) if (n.matches('style, link[rel~="stylesheet"]')) last = false;
+    if (last &&
         styleCustom.previousElementSibling === styleVars &&
         styleVars.previousElementSibling === styleBase) return;
     head.appendChild(styleBase);
@@ -464,7 +468,7 @@
     var onAccent = luminance(mix(accent, accent2, 0.5)) > 0.45 ? [17, 17, 17] : white;
     var accentDark = mix(accent, black, 0.3), accentLight = mix(accent, white, 0.25);
     var bgImage = 'none';
-    var th = THEMES[S.theme] || {};
+    var th = theme();
     if (S.bgStyle === 'theme' && th.bgImage) {
       bgImage = th.bgImage;
     } else if (S.bgStyle === 'glow' || S.bgStyle === 'theme') {
@@ -522,16 +526,8 @@
       '#jdx-settings, .jdx-mb {\n' + body + '\n}\n';
   }
 
-  // Startseite schon an der Adresse erkennen (nicht erst, wenn Jellyfin den Reiter aktiv setzt): so steht z. B. das
-  // eingerückte Logo im Design Kacheln von Anfang an richtig und springt nicht beim Laden
-  function routeClass() {
-    var h = location.hash || '';
-    var home = /^(#\/?)?(home(\.html)?)?(\?|$)/.test(h) && !/[?&]tab=1(&|$)/.test(h);
-    if (document.documentElement.classList.contains('jdx-route-home') !== home) document.documentElement.classList.toggle('jdx-route-home', home);
-  }
   function applyClasses() {
     var r = document.documentElement;
-    routeClass();
     r.classList.add('jdx');
     r.classList.toggle('jdx-nobackdrop', !S.backdrops);
     r.classList.add('jdx-glassmode');
@@ -545,9 +541,9 @@
     r.classList.toggle('jdx-player-glass', !!S.player.glass);
     r.classList.toggle('jdx-hide-castsync', !!S.hideCastSync);
     r.classList.toggle('jdx-ornament', !!S.headingOrnament);
-    r.classList.toggle('jdx-flix', !!(THEMES[S.theme] && THEMES[S.theme].flix));
-    r.classList.toggle('jdx-flix-dark', !!(THEMES[S.theme] && THEMES[S.theme].flixDark));
-    r.classList.toggle('jdx-kachel', !!(THEMES[S.theme] && THEMES[S.theme].kachel));
+    r.classList.toggle('jdx-flix', !!theme().flix);
+    r.classList.toggle('jdx-flix-dark', !!theme().flixDark);
+    r.classList.toggle('jdx-kachel', !!theme().kachel);
     r.classList.toggle('jdx-fade', isFade());
     r.classList.toggle('jdx-fade-expand', isFade() && !!S.fade.expand);
     // „Weiterschauen“ von JellyDrax: Jellyfins eigene Rubriken sofort per CSS ausblenden (nicht erst beim nächsten tick)
@@ -570,8 +566,10 @@
   function applyAll() {
     fitGen++;   // Einstellungen geändert: Kartenbreiten neu berechnen (fitCards)
     ensureStyles();
-    styleVars.textContent = buildVars();
-    styleCustom.textContent = S.customCss || '';
+    // nur bei Änderung: jedes Schreiben lässt den Browser alle Styles der Seite neu berechnen
+    var vars = buildVars(), custom = S.customCss || '';
+    if (styleVars.textContent !== vars) styleVars.textContent = vars;
+    if (styleCustom.textContent !== custom) styleCustom.textContent = custom;
     applyClasses();
     if (MB.el) applyMediaBarAttrs();
     moodRefresh();
@@ -1061,7 +1059,7 @@
     var key = JSON.stringify(msg);
     if (key === lastWindowColors) return;
     lastWindowColors = key;
-    try { if (HOST) HOST.postMessage(msg); } catch (e) { /* ignorieren */ }
+    hostPost(msg);
   }
 
   // Media Bar eines Server-Plugins: ausgeblendet, aber deren Trailer laufen sonst unsichtbar weiter
@@ -1120,10 +1118,7 @@
   GENRE_CANON.forEach(function (g) { g[2].forEach(function (a) { genreAlias[a] = g; }); });
 
   function genreNorm(name) {
-    return String(name || '').toLowerCase()
-      .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss')
-      .normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+    return asrFold(name).replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
   }
   function canonGenre(name) {
     var n = genreNorm(name);
@@ -1170,15 +1165,14 @@
   // andere Titel und Poster. mem: in dieser Sitzung gezeigt; im Speicher des Browsers: Auswahl für den nächsten Start
   var GROWS = { mem: {}, store: null }, GROWS_STORE = 'jellydrax-genre-rows';
   function growStore() {
-    if (!GROWS.store) { try { GROWS.store = JSON.parse(localStorage.getItem(GROWS_STORE) || 'null'); } catch (e) { /* leer beginnen */ } }
-    return GROWS.store || (GROWS.store = {});
+    return GROWS.store || (GROWS.store = readStore(GROWS_STORE) || {});
   }
   function growSave(key, value) {
     var st = growStore();
     st[key] = Object.assign({ at: Date.now() }, value);
     // nur die zuletzt benutzten Reihen behalten
     Object.keys(st).sort(function (x, y) { return st[y].at - st[x].at; }).slice(16).forEach(function (k) { delete st[k]; });
-    try { localStorage.setItem(GROWS_STORE, JSON.stringify(st)); } catch (e) { /* ohne Speicher: beim Start neu laden */ }
+    writeStore(GROWS_STORE, st);
   }
   function growFresh(o, ms) { return !!o && Date.now() - o.at < ms; }
 
@@ -1224,10 +1218,7 @@
     var a = api();
     var url = function (id, type, tag, o) {
       if (!id || !tag) return null;
-      var q = { type: type, tag: tag, quality: 90 };
-      Object.keys(o).forEach(function (k) { q[k] = o[k]; });
-      if (type === 'Backdrop') q.index = 0;
-      return a.getScaledImageUrl(id, q);
+      return a.getScaledImageUrl(id, imageQuery(type, tag, o));
     };
     var it = item.ImageTags || {};
     if (shape === 'backdrop') {
@@ -1300,7 +1291,7 @@
       class: 'card ' + (shape === 'backdrop' ? 'overflowBackdropCard' : 'overflowPortraitCard') + ' card-hoverable jdx-gcard', title: title,
       // zufällige Farbe aus dem Theme (--jdx-kt-0 … 5) für den Rand beim Hover
       'data-kt': String(Math.floor(Math.random() * 6)),
-      'data-id': item.Id, 'data-serverid': item.ServerId || (api() && api().serverId && api().serverId()) || '',
+      'data-id': item.Id, 'data-serverid': item.ServerId || serverId(),
       'data-type': item.Type, 'data-mediatype': item.MediaType || '', 'data-isfolder': String(!!item.IsFolder)
     }, [
       el('div', { class: 'cardBox cardBox-bottompadded' }, [
@@ -1607,8 +1598,7 @@
   }
 
   function genreSection(g) {
-    var serverId = api() && api().serverId && api().serverId();
-    var link = el('a', { class: 'sectionTitleTextButton', href: '#/list?genreId=' + encodeURIComponent(g.ids[0]) + '&serverId=' + encodeURIComponent(serverId || '') }, [
+    var link = el('a', { class: 'sectionTitleTextButton', href: '#/list?genreId=' + encodeURIComponent(g.ids[0]) + '&serverId=' + encodeURIComponent(serverId()) }, [
       el('h2', { class: 'sectionTitle sectionTitle-cards', text: g.label }), el('span', { class: 'material-icons chevron_right', 'aria-hidden': 'true' })]);
     var scroller = el('div', { class: 'jdx-genre-scroller emby-scroller' }, [itemsBox()]);
     var section = el('div', { class: 'verticalSection jdx-genre-section', 'data-genre': g.key }, [
@@ -1701,8 +1691,6 @@
     var w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7);
     return { year: y, week: w, key: y + '-W' + (w < 10 ? '0' : '') + w };
   }
-  function topCacheRead() { try { return JSON.parse(localStorage.getItem(TOP_STORE) || 'null'); } catch (e) { return null; } }
-  function topCacheWrite(v) { try { localStorage.setItem(TOP_STORE, JSON.stringify(v)); } catch (e) { /* ohne Speicher: jedes Mal neu */ } }
 
   // Rangliste je Typ: { Movie: [ids], Series: [ids] }
   function computeTop10(a, uid) {
@@ -1750,8 +1738,7 @@
       ];
       function fill(type, i) {
         if (out[type].length >= 16 || i >= steps.length) return Promise.resolve();
-        var q = { Recursive: true, IncludeItemTypes: type, SortOrder: 'Descending', Limit: 30, EnableImages: false, EnableTotalRecordCount: false };
-        Object.keys(steps[i]).forEach(function (k) { q[k] = steps[i][k]; });
+        var q = Object.assign({ Recursive: true, IncludeItemTypes: type, SortOrder: 'Descending', Limit: 30, EnableImages: false, EnableTotalRecordCount: false }, steps[i]);
         return a.getItems(uid, q).then(function (r) {
           ((r && r.Items) || []).forEach(function (it) { if (out[type].indexOf(it.Id) < 0) out[type].push(it.Id); });
         }).catch(function () {}).then(function () { return fill(type, i + 1); });
@@ -1762,12 +1749,12 @@
 
   function loadTop10() {
     var a = api(), uid = userId(), wk = isoWeek(new Date()).key;
-    var cache = topCacheRead();
+    var cache = readStore(TOP_STORE);
     // v3: Listen aus 2.16 mit leerer Serien-Liste nicht weiterverwenden
     var lists = cache && cache.v === 3 && cache.week === wk && cache.user === uid && cache.Movie && cache.Series && cache.Series.length ? Promise.resolve(cache)
       : computeTop10(a, uid).then(function (out) {
         var c = { v: 3, week: wk, user: uid, Movie: out.Movie.slice(0, 24), Series: out.Series.slice(0, 24) };
-        topCacheWrite(c);
+        writeStore(TOP_STORE, c);
         return c;
       });
     return lists.then(function (c) {
@@ -1828,7 +1815,7 @@
       var play = el('button', { type: 'button', class: 'jdx-top-play', title: 'Abspielen' }, [icon('play_arrow')]);
       play.addEventListener('click', function (e) { e.stopPropagation(); playItem(it); });
       var li = el('li', { class: 'jdx-top-line', tabindex: '0', title: it.Name, 'data-id': it.Id, 'data-type': it.Type,
-        'data-serverid': it.ServerId || (api() && api().serverId && api().serverId()) || '' }, [
+        'data-serverid': it.ServerId || serverId() }, [
         el('span', { class: 'jdx-top-line-rank', text: String(i + 1) }),
         el('strong', { class: 'jdx-top-line-title', text: it.Name }),
         meta.length ? el('span', { class: 'jdx-top-line-meta' }, meta) : null,
@@ -1872,13 +1859,13 @@
       return c;
     });
     var sc = cardRow(cards);
-    return el('div', { class: 'verticalSection jdx-genre-section jdx-top-row', 'data-top': type }, [
+    return el('div', { class: 'verticalSection jdx-genre-section jdx-top-row' }, [
       el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [
         el('h2', { class: 'sectionTitle sectionTitle-cards', text: type === 'Movie' ? 'Top 10 Filme' : 'Top 10 Serien' }),
         el('span', { class: 'jdx-top-sub', text: 'KW ' + wk.week }), rowArrows(sc)]),
       sc]);
   }
-  function topLayout() { return THEMES[S.theme] && (THEMES[S.theme].kachel || THEMES[S.theme].fade) && S.top10.layout !== 'list' ? 'rows' : 'list'; }
+  function topLayout() { return (theme().kachel || theme().fade) && S.top10.layout !== 'list' ? 'rows' : 'list'; }
 
   function refreshTop10() {
     var tab = homeTab(), uid = userId();
@@ -2005,9 +1992,10 @@
   // letzter Stand im Zwischenspeicher: beim Start steht „Weiterschauen“ sofort da, frische Daten folgen
   var CONT_CACHE = 'jdx-cont-cache';
   function contCacheRead(uid) {
-    try { var c = JSON.parse(localStorage.getItem(CONT_CACHE) || 'null'); return c && c.uid === uid && Date.now() - c.at < 864e5 ? c.d : null; } catch (e) { return null; }
+    var c = readStore(CONT_CACHE);
+    return c && c.uid === uid && Date.now() - c.at < 864e5 ? c.d : null;
   }
-  function contCacheWrite(uid, d) { try { localStorage.setItem(CONT_CACHE, JSON.stringify({ uid: uid, at: Date.now(), d: d })); } catch (e) { /* Speicher voll: ohne Zwischenspeicher */ } }
+  function contCacheWrite(uid, d) { writeStore(CONT_CACHE, { uid: uid, at: Date.now(), d: d }); }
 
   function refreshContinue() {
     var tab = homeTab(), uid = userId();
@@ -2101,10 +2089,11 @@
       });
     }).then(function (list) {
       SUG.list = list; SUG.key = key;
-      try { localStorage.setItem(SUG_STORE, JSON.stringify({ key: key, list: list })); } catch (e) { /* ohne Speicher */ }
+      writeStore(SUG_STORE, { key: key, list: list });
     }).catch(function (e) { console.warn('[JellyDrax] Vorschläge', e); }).then(function () { SUG.at = Date.now(); SUG.loading = false; contSuggest(); });
   }
   function contSuggest() {
+    if (!tabShown(homeTab())) return;
     var sc = CONT.el && CONT.el.isConnected && CONT.el.querySelector('.emby-scroller'), box = sc && sc.querySelector('.itemsContainer');
     if (!box || !CONT.data) return;
     var own = box.querySelectorAll('.card:not(.jdx-sug)'), free = 0;
@@ -2119,7 +2108,8 @@
     if (free > 0 || (isFade() && S.home.continue.suggest && own.length < 6)) {
       var key = sugKey();
       if (SUG.key !== key && !SUG.loading) {
-        try { var st = JSON.parse(localStorage.getItem(SUG_STORE) || 'null'); if (st && st.key === key) { SUG.key = key; SUG.list = st.list; } } catch (e) { /* neu laden */ }
+        var st = readStore(SUG_STORE);
+        if (st && st.key === key) { SUG.key = key; SUG.list = st.list; }
       }
       if ((SUG.key !== key || Date.now() - SUG.at > 10 * 60 * 1000) && !SUG.loading && Date.now() - (SUG.tried || 0) > 5000) { SUG.tried = Date.now(); loadSuggest(); }
       if (SUG.key !== key) free = 0;
@@ -2173,14 +2163,12 @@
       var raw = null;
       try { raw = localStorage.getItem(STATS_DOC + '-' + uid); } catch (e) { /* ohne Speicher */ }
       STATS.rec = statsParse(raw);
-      try {
-        var c = JSON.parse(localStorage.getItem(STATS_CACHE) || 'null');
-        if (c && c.uid === uid && c.week === dayKey(weekStart())) STATS.data = c.r;
-      } catch (e) { /* ohne Zwischenspeicher */ }
+      var c = readStore(STATS_CACHE);
+      if (c && c.uid === uid && c.week === dayKey(weekStart())) STATS.data = c.r;
     }
     return STATS.rec;
   }
-  function statsStore() { try { localStorage.setItem(STATS_DOC + '-' + STATS.uid, JSON.stringify(STATS.rec)); } catch (e) { /* Speicher voll: Abgleich mit dem Server läuft weiter */ } }
+  function statsStore() { writeStore(STATS_DOC + '-' + STATS.uid, STATS.rec); }
   function statsAdd(uid, id, sec, begin) {
     var rec = statsRec(uid), k = dayKey(new Date()), day = rec.d[k] || (rec.d[k] = {});
     day[id] = Math.round(((day[id] || 0) + sec) * 10) / 10;
@@ -2536,7 +2524,7 @@
   //   side – Fade: rechts neben der Media Bar, gleich hoch
   //   wide – sonst (nur eine Reihe, schmales Fenster …): eigener Block darunter
   function statsMode(tab) {
-    var th = THEMES[S.theme] || {}, c = CONT.el;
+    var th = theme(), c = CONT.el;
     if (th.kachel) return 'band';
     if (th.fade && window.innerWidth > 1180 && S.mediaBar.enabled && S.mediaBar.style === 'block' && MB.el && MB.el.parentNode === tab && !MB.el.classList.contains('hide')) return 'side';
     if (window.innerWidth <= 1180 || !contOn() || !c || !tab.contains(c) || c.querySelectorAll('.jdx-cont-sub').length !== 2) return 'wide';
@@ -2578,7 +2566,7 @@
       loadStats(uid).then(function (r) {
         if (!r || STATS.uid !== uid) return;
         STATS.data = r;
-        try { localStorage.setItem(STATS_CACHE, JSON.stringify({ uid: uid, week: dayKey(weekStart()), r: r })); } catch (e) { /* ohne Zwischenspeicher */ }
+        writeStore(STATS_CACHE, { uid: uid, week: dayKey(weekStart()), r: r });
       }).catch(function (e) { console.warn('[JellyDrax] Statistik', e); })
         .then(function () { STATS.loading = false; STATS.at = Date.now(); refreshStats(); });
     }
@@ -2651,8 +2639,7 @@
     var a = api(), uid = userId(), days = collDays();
     if (COLL.loading || !a || !uid || (COLL.days === days && Date.now() - COLL.at < 5 * 60 * 1000)) return;
     COLL.loading = true;
-    var storeKey = 'jellydrax-coll-' + uid, store;
-    try { store = JSON.parse(localStorage.getItem(storeKey) || 'null') || {}; } catch (e) { store = {}; }
+    var storeKey = 'jellydrax-coll-' + uid, store = readStore(storeKey) || {};
     var now = Date.now(), cutoff = now - days * 864e5, boxes = [];
     a.getItems(uid, { IncludeItemTypes: 'BoxSet', Recursive: true, Fields: 'Etag,DateCreated', EnableImages: false, EnableUserData: false, EnableTotalRecordCount: false })
       .then(function (r) {
@@ -2676,7 +2663,7 @@
         return Promise.all([worker(), worker(), worker(), worker()]);
       })
       .then(function () {
-        try { localStorage.setItem(storeKey, JSON.stringify(store)); } catch (e) { /* ohne Speicher: beim nächsten Start alles bekannt */ }
+        writeStore(storeKey, store);   // ohne Speicher: beim nächsten Start alles bekannt
         var want = {}, list = [];
         boxes.forEach(function (b) {
           var m = store[b.Id] && store[b.Id].m || {};
@@ -2719,17 +2706,13 @@
     mine.forEach(function (x) { x.remove(); });
     box.__jdxCollKey = want;
     if (!want) return;
-    var serverId = api() && api().serverId && api().serverId();
     COLL.groups.forEach(function (g) {
-      var items = itemsBox();
-      items.textContent = '';
-      g.items.forEach(function (it) { items.appendChild(mediaCard(it, { shape: 'portrait' })); });
       var name = 'Sammlung · ' + g.box.Name;
-      box.appendChild(el('div', { class: 'verticalSection jdx-coll-section', 'data-coll': g.box.Id }, [
+      box.appendChild(el('div', { class: 'verticalSection jdx-coll-section' }, [
         el('div', { class: 'sectionTitleContainer sectionTitleContainer-cards padded-left' }, [
-          el('a', { class: 'sectionTitleTextButton', href: '#/details?id=' + encodeURIComponent(g.box.Id) + '&serverId=' + encodeURIComponent(serverId || '') }, [
+          el('a', { class: 'sectionTitleTextButton', href: '#/details?id=' + encodeURIComponent(g.box.Id) + '&serverId=' + encodeURIComponent(serverId()) }, [
             el('h2', { class: 'sectionTitle sectionTitle-cards', text: name, 'data-jdx-lib': name }), el('span', { class: 'material-icons chevron_right', 'aria-hidden': 'true' })])]),
-        el('div', { class: 'jdx-genre-scroller emby-scroller' }, [items])
+        cardRow(g.items.map(function (it) { return mediaCard(it, { shape: 'portrait' }); }))
       ]));
     });
   }
@@ -2751,10 +2734,10 @@
   }
   // Serie zu Staffel- und Folgenkarten (für „Neue Serien“ im Design Kacheln): byCard[Staffel-/Folgen-Id] = Serien-Id,
   // series[Serien-Id] = Serie mit Bild und Ungesehen-Zahl. Nach 5 Minuten neu (die Zahl ändert sich beim Schauen).
-  var SER = { byCard: {}, series: {}, at: 0, loading: false };
+  var SER = { byCard: {}, series: {}, at: 0, loading: false, retry: 0 };
   function loadSeriesFor(ids) {
     var a = api(), uid = userId();
-    if (SER.loading || !a || !uid) return;
+    if (SER.loading || !a || !uid || Date.now() < SER.retry) return;
     var fresh = Date.now() - SER.at < 5 * 60 * 1000;
     var miss = ids.filter(function (id) { return !(id in SER.byCard); });
     if (fresh && !miss.length) return;
@@ -2774,7 +2757,7 @@
         if (r) (r.Items || []).forEach(function (it) { SER.series[it.Id] = it; });
         SER.at = Date.now();
       })
-      .catch(function (e) { console.warn('[JellyDrax] Neue Serien', e); SER.at = Date.now(); })
+      .catch(function (e) { console.warn('[JellyDrax] Neue Serien', e); SER.at = Date.now(); SER.retry = Date.now() + 15000; })
       .then(function () { SER.loading = false; tick(); });
   }
   function latestMergeTv(tab) {
@@ -3084,7 +3067,7 @@
     // Reihen, die Jellyfin entfernt hat, nicht weiter beobachten
     if (fitObserved.length) fitObserved = fitObserved.filter(function (sc) { if (sc.isConnected) return true; fitRO.unobserve(sc); sc.__jdxFitObs = false; return false; });
     var detail = tab.classList.contains('itemDetailPage');
-    var on = detail ? !!(THEMES[S.theme] && THEMES[S.theme].flix) : !!S.home.blocks;
+    var on = detail ? !!theme().flix : !!S.home.blocks;
     tab.querySelectorAll('.verticalSection .emby-scroller').forEach(function (sc) {
       var sec = sc.closest('.verticalSection');
       var card = sc.querySelector('.card');
@@ -3201,8 +3184,7 @@
     return nativeSetTimeout.apply(window, arguments);
   };
   function osdIsShown() {
-    var b = document.querySelector('.videoOsdBottom');
-    return !!(b && b.getClientRects().length);
+    return isVisible(document.querySelector('.videoOsdBottom'));
   }
 
   var playerWatch = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -3304,7 +3286,7 @@
   var DRAG_ZONES = '.MuiAppBar-root .MuiToolbar-root, .osdHeader .videoOsd-appBar, .skinHeader .headerTop, #jdx-winctl-float';
   var NO_DRAG = 'button, a, input, select, textarea, label, [role="button"], [role="tab"], [role="menuitem"], [contenteditable], .MuiButtonBase-root, .MuiInputBase-root, .jdx-winctl';
 
-  function winPost(action, extra) { var m = { jdx: 'win', action: action }; if (extra) Object.keys(extra).forEach(function (k) { m[k] = extra[k]; }); hostPost(m); }
+  function winPost(action, extra) { hostPost(Object.assign({ jdx: 'win', action: action }, extra)); }
   function winActive() { return WIN.frameless && FEATURES.frameless; }
 
   function buildWinControls() {
@@ -3345,9 +3327,8 @@
       return;
     }
     // Ziel: Player-Kopf > moderne Kopfleiste > klassische Kopfleiste > schwebend oben rechts
-    var pick = function (sel) { return Array.prototype.filter.call(document.querySelectorAll(sel), isVisible)[0]; };
-    var target = pick('.osdHeader .videoOsd-appBar') || pick('.osdHeader .headerTop') ||
-      pick('.MuiAppBar-root .MuiToolbar-root') || pick('.skinHeader:not(.osdHeader) .headerRight');
+    var target = firstVisible('.osdHeader .videoOsd-appBar') || firstVisible('.osdHeader .headerTop') ||
+      firstVisible('.MuiAppBar-root .MuiToolbar-root') || firstVisible('.skinHeader:not(.osdHeader) .headerRight');
     var existing = document.querySelectorAll('.jdx-winctl');
     var placed = false;
     existing.forEach(function (n) {
@@ -3634,10 +3615,7 @@
     }
 
     add(el('h3', { text: 'Einstellungen' }));
-    var auto = el('input', { type: 'checkbox' });
-    auto.checked = u.auto !== false;
-    auto.addEventListener('change', function () { hostPost({ jdx: 'update-settings', auto: auto.checked }); });
-    add(row('Beim Start automatisch prüfen', 'Höchstens alle 12 Stunden; bei einer neuen Version erscheint ein Hinweis', el('span', { class: 'jdx-switch' }, [auto, el('span')])));
+    add(row('Beim Start automatisch prüfen', 'Höchstens alle 12 Stunden; bei einer neuen Version erscheint ein Hinweis', switchCtl(u.auto !== false, function (on) { hostPost({ jdx: 'update-settings', auto: on }); })));
   }
 
   // ======================================================== Bewertungen
@@ -3688,15 +3666,13 @@
     var key = (S.ratings.omdbKey || '').trim();
     if (!key || !imdb) return Promise.resolve(null);
     if (omdbMem[imdb] !== undefined) return Promise.resolve(omdbMem[imdb]);
-    try {
-      var c = JSON.parse(localStorage.getItem('jdx-omdb-' + imdb) || 'null');
-      if (c && Date.now() - c.t < (c.d ? 14 : 1) * 864e5) { omdbMem[imdb] = c.d; return Promise.resolve(c.d); }
-    } catch (e) { /* ignorieren */ }
+    var c = readStore('jdx-omdb-' + imdb);
+    if (c && Date.now() - c.t < (c.d ? 14 : 1) * 864e5) { omdbMem[imdb] = c.d; return Promise.resolve(c.d); }
     if (omdbPending[imdb]) return omdbPending[imdb];
     omdbPending[imdb] = hostFetchJson(omdbUrl(imdb, key)).then(function (d) {
       var data = d && d.Response === 'True' ? d : null;
       omdbMem[imdb] = data;
-      try { localStorage.setItem('jdx-omdb-' + imdb, JSON.stringify({ t: Date.now(), d: data })); } catch (e) { /* ignorieren */ }
+      writeStore('jdx-omdb-' + imdb, { t: Date.now(), d: data });
       return data;
     }).catch(function () { return null; }).then(function (d) { delete omdbPending[imdb]; return d; });
     return omdbPending[imdb];
@@ -3733,7 +3709,7 @@
       var b;
       if (r.k === 'imdb') b = el('span', { class: 'jdx-rating jdx-r-imdb', title: 'IMDb' }, [el('b', { text: 'IMDb' }), r.v]);
       else if (r.k === 'rt') {
-        b = el('span', { class: 'jdx-rating jdx-r-rt' + (r.fresh ? '' : ' is-rotten'), title: 'Rotten Tomatoes' });
+        b = el('span', { class: 'jdx-rating' + (r.fresh ? '' : ' is-rotten'), title: 'Rotten Tomatoes' });
         var ic = el('i'); ic.innerHTML = r.fresh ? TOMATO_SVG : SPLAT_SVG; b.appendChild(ic); b.appendChild(document.createTextNode(r.v));
       } else if (r.k === 'mc') b = el('span', { class: 'jdx-rating jdx-r-mc', title: 'Metacritic' }, [el('b', { class: 'is-' + r.level, text: r.v }), 'Metacritic']);
       else b = el('span', { class: 'jdx-rating jdx-r-star', title: 'Community-Bewertung' }, ['★ ' + r.v]);
@@ -3758,19 +3734,16 @@
   function detailItem(a, uid, id) {
     if (detailItemCache[id]) return detailItemCache[id];
     var p = detailItemCache[id] = a.getItem(uid, id);
-    p.catch(function () { if (detailItemCache[id] === p) delete detailItemCache[id]; });
+    // nach einem Fehler erst in 10 s erneut fragen, nicht bei jedem tick
+    p.catch(function () { setTimeout(function () { if (detailItemCache[id] === p) delete detailItemCache[id]; }, 10000); });
     detailItemOrder.push(id);
     while (detailItemOrder.length > 60) delete detailItemCache[detailItemOrder.shift()];
     return p;
   }
   function ensureDetailRatings() {
     if (!S.ratings.onDetails) { document.querySelectorAll('.jdx-detail-ratings').forEach(function (n) { n.remove(); }); return; }
-    var page = Array.prototype.filter.call(document.querySelectorAll('.itemDetailPage'), function (p) { return !p.classList.contains('hide') && p.getClientRects().length; })[0];
-    if (!page) return;
-    var m = /[?&]id=([0-9a-f]{32})/i.exec(location.href);
-    if (!m) return;
-    var id = m[1].toLowerCase();
-    if (noRatingIds[id]) return;
+    var page = detailPage(), id = detailId();
+    if (!page || !id || noRatingIds[id]) return;
     var host = page.querySelector('.itemMiscInfo-primary') || page.querySelector('.itemMiscInfo');
     if (!host || !host.parentNode) return;
     var box = page.querySelector('.jdx-detail-ratings');
@@ -3791,8 +3764,9 @@
   // Hilfswerte – Hintergrundbild (Jellyfin zeigt es nur mit seiner Option „Detail-Banner“), Querformat-Bild,
   // Logo vorhanden, Beschriftung von „Abspielen“ und die Genres als Chips. Jellyfins Aufbau bleibt unverändert.
   function detailPage() {
-    return Array.prototype.filter.call(document.querySelectorAll('.itemDetailPage'), function (p) { return !p.classList.contains('hide') && p.getClientRects().length; })[0];
+    return firstVisible('.itemDetailPage:not(.hide)');
   }
+  function detailId() { var m = /[?&]id=([0-9a-f]{32})/i.exec(location.href); return m ? m[1].toLowerCase() : ''; }
   function detailImageUrl(item) {
     var a = api();
     if (!a || !item) return '';
@@ -3813,8 +3787,7 @@
     fadeMore();
     var page = detailPage();
     if (!page) return;
-    var m = /[?&]id=([0-9a-f]{32})/i.exec(location.href);
-    var id = m ? m[1].toLowerCase() : '';
+    var id = detailId();
     var card = page.querySelector('.detailImageContainer.hide-mobile .card');
     var wide = !!card && !/portraitCard|squareCard/.test(card.className);
     page.classList.toggle('jdx-detail-wide', wide);
@@ -3827,7 +3800,6 @@
     page.classList.toggle('jdx-detail-noposter', !hasImg);
     var logo = page.querySelector('.detailLogo');
     var hasLogo = !!logo && !logo.classList.contains('hide') && /url\(/.test(logo.style.backgroundImage || '');
-    page.classList.toggle('jdx-detail-logo', hasLogo);
     // Logo statt Titel nur bei Filmen und Serien (bei Episoden steht dort der Serien-Name, der Titel bleibt)
     page.classList.toggle('jdx-detail-titlelogo', hasLogo && /^(Movie|Series|BoxSet)$/.test(page.getAttribute('data-jdx-type') || ''));
     // Logo-Adresse für das Design Kacheln: dort ersetzt das Logo den Titeltext im großen Bild
@@ -3903,10 +3875,15 @@
     var a = api();
     var tag = type === 'Backdrop' ? (item.BackdropImageTags || [])[0] : (item.ImageTags || {})[type];
     if (!tag) return null;
-    var o = { type: type, tag: tag, quality: 90 };
-    Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; });
-    if (type === 'Backdrop') o.index = 0;
-    return a.getScaledImageUrl(item.Id, o);
+    return a.getScaledImageUrl(item.Id, imageQuery(type, tag, opts));
+  }
+  function imageQuery(type, tag, opts) { return Object.assign({ type: type, tag: tag, quality: 90 }, opts, type === 'Backdrop' ? { index: 0 } : null); }
+
+  function serverId() { var a = api(); return a && a.serverId && a.serverId() || ''; }
+  // Sitzung dieses Geräts auf dem Server (undefined, wenn es keine gibt)
+  function ownSession(a) {
+    var dev = a.deviceId();
+    return a.getSessions({ deviceId: dev }).then(function (list) { return (list || []).filter(function (s) { return s.DeviceId === dev; })[0]; });
   }
 
   function itemsQuery() {
@@ -3948,10 +3925,8 @@
   // Server für diese Titel oft zum ersten Mal verkleinern muss (je Bild bis zu 2,5 s).
   var MB_STOCK = 'jellydrax-mb-next', MB_RANDOM = ['random', 'unwatched', 'favorites'];
   function mbStock(key) {
-    try {
-      var o = JSON.parse(localStorage.getItem(MB_STOCK) || 'null');
-      return o && o.key === key && o.items && o.items.length && Date.now() - o.at < 14 * 864e5 ? o.items : null;
-    } catch (e) { return null; }
+    var o = readStore(MB_STOCK);
+    return o && o.key === key && o.items && o.items.length && Date.now() - o.at < 14 * 864e5 ? o.items : null;
   }
   function mbSame(a, b) { return a.length === b.length && a.every(function (x, i) { return x.Id === b[i].Id; }); }
   // alles, was man auf der Folie sieht und was sich zwischen zwei Starts ändern kann
@@ -4004,7 +3979,7 @@
       if (MB.key !== key || !userId()) return;
       loadItems().then(function (items) {
         if (run !== MB.prep || MB.key !== key || !items.length) return;
-        try { localStorage.setItem(MB_STOCK, JSON.stringify({ key: key, at: Date.now(), items: items })); } catch (e) { return; }
+        if (!writeStore(MB_STOCK, { key: key, at: Date.now(), items: items })) return;
         // feste Reihenfolge (neu, bestbewertet …): neue Titel gleich zeigen
         if (MB_RANDOM.indexOf(S.mediaBar.source) < 0 && MB.el && !mbSame(items, MB.items)) mbSwap(items.map(clone));
         var urls = [];
@@ -4493,9 +4468,7 @@
         .catch(function () { return { id: item.Id, ticks: 0 }; });
     }
     target.then(function (t) {
-      var deviceId = a.deviceId();
-      return a.getSessions({ deviceId: deviceId }).then(function (sessions) {
-        var own = (sessions || []).filter(function (s) { return s.DeviceId === deviceId; })[0];
+      return ownSession(a).then(function (own) {
         if (!own) throw new Error('Keine eigene Sitzung gefunden');
         var cmd = { PlayCommand: 'PlayNow', ItemIds: t.id };
         if (t.ticks) cmd.StartPositionTicks = t.ticks;
@@ -4514,9 +4487,7 @@
   // vorherige Folge selbst und startet sie; sonst übernimmt Jellyfin wie gewohnt.
   var prevBusy = false;
   function playPreviousEpisode(a) {
-    var deviceId = a.deviceId();
-    return a.getSessions({ deviceId: deviceId }).then(function (sessions) {
-      var own = (sessions || []).filter(function (s) { return s.DeviceId === deviceId; })[0];
+    return ownSession(a).then(function (own) {
       var cur = own && own.NowPlayingItem;
       if (!cur || cur.Type !== 'Episode' || !cur.SeriesId) return false;
       return a.getEpisodes(cur.SeriesId, { UserId: userId(), IsMissing: false, IsVirtualUnaired: false, Fields: 'Path' }).then(function (r) {
@@ -4626,9 +4597,7 @@
     var src = v.currentSrc || v.src || '';
     if (NEXT.busy || (src === NEXT.src && Date.now() - NEXT.lastQ < 15000)) return;
     NEXT.busy = true; NEXT.src = src; NEXT.lastQ = Date.now();
-    var deviceId = a.deviceId();
-    a.getSessions({ deviceId: deviceId }).then(function (sessions) {
-      var own = (sessions || []).filter(function (x) { return x.DeviceId === deviceId; })[0];
+    ownSession(a).then(function (own) {
       var cur = own && own.NowPlayingItem;
       var id = cur && cur.Type === 'Movie' ? cur.Id : '-';
       if (id === NEXT.id) return null;
@@ -4686,13 +4655,13 @@
   function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   // „Andere Empfehlung“ verschiebt die Auswahl bis zum Ende des Tages
   function recoState() {
-    try { var v = JSON.parse(localStorage.getItem(RECO_STORE) || 'null'); if (v && v.day === today()) return v; } catch (e) { /* ignorieren */ }
-    return { day: today(), shift: 0 };
+    var v = readStore(RECO_STORE);
+    return v && v.day === today() ? v : { day: today(), shift: 0 };
   }
   function nextReco() {
     var st = recoState();
     st.shift = (st.shift || 0) + 1;
-    try { localStorage.setItem(RECO_STORE, JSON.stringify(st)); } catch (e) { /* ignorieren */ }
+    writeStore(RECO_STORE, st);
     ensureReco(true);
   }
   function hashStr(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); }
@@ -4716,11 +4685,9 @@
   }
 
   function recoQuery(extra) {
-    var q = { IncludeItemTypes: 'Movie,Series', Recursive: true, ImageTypes: recoImage(), EnableUserData: true, IsMissing: false,
+    return Object.assign({ IncludeItemTypes: 'Movie,Series', Recursive: true, ImageTypes: recoImage(), EnableUserData: true, IsMissing: false,
       Fields: 'Overview,Genres,CommunityRating,OfficialRating,ProductionYear,RunTimeTicks,ChildCount',
-      EnableImageTypes: 'Backdrop,Logo,Primary', ImageTypeLimit: 1 };
-    Object.keys(extra).forEach(function (k) { q[k] = extra[k]; });
-    return q;
+      EnableImageTypes: 'Backdrop,Logo,Primary', ImageTypeLimit: 1 }, extra);
   }
 
   function loadReco() {
@@ -4814,7 +4781,6 @@
     if (MB.el) { stopTrailer(); clearTimeout(MB.timer); MB.el.remove(); }
     MB.inView = true;
     MB.el = null; MB.items = []; MB.key = ''; MB.reco = null; MB.recoKey = '';
-    document.documentElement.classList.remove('jdx-hero-top');
   }
 
   function refreshMediaBar(force) {
@@ -4875,8 +4841,6 @@
     // Flix: Kopfleiste erst nach dem Scrollen als Milchglas
     var scrolled = window.scrollY > 8;
     if (document.documentElement.classList.contains('jdx-scrolled') !== scrolled) document.documentElement.classList.toggle('jdx-scrolled', scrolled);
-    var on = !!(MB.el && MB.visible && S.mediaBar.enabled && PULL_STYLES.indexOf(S.mediaBar.style) >= 0 && window.scrollY < 60);
-    document.documentElement.classList.toggle('jdx-hero-top', on);
   }
 
   // =================================================== Einstellungsfenster
@@ -4981,11 +4945,14 @@
     return s;
   }
 
-  function toggleCtl(path, onChange) {
+  function switchCtl(on, onChange) {
     var input = el('input', { type: 'checkbox' });
-    input.checked = !!getPath(path);
-    input.addEventListener('change', function () { setPath(path, input.checked); changed(path); if (onChange) onChange(); });
+    input.checked = !!on;
+    input.addEventListener('change', function () { onChange(input.checked); });
     return el('span', { class: 'jdx-switch' }, [input, el('span')]);
+  }
+  function toggleCtl(path, onChange) {
+    return switchCtl(getPath(path), function (on) { setPath(path, on); changed(path); if (onChange) onChange(); });
   }
 
   function rangeCtl(path, min, max, step, fmt) {
@@ -5038,8 +5005,7 @@
     ['panel', 'Panel', 'Poster und ein Glas-Block mit Titel, Infos, Knöpfen und Handlung vor dem unscharfen Hintergrundbild']
   ];
   function detailSketch(layout) {
-    var s = el('div', { class: 'jdx-sketch' });
-    function bar(css, cls) { var i = el('i', cls ? { class: cls } : null); Object.assign(i.style, css); s.appendChild(i); }
+    var k = sketchBase(), s = k.s, bar = k.bar;
     var img = 'linear-gradient(135deg,#4b3a7a,#c08a5a)', poster = 'linear-gradient(160deg,#1f4f94,#7a9cc8)';
     s.style.background = '#16171a';
     if (layout === 'kino') {
@@ -5071,8 +5037,7 @@
     return s;
   }
   function styleSketch(style) {
-    var s = el('div', { class: 'jdx-sketch' });
-    function bar(css, cls) { var i = el('i', cls ? { class: cls } : null); Object.assign(i.style, css); s.appendChild(i); }
+    var k = sketchBase(), s = k.s, bar = k.bar;
     if (style === 'cinema') {
       s.style.background = 'linear-gradient(90deg, #0d0b14 0%, rgba(13,11,20,.4) 55%, transparent), linear-gradient(135deg,#4b3a7a,#1f5a7a)';
       bar({ left: '8%', top: '40%', width: '38%', height: '9px' }); bar({ left: '8%', top: '58%', width: '30%', height: '5px', opacity: '.6' });
@@ -5198,7 +5163,7 @@
   function fadeLibRows(add) {
     var name = function (v) { return FADE_SIZES[Math.round(v) - 1] || 'Wie alle'; }, uid = userId(), a = api();
     add(row('Alle Bibliotheken', 'Größe der Karten beim Stöbern in Filmen, Serien und allen anderen Bibliotheken. Die Startseite bleibt, wie sie ist.', rangeCtl('fade.lib', 1, 5, 1, name)));
-    var box = el('div', { class: 'jdx-fd-libs' });
+    var box = el('div');
     add(box);
     var fill = function () {
       if (!S.fade.libs || typeof S.fade.libs !== 'object') S.fade.libs = {};
@@ -5288,19 +5253,15 @@
 
   function themeRestore(o) {
     THEME_KEYS.top.forEach(function (k) { if (o[k] !== undefined) S[k] = o[k]; });
-    Object.keys(o.mediaBar || {}).forEach(function (k) { S.mediaBar[k] = o.mediaBar[k]; });
-    Object.keys(o.home || {}).forEach(function (k) { S.home[k] = o.home[k]; });
+    Object.assign(S.mediaBar, o.mediaBar);
+    Object.assign(S.home, o.home);
   }
 
   // Vorgaben eines Themes (Schrift, Rundung, Hover, Media Bar „Duo“, Glas-Blöcke …) in die Einstellungen st
   function presetInto(st, t) {
-    if (t.preset) Object.keys(t.preset).forEach(function (k) { st[k] = t.preset[k]; });
-    if (t.mediaBar) Object.keys(t.mediaBar).forEach(function (k) { st.mediaBar[k] = t.mediaBar[k]; });
-    if (t.home) Object.keys(t.home).forEach(function (k) { st.home[k] = t.home[k]; });
-  }
-
-  function applyThemePreset(t) {
-    presetInto(S, t);
+    Object.assign(st, t.preset);
+    Object.assign(st.mediaBar, t.mediaBar);
+    Object.assign(st.home, t.home);
   }
 
   function themeApplied(t) {
@@ -5321,7 +5282,7 @@
       if (!S.designState || typeof S.designState !== 'object') S.designState = {};
       if (THEMES[S.theme]) S.designState[from] = themeSnapshot();
       if (S.designState[to]) themeRestore(S.designState[to]);
-      else applyThemePreset(t);
+      else presetInto(S, t);
     }
     S.theme = id;
     themeApplied(t);
@@ -5333,7 +5294,7 @@
     if (!t) return;
     if (S.designState) delete S.designState[designOf(S.theme)];
     if (t.fade) S.fade.glow = 50;
-    applyThemePreset(t);
+    presetInto(S, t);
     themeApplied(t);
   }
 
@@ -5351,8 +5312,8 @@
   // Überschriften in den Einstellungen ein- und ausklappbar. Gemerkt wird je Tab und Überschrift, welche
   // eingeklappt sind (lokaler Speicher der App, bleibt über Neustarts erhalten).
   var COLLAPSE_KEY = 'jdx-settings-collapsed';
-  function collapsedMap() { try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY)) || {}; } catch (e) { return {}; } }
-  function saveCollapsed(m) { try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m)); } catch (e) {} }
+  function collapsedMap() { return readStore(COLLAPSE_KEY) || {}; }
+  function saveCollapsed(m) { writeStore(COLLAPSE_KEY, m); }
   function collapsibleHeadings() {
     var root = document.getElementById('jdx-settings');
     var c = root && root.querySelector('.jdx-content');
@@ -5411,7 +5372,7 @@
 
     // Im Design Kacheln fest vorgegeben (CSS überstimmt sie): diese Einstellungen dort nicht anbieten
     var fadeOn = isFade();
-    var ktFixed = !!(THEMES[S.theme] && THEMES[S.theme].kachel) || fadeOn;
+    var ktFixed = !!theme().kachel || fadeOn;
     var ktTiles = ktFixed && S.mediaBar.style === 'kachel';
     if (activeTab === 'design') {
       add(el('h3', { text: 'Design' })); add(designGrid());
@@ -5510,7 +5471,7 @@
       add(el('h3', { text: 'OMDb-Schlüssel' }));
       var keyInput = el('input', { type: 'text', spellcheck: 'false', placeholder: 'z. B. a1b2c3d4', value: S.ratings.omdbKey || '' });
       keyInput.addEventListener('change', function () { S.ratings.omdbKey = keyInput.value.trim(); omdbMem = {}; changed('ratings.omdbKey'); });
-      var keyOut = el('small', { class: 'jdx-keyout' });
+      var keyOut = el('small');
       add(el('div', { class: 'jdx-row' }, [el('label', null, ['API-Schlüssel', el('small', { text: 'Kostenlos unter omdbapi.com → „API Key“ (1.000 Abfragen/Tag). Ergebnisse werden 14 Tage zwischengespeichert.' }), keyOut]),
         el('div', { class: 'jdx-range' }, [keyInput, el('button', { class: 'jdx-b', type: 'button', text: 'Testen', onclick: function () { S.ratings.omdbKey = keyInput.value.trim(); save(); testOmdbKey(keyOut); } })])]));
     } else if (activeTab === 'anim') {
@@ -5586,11 +5547,8 @@
           el('button', { class: 'jdx-b primary', type: 'button', text: 'Jetzt neu laden', onclick: function () { location.reload(); } })]));
       }
       if (FEATURES.frameless) {
-        var fl = el('input', { type: 'checkbox' });
-        fl.checked = WIN.frameless;
-        fl.addEventListener('change', function () { winPost('set-frameless', { value: fl.checked }); });
         add(row('Titelleiste ausblenden', 'Minimieren, Maximieren und Schließen sitzen dann rechts in der Kopfleiste; verschieben über die freie Fläche der Kopfleiste, Doppelklick maximiert, Rechtsklick öffnet das Fenstermenü.',
-          el('span', { class: 'jdx-switch' }, [fl, el('span')])));
+          switchCtl(WIN.frameless, function (on) { winPost('set-frameless', { value: on }); })));
       }
       add(row('Server-CSS ignorieren', 'Das unter Dashboard → Branding hinterlegte CSS (z. B. ElegantFin) wird nicht geladen. Plugins und Player bleiben unverändert.',
         toggleCtl('ignoreServerCss', function () { needsReload = true; renderTab(); })));
@@ -5609,11 +5567,11 @@
         el('button', { class: 'jdx-b', type: 'button', text: 'Importieren', onclick: function () {
           var raw = prompt('JellyDrax-Einstellungen (JSON) einfügen:');
           if (!raw) return;
-          try { S = migrate(merge(DEFAULTS, JSON.parse(raw))); changed('import'); refreshMediaBar(true); renderTab(); } catch (err) { alert('Ungültige Einstellungen: ' + err.message); }
+          try { S = normalize(JSON.parse(raw)); changed('import'); refreshMediaBar(true); renderTab(); } catch (err) { alert('Ungültige Einstellungen: ' + err.message); }
         } }),
         el('button', { class: 'jdx-b danger', type: 'button', text: 'Alles zurücksetzen', onclick: function () {
           if (!confirm('Alle JellyDrax-Einstellungen auf Standard zurücksetzen?')) return;
-          S = clone(DEFAULTS); changed('reset'); refreshMediaBar(true); renderTab();
+          S = normalize(); changed('reset'); refreshMediaBar(true); renderTab();
         } })
       ]));
     }
@@ -5667,6 +5625,7 @@
   function removeFab() { var f = document.getElementById('jdx-fab'); if (f) f.remove(); }
 
   function isVisible(n) { return !!(n && n.getClientRects().length); }
+  function firstVisible(sel) { return Array.prototype.filter.call(document.querySelectorAll(sel), isVisible)[0]; }
 
   function ensureHeaderButton() {
     // Buttons in unsichtbaren Kopfleisten entfernen (Jellyfin 12 behält die alte Kopfleiste
@@ -5674,7 +5633,7 @@
     document.querySelectorAll('.jdx-headerBtn, .jdx-toolbarBtn').forEach(function (b) { if (!isVisible(b)) b.remove(); });
 
     // a) moderne Kopfleiste (Jellyfin 10.11+/12.x, Standard)
-    var toolbar = Array.prototype.filter.call(document.querySelectorAll('.MuiAppBar-root .MuiToolbar-root'), isVisible)[0];
+    var toolbar = firstVisible('.MuiAppBar-root .MuiToolbar-root');
     if (toolbar) {
       headerMisses = 0; removeFab();
       if (toolbar.querySelector('.jdx-toolbarBtn')) return;
@@ -5702,7 +5661,7 @@
     }
 
     // b) klassische Kopfleiste (Legacy-Layout / TV)
-    var right = Array.prototype.filter.call(document.querySelectorAll('.skinHeader:not(.osdHeader) .headerRight'), isVisible)[0];
+    var right = firstVisible('.skinHeader:not(.osdHeader) .headerRight');
     if (right) {
       headerMisses = 0; removeFab();
       if (right.querySelector('.jdx-headerBtn')) return;
@@ -6099,7 +6058,7 @@
   }
   document.addEventListener('DOMContentLoaded', tick);
   document.addEventListener('viewshow', function () { CONT.stale = true; STATS.stale = true; setTimeout(tick, 50); }, true);
-  window.addEventListener('hashchange', function () { routeClass(); setTimeout(tick, 120); });
+  window.addEventListener('hashchange', function () { setTimeout(tick, 120); });
   // Klick auf das Logo oben links (Pseudo-Element ::before der ersten Kopfzeilen-Leiste): Startseite neu laden
   document.addEventListener('click', function (e) {
     if (!logoHit(e)) return;
@@ -6108,7 +6067,7 @@
     location.hash = '#/home';
     location.reload();
   }, true);
-  window.addEventListener('popstate', function () { routeClass(); setTimeout(tick, 120); });
+  window.addEventListener('popstate', function () { setTimeout(tick, 120); });
   window.addEventListener('scroll', updateHeroHeader, { passive: true });
   window.addEventListener('resize', function () { updatePull(); placeAlpha(); fadeHome(); var ht = homeTab(); if (ht) fitCards(ht); });
   document.addEventListener('visibilitychange', syncPause);

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -8,8 +10,11 @@ public sealed class AppSettings
 {
     public string? ServerUrl { get; set; }
     public List<string> RecentServers { get; set; } = new();
-    /// <summary>Hosts, deren (z. B. selbstsignierte) Zertifikate akzeptiert werden.</summary>
-    public List<string> TrustedCertificateHosts { get; set; } = new();
+    /// <summary>
+    /// Vom Benutzer bestätigte (z. B. selbstsignierte) Zertifikate: "host:port" -> SHA-256-Fingerabdruck.
+    /// Die frühere Liste TrustedCertificateHosts galt für jedes Zertifikat eines Hosts und wird nicht übernommen.
+    /// </summary>
+    public Dictionary<string, string> TrustedCertificates { get; set; } = new();
     public int[]? WindowBounds { get; set; }
     public bool Maximized { get; set; }
     public double Zoom { get; set; } = 1.0;
@@ -109,12 +114,14 @@ public sealed class AppSettings
             RecentServers.RemoveRange(8, RecentServers.Count - 8);
     }
 
-    public bool IsCertificateTrusted(string host) =>
-        TrustedCertificateHosts.Any(h => string.Equals(h, host, StringComparison.OrdinalIgnoreCase));
+    public static string CertificateKey(Uri uri) => $"{uri.IdnHost.ToLowerInvariant()}:{uri.Port}";
 
-    public void TrustCertificate(string host)
-    {
-        if (!IsCertificateTrusted(host))
-            TrustedCertificateHosts.Add(host);
-    }
+    public static string Fingerprint(X509Certificate2 certificate) => certificate.GetCertHashString(HashAlgorithmName.SHA256);
+
+    public bool IsCertificateTrusted(string key, string fingerprint) =>
+        TrustedCertificates.TryGetValue(key, out var known) && known == fingerprint;
+
+    // Neue Sammlung statt Änderung der alten: HttpClient liest sie in einem anderen Thread
+    public void TrustCertificate(string key, string fingerprint) =>
+        TrustedCertificates = new(TrustedCertificates) { [key] = fingerprint };
 }

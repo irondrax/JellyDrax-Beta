@@ -29,6 +29,8 @@ public sealed class MainForm : Form
     private bool _pendingLocalPage;
     private bool _onLocalPage;
     private CancellationTokenSource? _probeCts;
+    private readonly Dictionary<string, string> _rejectedCerts = new(); // abgelehnt seit Beginn der Server-Navigation
+    private (string Key, string Fingerprint)? _offeredCert;             // bietet die Fehlerseite gerade zum Bestätigen an
     private string? _serverTarget;              // nach der Lade-Seite dorthin navigieren
     private ulong _serverNavId;                 // Server-Navigation, deren Dokument noch nicht da ist (0 = keine)
     private CancellationTokenSource? _reachCts; // Erreichbarkeitsprüfung parallel zur Server-Navigation
@@ -68,9 +70,10 @@ public sealed class MainForm : Form
             // weitergereichte Kopfzeilen des WebViews können gzip/br erlauben -> Antwort hier entpacken
             AutomaticDecompression = System.Net.DecompressionMethods.All,
             // gleiche Zertifikatsregeln wie im WebView (selbstsignierte nur nach Bestätigung)
-            ServerCertificateCustomValidationCallback = (msg, _, _, errors) =>
+            ServerCertificateCustomValidationCallback = (msg, cert, _, errors) =>
                 errors == System.Net.Security.SslPolicyErrors.None
-                || (msg.RequestUri != null && _settings.IsCertificateTrusted(msg.RequestUri.Host)),
+                || (msg.RequestUri != null && cert != null
+                    && _settings.IsCertificateTrusted(AppSettings.CertificateKey(msg.RequestUri), AppSettings.Fingerprint(cert))),
         }) { Timeout = TimeSpan.FromSeconds(15) };
 
         Text = "JellyDrax Beta";
@@ -193,6 +196,7 @@ public sealed class MainForm : Form
         // Das Web-Interface wird vom Server selbst ausgeliefert: dadurch greifen
         // dessen Plugins (z. B. JavaScript Injector, Intro Skipper, Custom Tabs)
         // und das unter "Branding" hinterlegte CSS ohne Umwege.
+        _rejectedCerts.Clear();
         _core.Navigate(baseUrl + "/web/");
         _reachCts?.Cancel();
         var cts = _reachCts = new CancellationTokenSource(TimeSpan.FromSeconds(7));
@@ -262,22 +266,32 @@ public sealed class MainForm : Form
             return; // abgebrochen / in Download umgewandelt
 
         string? certHost = null;
-        if (IsCertificateError(status) && Uri.TryCreate(_core?.Source, UriKind.Absolute, out var failed))
+        (string, string)? offered = null;
+        if (IsCertificateError(status) && Uri.TryCreate(_core?.Source, UriKind.Absolute, out var failed)
+            && _rejectedCerts.TryGetValue(AppSettings.CertificateKey(failed), out var fingerprint))
+        {
             certHost = failed.Host;
+            offered = (AppSettings.CertificateKey(failed), fingerprint);
+        }
 
-        ShowErrorPage(status, certHost);
+        ShowErrorPage(status, certHost, offered);
     }
 
-    private void ShowErrorPage(CoreWebView2WebErrorStatus status, string? certHost)
+    private void ShowErrorPage(CoreWebView2WebErrorStatus status, string? certHost, (string Key, string Fingerprint)? offered = null)
     {
+        _offeredCert = offered;
+        var changed = offered is { } o && _settings.TrustedCertificates.ContainsKey(o.Key);
         ShowPage(new
         {
             mode = "error",
             frameless = _settings.Frameless,
             maximized = WindowState == FormWindowState.Maximized,
             server = _settings.ServerUrl,
-            message = DescribeError(status),
-            status = status.ToString(),
+            message = changed
+                ? "Der Server zeigt ein anderes Zertifikat als das bestätigte. Vertraue ihm nur, wenn es erneuert wurde – " +
+                  "sonst könnte jemand die Verbindung umleiten."
+                : DescribeError(status),
+            status = offered is { } c ? $"{status}  ·  SHA-256 {c.Fingerprint}" : status.ToString(),
             certHost,
         });
     }
@@ -304,8 +318,15 @@ public sealed class MainForm : Form
 
     private void OnServerCertificateError(object? sender, CoreWebView2ServerCertificateErrorDetectedEventArgs e)
     {
-        if (Uri.TryCreate(e.RequestUri, UriKind.Absolute, out var uri) && _settings.IsCertificateTrusted(uri.Host))
+        if (!Uri.TryCreate(e.RequestUri, UriKind.Absolute, out var uri)) return;
+        using var certificate = e.ServerCertificate.ToX509Certificate2();
+        var key = AppSettings.CertificateKey(uri);
+        var fingerprint = AppSettings.Fingerprint(certificate);
+        // WebView2 merkt sich die Freigabe je Host und Zertifikat; ein anderes Zertifikat kommt wieder hier an
+        if (_settings.IsCertificateTrusted(key, fingerprint))
             e.Action = CoreWebView2ServerCertificateErrorAction.AlwaysAllow;
+        else
+            _rejectedCerts[key] = fingerprint;
     }
 
     private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
@@ -896,10 +917,11 @@ public sealed class MainForm : Form
                     ShowConnectPage();
                     break;
                 case "trustCert":
-                    var host = root.GetProperty("host").GetString();
-                    if (!string.IsNullOrWhiteSpace(host))
+                    // Nur das Zertifikat, das die Fehlerseite angezeigt hat – nie eine Angabe aus der Nachricht
+                    if (_offeredCert is { } cert)
                     {
-                        _settings.TrustCertificate(host);
+                        _offeredCert = null;
+                        _settings.TrustCertificate(cert.Key, cert.Fingerprint);
                         _settings.Save();
                     }
                     GoToServer();
@@ -932,8 +954,8 @@ public sealed class MainForm : Form
                 return;
             }
 
-            if (acceptInvalidCertificate && Uri.TryCreate(info.BaseUrl, UriKind.Absolute, out var u))
-                _settings.TrustCertificate(u.Host);
+            foreach (var (key, fingerprint) in info.Certificates)
+                _settings.TrustCertificate(key, fingerprint);
             _settings.ServerUrl = info.BaseUrl;
             _settings.AddRecent(info.BaseUrl);
             _settings.Save();
